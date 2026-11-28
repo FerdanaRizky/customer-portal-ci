@@ -155,6 +155,165 @@ class CustomerController extends BaseController
             ]);
     }
 
+    /**
+     * Summon All: refresh seluruh objek InternetGatewayDevice.
+     */
+    public function refreshDevice()
+    {
+        return $this->requestCustomerRefresh(
+            [''],
+            'customer.device_refresh_requested',
+            'Permintaan refresh seluruh informasi perangkat berhasil dikirim ke GenieACS.'
+        );
+    }
+
+    /**
+     * Refresh hanya konfigurasi WiFi dan daftar host yang terhubung.
+     */
+    public function refreshWifi()
+    {
+        return $this->requestCustomerRefresh(
+            [
+                'InternetGatewayDevice.LANDevice.1',
+            ],
+            'customer.wifi_refresh_requested',
+            'Permintaan refresh WiFi dan perangkat terhubung berhasil dikirim ke GenieACS.'
+        );
+    }
+
+    private function requestCustomerRefresh(
+        array $objects,
+        string $event,
+        string $message
+    ) {
+        $customer = $this->requireCustomer();
+
+        if (!$customer) {
+            return $this->json(['success' => false], 401);
+        }
+
+        if ($guard = $this->validateCustomerMapping($customer)) {
+            return $guard;
+        }
+
+        $deviceId = (string) ($customer['deviceId'] ?? '');
+
+        if ($deviceId === '') {
+            return $this->json([
+                'success' => false,
+                'message' => 'Perangkat belum dikaitkan dengan akun ini.',
+            ], 404);
+        }
+
+        try {
+            $client = $this->client();
+
+            $taskResults = [];
+
+            foreach ($objects as $index => $objectName) {
+                // Connection request hanya dikirim pada task pertama.
+                $result = $client->refreshObject(
+                    $deviceId,
+                    $objectName,
+                    $index === 0
+                );
+
+                $httpStatus = (int) ($result['httpStatus'] ?? 0);
+                $taskId = (string) ($result['taskId'] ?? '');
+
+                if (!in_array($httpStatus, [200, 202], true) || $taskId === '') {
+                    throw new \RuntimeException(
+                        'GenieACS tidak mengembalikan status atau ID task refresh yang valid.'
+                    );
+                }
+
+                $taskResults[] = [
+                    'taskId' => $taskId,
+                    'httpStatus' => $httpStatus,
+                    'objectName' => $objectName,
+                    'queued' => $httpStatus === 202,
+                ];
+            }
+
+            $this->auditCustomer($event, $customer, [
+                'taskCount' => count($taskResults),
+            ]);
+
+            $isQueued = false;
+
+            foreach ($taskResults as $taskResult) {
+                if ($taskResult['queued']) {
+                    $isQueued = true;
+                    break;
+                }
+            }
+
+            return $this->json([
+                'success' => true,
+                'queued' => $isQueued,
+                'tasks' => $taskResults,
+                'message' => $message,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Customer device refresh failed: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Gagal mengirim task refresh ke GenieACS.',
+            ], 502);
+        }
+    }
+    /**
+ * Memeriksa status task refresh milik perangkat pelanggan.
+ */
+public function refreshStatus()
+{
+    $customer = $this->requireCustomer();
+
+    if (!$customer) {
+        return $this->json(['success' => false], 401);
+    }
+
+    if ($guard = $this->validateCustomerMapping($customer)) {
+        return $guard;
+    }
+
+    $deviceId = (string) ($customer['deviceId'] ?? '');
+    $taskId = (string) $this->request->getGet('taskId');
+
+    if (
+        $deviceId === '' ||
+        !preg_match('/^[a-f0-9]{24}$/i', $taskId)
+    ) {
+        return $this->json([
+            'success' => false,
+            'message' => 'Identitas task refresh tidak valid.',
+        ], 400);
+    }
+
+    try {
+        $status = $this->client()->refreshTaskStatus(
+            $deviceId,
+            $taskId
+        );
+
+        return $this->json([
+            'success' => true,
+            'status' => $status,
+        ]);
+    } catch (\Throwable $e) {
+        log_message('error', 'Customer refresh status failed: {error}', [
+            'error' => $e->getMessage(),
+        ]);
+
+        return $this->json([
+            'success' => false,
+            'message' => 'Gagal memeriksa status refresh GenieACS.',
+        ], 502);
+    }
+    }
     public function device()
     {
         $customer = $this->requireCustomer();

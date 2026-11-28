@@ -29,10 +29,13 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('customer/me', 'Api\\CustomerController::me');
     $routes->get('customer/portal-config', 'Api\\CustomerController::portalConfig');
     $routes->get('customer/device', 'Api\\CustomerController::device');
+    $routes->post('customer/device/refresh', 'Api\\CustomerController::refreshDevice');
+    $routes->post('customer/wifi/refresh', 'Api\\CustomerController::refreshWifi');
     $routes->get('customer/wifi', 'Api\\CustomerController::wifi');
     $routes->post('customer/wifi/ssid', 'Api\\CustomerController::updateSsid');
     $routes->post('customer/wifi/password', 'Api\\CustomerController::updatePassword');
     $routes->post('customer/device/reboot', 'Api\\CustomerController::reboot');
+    $routes->get('customer/refresh-status', 'Api\\CustomerController::refreshStatus');
 
     $routes->post('admin/auth/login', 'Api\\AdminController::login');
     $routes->post('admin/auth/logout', 'Api\\AdminController::logout');

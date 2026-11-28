@@ -284,7 +284,16 @@ input:focus{border-color:var(--teal)}
     <div class="top-actions">
         <span class="phone" id="phone">-</span>
         <span class="count-badge" id="deviceCount" title="Perangkat terhubung">0</span>
-        <button id="logout" class="logout-btn" title="Keluar" aria-label="Keluar">⇥</button>
+        <button id="logout" class="logout-btn" title="Keluar" aria-label="Keluar">
+    <svg viewBox="0 0 24 24" width="20" height="20"
+         fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M10 17l5-5-5-5"/>
+        <path d="M15 12H3"/>
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+    </svg>
+</button>
     </div>
 </header>
 
@@ -699,7 +708,46 @@ async function getDeviceData(){
     const result=await api('/api/customer/device');
     return result.device||{};
 }
+async function waitForRefreshTasks(tasks){
+    const pending=(tasks||[])
+        .filter(task=>Number(task.httpStatus)===202);
 
+    if(!pending.length)return;
+
+    const startedAt=Date.now();
+    const timeout=120000;
+
+    while(true){
+        const results=await Promise.all(
+            pending.map(async task=>{
+                const result=await api(
+                    '/api/customer/refresh-status?taskId='+
+                    encodeURIComponent(task.taskId)
+                );
+
+                return result.status;
+            })
+        );
+
+        if(results.includes('fault')){
+            throw Error(
+                'Task refresh gagal dijalankan oleh GenieACS. Periksa fault perangkat.'
+            );
+        }
+
+        if(results.every(status=>status==='done')){
+            return;
+        }
+
+        if(Date.now()-startedAt>=timeout){
+            throw Error(
+                'Refresh masih diproses GenieACS. Silakan coba periksa kembali beberapa saat lagi.'
+            );
+        }
+
+        await new Promise(resolve=>setTimeout(resolve,2000));
+    }
+}
 let refreshNoticeTimer=null;
 
 async function runRefresh(button, task, successMessage){
@@ -733,11 +781,19 @@ async function refreshDeviceInfo(){
     await runRefresh(
         $('refresh'),
         async()=>{
+            const result=await api(
+                '/api/customer/device/refresh',
+                {method:'POST'}
+            );
+
+            await waitForRefreshTasks(result.tasks||[]);
+
             const d=await getDeviceData();
+
             updateDeviceInfo(d);
             renderWifi(d.wifi);
         },
-        'Seluruh data dashboard berhasil diperbarui.'
+        'Informasi perangkat berhasil diperbarui.'
     );
 }
 
@@ -745,12 +801,22 @@ async function refreshWifiList(){
     await runRefresh(
         $('refreshWifi'),
         async()=>{
+            const result=await api(
+                '/api/customer/wifi/refresh',
+                {method:'POST'}
+            );
+
+            await waitForRefreshTasks(result.tasks||[]);
+
             const d=await getDeviceData();
+
             renderWifi(d.wifi);
             renderConnectedDevices(d.hosts||[]);
-            $('connectedCount').textContent=(d.hosts||[]).length+' device';
+
+            $('connectedCount').textContent=
+                (d.hosts||[]).length+' device';
         },
-        'Data WiFi dan perangkat terhubung berhasil diperbarui.'
+        'Pengaturan WiFi dan perangkat terhubung berhasil diperbarui.'
     );
 }
 

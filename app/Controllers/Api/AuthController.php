@@ -239,25 +239,45 @@ class AuthController extends BaseController
                 $db->transCommit();
                 return $this->json([
                     'success' => false,
-                    'message' => 'Batas percobaan OTP tercapai. Silakan minta kode baru.',
+                    'code' => 'OTP_ATTEMPTS_EXCEEDED',
+                    'remainingAttempts' => 0,
+                    'message' => 'Batas percobaan OTP habis. Silakan minta OTP baru.',
                 ], 422);
             }
 
-            $isExpired = strtotime($record['expires_at']) < time();
+            $isExpired = strtotime($record['expires_at']) <= time();
+
+            if ($isExpired) {
+                $db->transCommit();
+                return $this->json([
+                    'success' => false,
+                    'code' => 'OTP_EXPIRED',
+                    'remainingAttempts' => max(0, 3 - $attempts),
+                    'message' => 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode OTP.',
+                ], 422);
+            }
+
             $isCorrect = password_verify($otp, $record['otp_hash']);
 
-            if ($isExpired || !$isCorrect) {
+            if (!$isCorrect) {
+                $newAttempts = $attempts + 1;
+                $remainingAttempts = max(0, 3 - $newAttempts);
+
                 $db->table('otp_codes')
                     ->where('id', $record['id'])
-                    ->update(['attempts' => $attempts + 1]);
+                    ->update(['attempts' => $newAttempts]);
+
                 $db->transCommit();
 
                 return $this->json([
                     'success' => false,
-                    'code' => $isExpired ? 'OTP_EXPIRED' : 'OTP_INVALID',
-                    'message' => $isExpired
-                        ? 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode OTP.'
-                        : 'Kode OTP salah.',
+                    'code' => $remainingAttempts === 0
+                        ? 'OTP_ATTEMPTS_EXCEEDED'
+                        : 'OTP_INVALID',
+                    'remainingAttempts' => $remainingAttempts,
+                    'message' => $remainingAttempts === 0
+                        ? 'Batas percobaan OTP habis. Silakan minta OTP baru.'
+                        : 'Kode OTP salah. Sisa percobaan: ' . $remainingAttempts . ' kali.',
                 ], 422);
             }
 

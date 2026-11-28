@@ -32,8 +32,12 @@ class GenieAcsClient
         );
     }
 
-    public function request(string $method, string $path, array $payload = []): array
-    {
+    public function request(
+        string $method,
+        string $path,
+        array $payload = [],
+        ?int &$httpStatus = null
+    ): array {
         if ($this->baseUrl === '') {
             throw new \RuntimeException('URL GenieACS belum dikonfigurasi.');
         }
@@ -88,6 +92,7 @@ class GenieAcsClient
 
         $body = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $httpStatus = $status;
         $curlError = curl_error($ch);
         $curlErrno = curl_errno($ch);
         curl_close($ch);
@@ -131,10 +136,35 @@ class GenieAcsClient
     }
 
     /**
-     * Cari perangkat berdasarkan tag customer dan pastikan pemetaannya unik.
-     * Jangan pernah mengambil perangkat pertama jika satu nomor terpasang
-     * pada lebih dari satu perangkat GenieACS.
+     * Meminta GenieACS memperbarui parameter pada objek perangkat.
+     * Gunakan objectName kosong untuk refresh seluruh InternetGatewayDevice.
      */
+    public function refreshObject(
+        string $deviceId,
+        string $objectName,
+        bool $connectionRequest = true
+    ): array {
+        $path = 'devices/' . rawurlencode($deviceId) .
+            '/tasks?timeout=3000';
+
+        if ($connectionRequest) {
+            $path .= '&connection_request';
+        }
+
+        $httpStatus = 0;
+
+        $task = $this->request('POST', $path, [
+            'name' => 'refreshObject',
+            'objectName' => $objectName,
+        ], $httpStatus);
+
+        return [
+            'task' => $task,
+            'httpStatus' => $httpStatus,
+            'taskId' => (string) ($task['_id'] ?? ''),
+        ];
+    }
+
     public function findDeviceByPhone(string $phone): ?array
     {
         $tag = 'customer:' . $phone;
@@ -162,6 +192,44 @@ class GenieAcsClient
 
         return $matches[0] ?? null;
     }
+
+    /**
+    * Memeriksa apakah task refresh masih antre atau sudah selesai.
+    */
+    public function refreshTaskStatus(
+      string $deviceId,
+      string $taskId
+    ):  string {
+    $taskQuery = rawurlencode(json_encode([
+        '_id' => $taskId,
+        'device' => $deviceId,
+    ], JSON_THROW_ON_ERROR));
+
+    $tasks = $this->request(
+        'GET',
+        'tasks/?query=' . $taskQuery . '&projection=_id,device'
+    );
+
+    if (!empty($tasks)) {
+        return 'pending';
+    }
+
+    $faultId = $deviceId . ':task_' . $taskId;
+
+    $faultQuery = rawurlencode(json_encode([
+        '_id' => $faultId,
+    ], JSON_THROW_ON_ERROR));
+
+    $faults = $this->request(
+        'GET',
+        'faults/?query=' . $faultQuery . '&projection=_id'
+    );
+
+    return !empty($faults) ? 'fault' : 'done';
+    }
+
+
+
 
     /**
      * Validasi bahwa perangkat pada sesi pelanggan masih ada dan masih
