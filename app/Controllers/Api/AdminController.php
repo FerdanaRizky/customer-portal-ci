@@ -713,6 +713,88 @@ class AdminController extends BaseController
         }
     }
 
+    public function whatsappCancelPairing()
+    {
+    if ($r = $this->guard()) {
+        return $r;
+    }
+
+    $data = $this->request->getJSON(true) ?: $this->request->getPost();
+    $deviceId = trim((string) ($data['deviceId'] ?? ''));
+
+    if (!preg_match('/^portal-[a-f0-9]{16}$/', $deviceId)) {
+        return $this->json([
+            'success' => false,
+            'message' => 'ID device pairing tidak valid.',
+        ], 422);
+    }
+
+    // Hanya boleh menghapus sesi yang dibuat oleh proses pairing ini.
+    $ownedDeviceId = (string) session('wa_pairing_device_id');
+
+    if ($ownedDeviceId === '' || !hash_equals($ownedDeviceId, $deviceId)) {
+        return $this->json([
+            'success' => false,
+            'message' => 'Sesi ini bukan sesi pairing yang dibuat oleh popup saat ini. Sesi tidak dihapus.',
+        ], 409);
+    }
+
+    try {
+        $model = new PortalModel();
+        $selected = (string) $model->setting('gowa_device_id', 'billing');
+
+        if (hash_equals($selected, $deviceId)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Device sedang digunakan sebagai pengirim Portal. Sesi tidak dihapus.',
+            ], 409);
+        }
+
+        $gateway = new WhatsappGateway();
+        $exists = false;
+
+        foreach ($gateway->listDevices() as $device) {
+            if (hash_equals((string) $device['id'], $deviceId)) {
+                $exists = true;
+
+                if (strtolower((string) $device['state']) === 'logged_in') {
+                    session()->remove('wa_pairing_device_id');
+
+                    return $this->json([
+                        'success' => false,
+                        'loggedIn' => true,
+                        'message' => 'Device sudah terhubung. Sesi dipertahankan dan tidak dihapus.',
+                    ], 409);
+                }
+
+                break;
+            }
+        }
+
+        if ($exists) {
+            $gateway->deletePortalDevice($deviceId);
+        }
+
+        session()->remove('wa_pairing_device_id');
+
+        $model->log(
+            'whatsapp.pairing_cancelled',
+            session('admin.username'),
+            ['deviceId' => $deviceId]
+        );
+
+        return $this->json([
+            'success' => true,
+            'message' => 'Pairing dibatalkan dan sesi sementara berhasil dihapus.',
+        ]);
+    } catch (\Throwable $e) {
+        return $this->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 422);
+    }
+    }
+
     public function whatsappRestoreDevice()
     {
         if ($r = $this->guard()) {
@@ -1092,7 +1174,7 @@ class AdminController extends BaseController
     public function whatsappCreateDevice()
     {
         if ($r = $this->guard()) {
-            return $r;
+	            return $r;
         }
 
         try {
@@ -1114,6 +1196,8 @@ class AdminController extends BaseController
             foreach ($devices as $device) {
                 if (str_starts_with($device['id'], 'portal-')
                     && strtolower($device['state']) !== 'logged_in') {
+                    session()->set('wa_pairing_device_id', $device['id']);
+
                     return $this->json([
                         'success' => true,
                         'deviceId' => $device['id'],
@@ -1125,7 +1209,8 @@ class AdminController extends BaseController
 
             $deviceId = 'portal-' . bin2hex(random_bytes(8));
             $result = $gateway->createPortalDevice($deviceId);
-            (new PortalModel())->log(
+            session()->set('wa_pairing_device_id', $result['deviceId']);
+		(new PortalModel())->log(
                 'whatsapp.device_created',
                 session('admin.username'),
                 ['deviceId' => $result['deviceId']]

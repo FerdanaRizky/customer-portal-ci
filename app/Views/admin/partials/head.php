@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= esc($pageTitle ?? 'Admin Customer Portal') ?></title>
+<script>
+(function(){
+    try {
+        const saved = localStorage.getItem('admin-theme');
+        document.documentElement.dataset.theme =
+            saved === 'light' ? 'light' : 'dark';
+    } catch(e) {
+        document.documentElement.dataset.theme = 'dark';
+    }
+})();
+</script>
 <link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') ?>">
 </head>
 <body data-admin-page="<?= esc($pageKey ?? '') ?>">

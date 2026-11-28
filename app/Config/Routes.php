@@ -13,6 +13,9 @@ $routes->post('auth', 'Api\\AuthController::loginWithToken');
 $routes->get('admin/login', 'AdminController::login');
 $routes->get('admin', 'AdminController::index');
 $routes->get('admin/dashboard', 'AdminController::dashboard');
+$routes->get('admin/data-pelanggan', 'AdminController::dataPelanggan');
+$routes->get('admin/log-otp-wa', 'AdminController::logOtpWa');
+$routes->get('admin/log-aplikasi', 'AdminController::logAplikasi');
 $routes->get('admin/whatsapp', 'AdminController::whatsapp');
 $routes->get('admin/status-sistem', 'AdminController::statusSistem');
 $routes->get('admin/pengaturan', 'AdminController::pengaturan');
@@ -56,6 +59,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->post('admin/whatsapp/hide', 'Api\\AdminController::whatsappHideDevice');
     $routes->post('admin/whatsapp/restore', 'Api\\AdminController::whatsappRestoreDevice');
     $routes->post('admin/whatsapp/create', 'Api\\AdminController::whatsappCreateDevice');
+    $routes->post('admin/whatsapp/cancel-pairing', 'Api\\AdminController::whatsappCancelPairing');
     $routes->post('admin/whatsapp/select', 'Api\\AdminController::whatsappSelectDevice');
     $routes->get('admin/whatsapp/status', 'Api\\AdminController::whatsappStatus');
     $routes->post('admin/whatsapp/qr', 'Api\\AdminController::whatsappQr');

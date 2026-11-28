@@ -44,6 +44,7 @@ function setLogo(url){
 
 const adminRoutes={
  dashboard:'/admin/dashboard',
+ customers:'/admin/data-pelanggan',
  whatsapp:'/admin/whatsapp',
  health:'/admin/status-sistem',
  settings:'/admin/pengaturan',
@@ -271,6 +272,81 @@ function stopNewWaPairing(){
  if(newWaQrTimer!==null){clearInterval(newWaQrTimer);newWaQrTimer=null;}
 }
 
+function openNewWaPairModal(){
+ const modal=$('newWaPairModal');
+ if(!modal)return;
+ modal.hidden=false;
+ document.body.classList.add('wa-modal-open');
+ $('closeNewWaModal')?.focus();
+}
+
+async function closeNewWaPairModal(){
+ const modal=$('newWaPairModal');
+ if(!modal)return;
+
+ // Tidak ada sesi pairing: cukup tutup popup.
+ if(!newWaPairDeviceId){
+  modal.hidden=true;
+  document.body.classList.remove('wa-modal-open');
+  return;
+ }
+
+ // Hentikan timer sebelum membatalkan sesi.
+ stopNewWaPairing();
+
+ $('newWaDeviceMsg').textContent='Membatalkan pairing dan menghapus sesi sementara...';
+
+ const closeButtons=modal.querySelectorAll('[data-wa-modal-close], #closeNewWaModal');
+ closeButtons.forEach(button=>button.disabled=true);
+
+ try{
+  const result=await api('/api/admin/whatsapp/cancel-pairing',{
+   method:'POST',
+   body:JSON.stringify({deviceId:newWaPairDeviceId})
+  });
+
+  newWaPairDeviceId='';
+  $('newWaQrImage').removeAttribute('src');
+  $('newWaQrImage').hidden=true;
+  $('newWaQrPanel').hidden=true;
+  $('waPairCodePanel').hidden=true;
+  $('waPairPhoneField').hidden=true;
+
+  $('newWaDeviceMsg').textContent=result.message||'Pairing berhasil dibatalkan.';
+
+  modal.hidden=true;
+  document.body.classList.remove('wa-modal-open');
+
+  await loadWaDevices();
+ }catch(error){
+  $('newWaDeviceMsg').textContent=
+   'Pembatalan belum berhasil: '+error.message+
+   '. Popup tetap dibuka agar proses dapat diperiksa atau dicoba kembali.';
+ }finally{
+  closeButtons.forEach(button=>button.disabled=false);
+ }
+}
+
+(function initWaPairModal(){
+ const modal=document.getElementById('newWaPairModal');
+ if(!modal)return;
+
+ document.getElementById('closeNewWaModal')?.addEventListener(
+  'click',closeNewWaPairModal
+ );
+
+ modal.querySelectorAll('[data-wa-modal-close]').forEach(button=>{
+  button.addEventListener('click',closeNewWaPairModal);
+ });
+
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && !modal.hidden){
+   closeNewWaPairModal();
+  }
+ });
+})();
+
+
 async function requestNewWaQr(){
  if(!newWaPairDeviceId)return;
  $('newWaDeviceMsg').textContent='Meminta QR dari GOWA...';
@@ -329,10 +405,13 @@ async function checkNewWaPairing(){
 
 async function createNewWaDevice(){
  if(newWaPairDeviceId){
-  $('newWaDeviceMsg').textContent='Sesi device sudah dibuat. Gunakan pilihan metode pada panel ini; tidak perlu membuat device baru.';
+  openNewWaPairModal();
+  $('newWaDeviceMsg').textContent='Melanjutkan proses pairing pada sesi device yang sama.';
   return;
  }
  if(!confirm('Buat satu sesi WhatsApp khusus Customer Portal dan tampilkan QR? Device billing tidak akan diubah.'))return;
+
+ openNewWaPairModal();
  $('createWaDevice').disabled=true;
  $('newWaDeviceMsg').textContent='Membuat satu slot device baru di GOWA...';
  $('newWaQrPanel').hidden=true;
@@ -998,15 +1077,19 @@ async function init(){
   const d=await api('/api/admin/status');
   const page=document.body.dataset.adminPage || 'dashboard';
   if(page==='dashboard'){
+   await loadDashboardOverview();
+  }else if(page==='customers'){
    await loadCustomers();
+  }else if(page==='otp-logs'){
    await loadOtpDeliveryLogs();
+  }else if(page==='app-logs'){
+   await loadApplicationLogs();
   }else if(page==='whatsapp'){
    await loadWaDevices();
    startAutoWaRefresh();
   }else if(page==='health'){
    await loadSystemHealth();
    await loadMonitoringMetrics();
-   await loadApplicationLogs();
   }else if(page==='settings'){
    await loadSettings();
   }else if(page==='account'){
@@ -1019,3 +1102,153 @@ async function init(){
 }
 
 init().catch(()=>{});
+
+/* ADMIN THEME SWITCH */
+(function initAdminTheme(){
+    const toggle = document.getElementById('adminThemeToggle');
+    if (!toggle) return;
+
+    function applyTheme(theme) {
+        const selected = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = selected;
+
+        try {
+            localStorage.setItem('admin-theme', selected);
+        } catch(e) {}
+
+        toggle.setAttribute(
+            'aria-label',
+            selected === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'
+        );
+
+        toggle.setAttribute(
+            'title',
+            selected === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'
+        );
+    }
+
+    applyTheme(document.documentElement.dataset.theme);
+
+    toggle.addEventListener('click', function(){
+        const current = document.documentElement.dataset.theme;
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+})();
+
+/* DASHBOARD SYSTEM OVERVIEW */
+async function loadDashboardOverview(){
+    const button = $('dashboardOverviewRefresh');
+    const message = $('dashboardOverviewMessage');
+
+    if(button) button.disabled = true;
+    message.textContent = 'Memeriksa layanan dan sumber daya server...';
+
+    const statusLabels = {
+        healthy: 'Normal',
+        warning: 'Perlu perhatian',
+        down: 'Tidak tersedia'
+    };
+
+    const services = [
+        ['database', 'overviewDatabase', 'overviewDatabaseDetail'],
+        ['genieacs', 'overviewGenieacs', 'overviewGenieacsDetail'],
+        ['gowa', 'overviewGowa', 'overviewGowaDetail']
+    ];
+
+    try {
+        const results = await Promise.allSettled([
+            api('/api/admin/health'),
+            api('/api/admin/monitoring/metrics')
+        ]);
+
+        const healthResult = results[0];
+        const metricsResult = results[1];
+
+        if(healthResult.status === 'fulfilled'){
+            const data = healthResult.value;
+
+            services.forEach(([key, valueId, detailId]) => {
+                const item = data.checks?.[key];
+                $(valueId).textContent = item
+                    ? (statusLabels[item.status] || 'Tidak diketahui')
+                    : 'Tidak tersedia';
+
+                $(detailId).textContent = item
+                    ? (item.message || '-')
+                    : 'Data layanan tidak tersedia';
+            });
+        }else{
+            services.forEach(([, valueId, detailId]) => {
+                $(valueId).textContent = 'Gagal diperiksa';
+                $(detailId).textContent = healthResult.reason?.message || 'Koneksi gagal';
+            });
+        }
+
+        if(metricsResult.status === 'fulfilled'){
+            const data = metricsResult.value;
+            const disk = data.disk || {};
+            const memory = data.phpMemory || {};
+
+            if(disk.available){
+                const percent = Math.max(0, Math.min(100, Number(disk.usedPercent) || 0));
+                $('overviewDisk').textContent = percent.toFixed(1) + '% terpakai';
+                $('overviewDiskBar').style.width = percent + '%';
+                $('overviewDiskBar').className =
+                    percent >= 90 ? 'danger' : (percent >= 75 ? 'warning' : '');
+
+                $('overviewDiskDetail').textContent =
+                    formatBytes(disk.usedBytes) + ' digunakan dari ' +
+                    formatBytes(disk.totalBytes);
+            }else{
+                $('overviewDisk').textContent = 'Tidak tersedia';
+                $('overviewDiskBar').style.width = '0%';
+                $('overviewDiskDetail').textContent = 'Data disk tidak dapat dibaca';
+            }
+
+            const used = Number(memory.usedBytes) || 0;
+            const limit = Number(memory.limitBytes) || 0;
+            const percent = limit > 0
+                ? Math.max(0, Math.min(100, used / limit * 100))
+                : 0;
+
+            $('overviewMemory').textContent = formatBytes(used);
+            $('overviewMemoryBar').style.width = percent + '%';
+            $('overviewMemoryBar').className =
+                percent >= 90 ? 'danger' : (percent >= 75 ? 'warning' : '');
+
+            $('overviewMemoryDetail').textContent =
+                'Batas PHP: ' + (memory.limit || 'Tidak diketahui') +
+                ' · Puncak: ' + formatBytes(memory.peakBytes);
+        }else{
+            $('overviewDisk').textContent = 'Gagal dimuat';
+            $('overviewMemory').textContent = 'Gagal dimuat';
+            $('overviewDiskDetail').textContent = 'Tidak dapat mengambil metrik disk';
+            $('overviewMemoryDetail').textContent = 'Tidak dapat mengambil metrik memori';
+        }
+
+        message.textContent =
+            healthResult.status === 'fulfilled' && metricsResult.status === 'fulfilled'
+                ? 'Ringkasan sistem berhasil diperbarui.'
+                : 'Sebagian informasi sistem gagal dimuat.';
+
+    }catch(error){
+        message.textContent = 'Gagal memuat ringkasan: ' + error.message;
+    }finally{
+        if(button) button.disabled = false;
+    }
+}
+
+$('dashboardOverviewRefresh').onclick = loadDashboardOverview;
+
+/* ADMIN SIDEBAR LOG SUBMENU */
+(function initAdminLogSubmenu(){
+    const group = document.getElementById('adminLogMenu');
+    const toggle = document.getElementById('adminLogMenuToggle');
+
+    if(!group || !toggle) return;
+
+    toggle.addEventListener('click', function(){
+        const expanded = group.classList.toggle('expanded');
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+})();
