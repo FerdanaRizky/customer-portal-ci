@@ -133,30 +133,52 @@ class AuthController extends BaseController
         }
 
         $otp = (string) random_int(100000, 999999);
+        $loginToken = bin2hex(random_bytes(32));
+        $expiresAt = date('Y-m-d H:i:s', time() + 300);
 
-        // Hanya satu OTP aktif per nomor: OTP baru menggantikan kode sebelumnya.
+        // Hanya satu OTP dan satu tautan aktif per nomor.
         $db->table('otp_codes')->where('phone', $phone)->delete();
+        $db->table('login_link_tokens')->where('phone', $phone)->delete();
 
         $db->table('otp_codes')->insert([
             'phone' => $phone,
             'otp_hash' => password_hash($otp, PASSWORD_DEFAULT),
-            'expires_at' => date('Y-m-d H:i:s', time() + 300),
+            'expires_at' => $expiresAt,
             'attempts' => 0,
             'created_at' => $now,
         ]);
 
         $otpId = $db->insertID();
 
+        $db->table('login_link_tokens')->insert([
+            'phone' => $phone,
+            'token_hash' => hash('sha256', $loginToken),
+            'expires_at' => $expiresAt,
+            'used_at' => null,
+            'created_at' => $now,
+        ]);
+
+        $loginTokenId = $db->insertID();
+        $loginUrl = rtrim((string) config('App')->baseURL, '/')
+            . '/auth?token=' . rawurlencode($loginToken);
+
         try {
             (new WhatsappGateway())->sendText(
                 $phone,
-                'Kode OTP Customer Portal Anda: ' . $otp .
-                '. Berlaku 5 menit. Jangan bagikan kode ini kepada siapa pun.'
+                'Pesona Wifi — Portal Pelanggan' . "\n\n" .
+                'Kode OTP Customer Portal Anda: ' . $otp . '.' . "\n" .
+                'Berlaku 5 menit. Jangan bagikan kode ini kepada siapa pun.' . "\n\n" .
+                'Atau login langsung via tautan:' . "\n" .
+                $loginUrl . "\n\n" .
+                'Jangan bagikan kode atau tautan ini kepada siapa pun.'
             );
         } catch (\Throwable $e) {
             // OTP yang gagal dikirim tidak boleh tetap bisa digunakan.
             if ($otpId) {
                 $db->table('otp_codes')->where('id', $otpId)->delete();
+            }
+            if ($loginTokenId) {
+                $db->table('login_link_tokens')->where('id', $loginTokenId)->delete();
             }
 
             $this->logOtpDelivery($phone, 'failed', 'Pengiriman WhatsApp gagal: ' . substr($e->getMessage(), 0, 170));
@@ -300,6 +322,101 @@ class AuthController extends BaseController
             'message' => 'Login berhasil.',
             'redirect' => '/dashboard',
         ]);
+    }
+
+    public function showLoginWithToken()
+    {
+        $token = trim((string) $this->request->getGet('token'));
+
+        if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
+            return redirect()->to('/login');
+        }
+
+        $record = db_connect()->table('login_link_tokens')
+            ->where('token_hash', hash('sha256', $token))
+            ->where('used_at', null)
+            ->where('expires_at >', date('Y-m-d H:i:s'))
+            ->get()
+            ->getRowArray();
+
+        if (!$record) {
+            return redirect()->to('/login');
+        }
+
+        return view('portal/login_link_confirm', ['token' => $token]);
+    }
+
+    public function loginWithToken()
+    {
+        $token = trim((string) $this->request->getPost('token'));
+
+        if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
+            return redirect()->to('/login');
+        }
+
+        $db = db_connect();
+        $db->transBegin();
+
+        try {
+            // Lock token agar dua permintaan bersamaan tidak dapat memakainya dua kali.
+            $record = $db->query(
+                'SELECT * FROM login_link_tokens WHERE token_hash = ? LIMIT 1 FOR UPDATE',
+                [hash('sha256', $token)]
+            )->getRowArray();
+
+            if (
+                !$record ||
+                !empty($record['used_at']) ||
+                strtotime($record['expires_at']) < time()
+            ) {
+                $db->transRollback();
+                return redirect()->to('/login');
+            }
+
+            $phone = (string) $record['phone'];
+
+            // Periksa kembali pemetaan pelanggan ke perangkat GenieACS.
+            $device = $this->findCustomerDevice($phone);
+
+            if (!$device || empty($device['_id'])) {
+                $db->transRollback();
+                return redirect()->to('/login');
+            }
+
+            $db->table('login_link_tokens')
+                ->where('id', $record['id'])
+                ->update(['used_at' => date('Y-m-d H:i:s')]);
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->to('/login');
+            }
+
+            $db->transCommit();
+
+            $deviceId = (string) $device['_id'];
+            $name = $this->deviceName($device, $phone);
+
+            session()->regenerate(true);
+            session()->set('customer', [
+                'id' => $deviceId,
+                'phone' => $phone,
+                'name' => $name,
+                'deviceId' => $deviceId,
+            ]);
+
+            $this->auditAuth('customer.login_link_success', $phone);
+
+            return redirect()->to('/dashboard');
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            log_message('error', 'Customer login link error: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->to('/login');
+        }
     }
 
     public function logout()

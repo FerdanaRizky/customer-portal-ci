@@ -8,6 +8,8 @@ use CodeIgniter\Router\RouteCollection;
 $routes = Services::routes();
 $routes->get('/', 'PortalController::index');
 $routes->get('login', 'PortalController::index');
+$routes->get('auth', 'Api\\AuthController::showLoginWithToken');
+$routes->post('auth', 'Api\\AuthController::loginWithToken');
 $routes->get('admin', 'AdminController::index');
 $routes->get('admin/akun', 'AdminController::index');
 $routes->get('admin/pengaturan', 'AdminController::index');
