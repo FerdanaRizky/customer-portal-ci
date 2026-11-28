@@ -448,13 +448,6 @@ public function refreshStatus()
                 ['VirtualParameters', 'gettemp']
             );
 
-            $connectedDevices = 0;
-
-            foreach ($wifiList as $wifi) {
-                if ($wifi['enabled']) {
-                    $connectedDevices += $wifi['connectedDevices'];
-                }
-            }
 
             // Ambil daftar host LAN dari GenieACS.
             $hostsRaw = $igd['LANDevice']['1']['Hosts']['Host'] ?? [];
@@ -479,6 +472,8 @@ public function refreshStatus()
                     'active' => $active,
                 ];
             }
+	    // Jumlah perangkat harus sama dengan daftar host yang ditampilkan.
+            $connectedDevices = count($hostsList);
 
             // Hanya kirim data yang sudah dipilih.
             // Jangan mengirim seluruh InternetGatewayDevice ke browser.
