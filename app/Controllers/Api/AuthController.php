@@ -326,21 +326,32 @@ class AuthController extends BaseController
 
     public function showLoginWithToken()
     {
+        $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setHeader('Referrer-Policy', 'no-referrer');
+
         $token = trim((string) $this->request->getGet('token'));
 
         if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
-            return redirect()->to('/login');
+            return view('portal/login_link_status', ['status' => 'invalid']);
         }
 
         $record = db_connect()->table('login_link_tokens')
             ->where('token_hash', hash('sha256', $token))
-            ->where('used_at', null)
-            ->where('expires_at >', date('Y-m-d H:i:s'))
             ->get()
             ->getRowArray();
 
         if (!$record) {
-            return redirect()->to('/login');
+            return view('portal/login_link_status', ['status' => 'invalid']);
+        }
+
+        if (!empty($record['used_at'])) {
+            return view('portal/login_link_status', ['status' => 'used']);
+        }
+
+        if (strtotime($record['expires_at']) <= time()) {
+            return view('portal/login_link_status', ['status' => 'expired']);
         }
 
         return view('portal/login_link_confirm', ['token' => $token]);
@@ -351,7 +362,7 @@ class AuthController extends BaseController
         $token = trim((string) $this->request->getPost('token'));
 
         if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
-            return redirect()->to('/login');
+            return view('portal/login_link_status', ['status' => 'invalid']);
         }
 
         $db = db_connect();
@@ -364,13 +375,19 @@ class AuthController extends BaseController
                 [hash('sha256', $token)]
             )->getRowArray();
 
-            if (
-                !$record ||
-                !empty($record['used_at']) ||
-                strtotime($record['expires_at']) < time()
-            ) {
+            if (!$record) {
                 $db->transRollback();
-                return redirect()->to('/login');
+                return view('portal/login_link_status', ['status' => 'invalid']);
+            }
+
+            if (!empty($record['used_at'])) {
+                $db->transRollback();
+                return view('portal/login_link_status', ['status' => 'used']);
+            }
+
+            if (strtotime($record['expires_at']) <= time()) {
+                $db->transRollback();
+                return view('portal/login_link_status', ['status' => 'expired']);
             }
 
             $phone = (string) $record['phone'];
@@ -415,7 +432,7 @@ class AuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return redirect()->to('/login');
+            return view('portal/login_link_status', ['status' => 'error']);
         }
     }
 

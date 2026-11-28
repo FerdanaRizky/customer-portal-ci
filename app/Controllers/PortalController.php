@@ -14,7 +14,14 @@ class PortalController extends BaseController
     public function index()
     {
         $this->preventPageCaching();
-        if (session('customer')) return redirect()->to('/dashboard');
+
+        // Jalur khusus untuk meminta OTP baru meskipun sesi lama masih aktif.
+        $requireOtp = $this->request->getGet('reauth') === '1';
+
+        if (session('customer') && !$requireOtp) {
+            return redirect()->to('/dashboard');
+        }
+
         return view('portal/login');
     }
 
