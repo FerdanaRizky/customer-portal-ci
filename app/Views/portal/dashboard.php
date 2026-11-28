@@ -298,7 +298,7 @@ input:focus{border-color:var(--teal)}
 <div class="dashboard-grid">
 <section class="card" data-config-section="deviceInfo">
     <div class="card-head">
-        <div class="card-title"><span class="card-icon">▣</span>Info Perangkat</div>
+        <div class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 18v2m10-2v2M8 11h.01M12 11h.01M16 11h.01M9 14h6"/></svg></span>Info Perangkat</div>
         <div class="head-actions">
             <span id="connectionStatus" class="online-pill"><span class="online-dot"></span>Memuat</span>
             <button id="refresh" class="icon-btn" data-config-feature="refresh" title="Refresh perangkat" aria-label="Refresh perangkat"><span class="refresh-icon">⟳</span></button>
@@ -339,7 +339,7 @@ input:focus{border-color:var(--teal)}
 
 <section class="card" data-config-section="wifi">
     <div class="card-head">
-        <div class="card-title"><span class="card-icon">⌁</span>Pengaturan WiFi</div>
+        <div class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a11 11 0 0 1 14 0"/><path d="M8 12a6.5 6.5 0 0 1 8 0"/><path d="M11 15a2 2 0 0 1 2 0"/><path d="M12 19h.01"/></svg></span>Pengaturan WiFi</div>
         <button id="refreshWifi" class="icon-btn" title="Refresh WiFi" aria-label="Refresh WiFi"><span class="refresh-icon">⟳</span></button>
     </div>
     <div id="wifi" class="wifi-list"><p class="empty-state">Memuat informasi WiFi...</p></div>
@@ -348,7 +348,7 @@ input:focus{border-color:var(--teal)}
 
 <section class="card connected-card" id="connectedSection">
     <div class="card-head">
-        <div class="card-title"><span class="card-icon">♧</span>Device yang Terhubung</div>
+        <div class="card-title"><span class="card-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="5" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/><path d="M12 8v4M6.5 16v-2h11v2M17.5 14v-2"/></svg></span>Device yang Terhubung</div>
         <span class="device-count" id="connectedCount">0 device</span>
     </div>
     <div id="connectedDevices" class="connected-list">
