@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Customer Portal</title>
+<style>
+:root{
+ --bg:#0A1120;--surface:#121B2E;--surface2:#17243A;
+ --border:#223252;--text:#E7EEF7;--muted:#8A99B5;
+ --accent:#16C4B0;--danger:#ef4444;--success:#22c55e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}
+button,input{font:inherit}
+.wrap{max-width:1120px;margin:auto;padding:24px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+h1{font-size:23px;margin:0}
+h2{font-size:17px;margin:0 0 17px}
+h3{font-size:15px;margin:0 0 10px}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin:15px 0}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{margin:13px 0}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+input[type=text],input[type=url],input[type=password],input[type=number]{
+ display:block;width:100%;padding:12px;background:var(--bg);
+ border:1px solid var(--border);border-radius:9px;color:var(--text);outline:none
+}
+input[type=date],select{
+ display:block;width:100%;min-width:0;padding:12px;background:var(--bg);
+ border:1px solid var(--border);border-radius:9px;color:var(--text);
+ color-scheme:dark;outline:none
+}
+input:focus,select:focus{border-color:var(--accent)}
+.otp-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px;margin-top:14px}
+.otp-table{width:100%;border-collapse:collapse;min-width:720px;font-size:13px}
+.otp-table th,.otp-table td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+.otp-table th{background:var(--surface2);color:var(--muted);font-weight:700;white-space:nowrap}
+.otp-table tr:last-child td{border-bottom:0}
+.otp-table td{overflow-wrap:anywhere}
+.otp-status{display:inline-block;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.otp-status.ok{background:#14532d;color:#bbf7d0}
+.otp-status.fail{background:#7f1d1d;color:#fecaca}
+.otp-empty{padding:16px;color:var(--muted);text-align:center}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--accent);
+ color:#07111f;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+button.danger{background:var(--danger);color:white}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:5px 0 12px}
+.tab{background:var(--surface);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.tab.active{background:var(--accent);color:#07111f;border-color:var(--accent)}
+.tab-panel[hidden],[hidden]{display:none!important}
+.status{display:flex;align-items:center;gap:10px;padding:13px;
+ background:var(--surface2);border:1px solid var(--border);border-radius:11px;margin:12px 0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--success)}.dot.bad{background:var(--danger)}
+.logo-preview,.logo-empty{width:110px;height:110px;object-fit:contain;
+ background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:9px}
+.logo-empty{display:grid;place-items:center;color:var(--muted);border-style:dashed}
+.logo-preview[hidden],.logo-empty[hidden]{display:none!important}
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.check{display:flex;align-items:center;gap:8px;padding:10px;
+ background:var(--surface2);border:1px solid var(--border);border-radius:9px}
+.check input{accent-color:var(--accent)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
+#login{max-width:420px;margin:70px auto}
+#login input{margin:10px 0}
+.message{min-height:20px;color:var(--muted);margin:12px 0 0}
+#newWaQrImage{max-width:320px}
+small{color:var(--muted)}
+@media(max-width:650px){
+ .wrap{padding:14px}.row{grid-template-columns:1fr}
+ .card{padding:17px}.checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ header{align-items:flex-start}.actions button{flex:1}
+ h1{font-size:19px}
+}
+
+/* Tahap 6B - Monitoring */
+.monitor-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:14px;
+ margin-top:14px
+}
+.monitor-box{
+ min-width:0;padding:16px;background:var(--surface2);
+ border:1px solid var(--border);border-radius:12px
+}
+.monitor-value{font-size:25px;font-weight:800;margin:8px 0}
+.monitor-track{
+ height:9px;background:var(--bg);border-radius:20px;
+ overflow:hidden;margin:12px 0 8px
+}
+.monitor-fill{
+ height:100%;width:0;background:var(--success);
+ border-radius:20px;transition:width .25s ease
+}
+.monitor-fill.warning{background:#f59e0b}
+.monitor-fill.danger{background:var(--danger)}
+.monitor-meta{
+ display:flex;justify-content:space-between;gap:10px;
+ flex-wrap:wrap;color:var(--muted);font-size:12px
+}
+.monitor-filters{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:10px;margin:14px 0
+}
+.monitor-filters input,.monitor-filters select{
+ width:100%;min-width:0
+}
+.monitor-log-list{
+ display:flex;flex-direction:column;gap:8px;margin-top:12px
+}
+.monitor-log{
+ min-width:0;padding:12px;background:var(--surface2);
+ border:1px solid var(--border);border-radius:9px;
+ overflow-wrap:anywhere
+}
+.monitor-log-head{
+ display:flex;align-items:center;gap:8px;
+ flex-wrap:wrap;margin-bottom:7px
+}
+.monitor-log-level{
+ font-size:11px;font-weight:800;text-transform:uppercase;
+ padding:3px 8px;border-radius:20px;background:#334155;color:#e2e8f0
+}
+.monitor-log-level.error,.monitor-log-level.critical{
+ background:#7f1d1d;color:#fecaca
+}
+.monitor-log-level.warning{background:#78350f;color:#fde68a}
+.monitor-log-message{
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ font:12px/1.6 ui-monospace,monospace;color:var(--text)
+}
+@media(max-width:650px){
+ .monitor-grid{grid-template-columns:1fr}
+ .monitor-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .monitor-value{font-size:22px}
+}
+
+
+/* Admin sidebar */
+#panel{max-width:none}
+.admin-shell{
+ display:grid;grid-template-columns:245px minmax(0,1fr);
+ gap:22px;align-items:start;min-height:calc(100vh - 36px)
+}
+.admin-sidebar{
+ position:sticky;top:18px;min-width:0;
+ background:var(--surface);border:1px solid var(--border);
+ border-radius:16px;padding:18px 12px
+}
+.sidebar-brand{padding:8px 12px 20px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.sidebar-brand strong{font-size:17px;display:block}
+.sidebar-brand small{display:block;margin-top:5px}
+.admin-sidebar .tabs{display:flex;flex-direction:column;gap:6px;padding:0;overflow:visible}
+.admin-sidebar .tab{
+  text-decoration:none;
+ width:100%;display:flex;align-items:center;gap:12px;
+ text-align:left;padding:12px 13px;border:1px solid transparent;
+ background:transparent;color:var(--muted);border-radius:10px
+}
+.admin-sidebar .tab:hover{background:var(--surface2);color:var(--text)}
+.admin-sidebar .tab.active{
+ background:rgba(22,196,176,.13);color:var(--accent);
+ border-color:rgba(22,196,176,.22)
+}
+.nav-icon{width:22px;text-align:center;font-size:18px;flex:none}
+.admin-content{min-width:0}
+.admin-content>header{margin:0 0 18px;padding:5px 0}
+.mobile-menu{display:none}
+@media(max-width:760px){
+ .wrap{padding:12px}
+ .admin-shell{display:block;min-height:0}
+ .admin-sidebar{
+  display:none;position:fixed;z-index:1000;top:12px;bottom:12px;
+  left:12px;width:min(280px,calc(100vw - 48px));
+  overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.45)
+ }
+ .admin-sidebar.open{display:block}
+ .admin-content>header{align-items:center;gap:10px}
+ .mobile-menu{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;padding:0;flex:none;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);font-size:20px
+ }
+ .admin-content>header>div{flex:1;min-width:0}
+ .admin-content>header h1{font-size:18px}
+ .admin-content .card{margin:12px 0}
+}
+
+
+/* Dashboard customer table */
+.dashboard-customers{min-width:0}
+.customer-heading{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:14px;flex-wrap:wrap
+}
+.customer-heading h2{margin-bottom:5px}
+.customer-heading p{margin:0}
+.customer-summary{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;margin:20px 0
+}
+.customer-summary>div{
+ display:flex;flex-direction:column;gap:7px;
+ padding:15px;background:var(--surface2);
+ border:1px solid var(--border);border-radius:11px;min-width:0
+}
+.customer-summary strong{font-size:21px;color:var(--text)}
+.customer-toolbar{margin:14px 0}
+.customer-toolbar input{
+ width:100%;min-width:0;padding:12px;
+ background:var(--bg);border:1px solid var(--border);
+ border-radius:9px;color:var(--text);outline:none
+}
+.customer-toolbar input:focus{border-color:var(--accent)}
+.customer-table-wrap{
+ width:100%;overflow-x:auto;border:1px solid var(--border);
+ border-radius:10px;margin-top:12px
+}
+.customer-table{
+ width:100%;min-width:760px;border-collapse:collapse;font-size:13px
+}
+.customer-table th,.customer-table td{
+ padding:12px;text-align:left;vertical-align:middle;
+ border-bottom:1px solid var(--border)
+}
+.customer-table th{
+ background:var(--surface2);color:var(--muted);
+ font-weight:700;white-space:nowrap
+}
+.customer-table tbody tr:last-child td{border-bottom:0}
+.customer-table tbody tr:hover{background:rgba(22,196,176,.045)}
+.customer-device{overflow-wrap:anywhere;max-width:220px}
+.customer-status{
+ display:inline-block;padding:4px 9px;border-radius:20px;
+ font-size:12px;font-weight:700;white-space:nowrap
+}
+.customer-status.active{background:#14532d;color:#bbf7d0}
+.customer-status.inactive{background:#7f1d1d;color:#fecaca}
+.customer-table-info{font-size:12px;color:var(--muted);margin:12px 0}
+.customer-empty{
+ padding:22px;text-align:center;color:var(--muted);
+ background:var(--surface2);border-radius:10px;margin-top:12px
+}
+.customer-error{color:#fca5a5}
+@media(max-width:600px){
+ .customer-summary{grid-template-columns:1fr 1fr}
+ .customer-heading{align-items:flex-start}
+ .customer-heading button{width:100%}
+}
+
+
+.customer-pagination{
+ display:flex;align-items:center;justify-content:center;
+ gap:14px;margin:16px 0;flex-wrap:wrap
+}
+.customer-pagination span{font-size:13px;color:var(--muted)}
+.customer-pagination button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* DASHBOARD GENIEACS TABLE RESPONSIVE */
+.customer-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.customer-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+}
+
+.customer-table th,
+.customer-table td {
+    white-space: nowrap;
+}
+
+.customer-table td.customer-device {
+    white-space: normal;
+    min-width: 180px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+.customer-table th:last-child,
+.customer-table td:last-child {
+    min-width: 190px;
+}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<?= $this->include('auth/admin_login') ?>
+<div id="panel" hidden>
+ <div class="admin-shell">
+  <aside class="admin-sidebar" id="adminSidebar">
+   <div class="sidebar-brand"><strong>Customer Portal</strong><small>Administrator Panel</small></div>
+   <nav class="tabs" aria-label="Menu Admin">
+    <a class="tab <?= $pageKey === 'dashboard' ? 'active' : '' ?>" href="/admin/dashboard"><span class="nav-icon">⌂</span> Dashboard</a>
+    <a class="tab <?= $pageKey === 'whatsapp' ? 'active' : '' ?>" href="/admin/whatsapp"><span class="nav-icon">◉</span> WhatsApp</a>
+    <a class="tab <?= $pageKey === 'status_sistem' ? 'active' : '' ?>" href="/admin/status-sistem"><span class="nav-icon">⌁</span> Status Sistem</a>
+    <a class="tab <?= $pageKey === 'pengaturan' ? 'active' : '' ?>" href="/admin/pengaturan"><span class="nav-icon">⚙</span> Pengaturan</a>
+    <a class="tab <?= $pageKey === 'akun' ? 'active' : '' ?>" href="/admin/akun"><span class="nav-icon">♙</span> Akun</a>
+   </nav>
+  </aside>
+  <section class="admin-content">
+   <header>
+    <button type="button" class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
+    <div><h1>Customer Portal</h1><small>Administrator Panel</small></div>
+    <button class="secondary" id="logout">Keluar</button>
+   </header>
+   <div id="adminPage" data-page="<?= esc($pageKey) ?>">
+    <?= $this->include($pageView) ?>
+   </div>
+  </section>
+ </div>
+</div>
+</main>
+<script>
+
+const missingElement = {
+ addEventListener(){}, removeEventListener(){}, replaceChildren(){},
+ append(){}, appendChild(){}, removeAttribute(){},
+ classList:{add(){},remove(){},toggle(){},contains(){return false;}},
+ dataset:{}, style:{}, files:[], value:'', textContent:'', innerHTML:'',
+ hidden:false, disabled:false, checked:false, onclick:null, onsubmit:null
+};
+const $ = id => document.getElementById(id) || Object.create(missingElement);
+let csrfHash = null;
+let settingsCache = {};
+
+async function getCsrfHash(){
+ if(!csrfHash){
+  const r=await fetch('/api/config');
+  const d=await r.json();
+  if(!r.ok || !d.csrfHash) throw Error('Gagal mengambil token keamanan.');
+  csrfHash=d.csrfHash;
+ }
+ return csrfHash;
+}
+
+async function api(url, options={}){
+ const method=(options.method||'GET').toUpperCase();
+ const isForm=options.body instanceof FormData;
+ const headers={
+  ...(isForm?{}:{'Content-Type':'application/json'}),
+  ...(options.headers||{})
+ };
+ if(['POST','PUT','PATCH','DELETE'].includes(method)){
+  headers['X-CSRF-TOKEN']=await getCsrfHash();
+ }
+ const r=await fetch(url,{...options,headers});
+ let d={};
+ try{d=await r.json()}catch(e){}
+ if(!r.ok || d.success===false) throw Error(d.message||'Permintaan gagal.');
+ return d;
+}
+
+function setLogo(url){
+ const img=$('logoPreview'), empty=$('logoEmpty');
+ if(url){
+  img.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
+  img.hidden=false;empty.hidden=true;$('deleteLogo').disabled=false;
+ }else{
+  img.removeAttribute('src');img.hidden=true;empty.hidden=false;
+  $('deleteLogo').disabled=true;
+ }
+}
+
+function setupAdminLayout(){
+ const button=$('mobileMenu');
+ const sidebar=$('adminSidebar');
+ if(button && sidebar){
+  button.addEventListener('click',()=>sidebar.classList.toggle('open'));
+  document.addEventListener('click',event=>{
+   if(window.innerWidth<=760 && sidebar.classList.contains('open') &&
+      !sidebar.contains(event.target) && !button.contains(event.target)){
+    sidebar.classList.remove('open');
+   }
+  });
+ }
+}
+
+const portalDisplayFields=[
+ {key:'phone',label:'WhatsApp'},
+ {key:'product',label:'Product Class'},
+ {key:'serial',label:'Serial Number'},
+ {key:'lastInform',label:'Last Inform'},
+ {key:'manufacturer',label:'Manufacturer'},
+ {key:'accessType',label:'Jenis Koneksi'},
+ {key:'connected',label:'Perangkat Terhubung'},
+ {key:'rxPower',label:'Optical RX Power'}
+];
+
+function renderPortalDisplayConfig(config){
+ const c=config||{};
+ const sections=c.sections||{};
+ const features=c.features||{};
+ const fields=c.fields||{};
+
+ $('portalSectionDeviceInfo').checked=sections.deviceInfo!==false;
+ $('portalSectionWifi').checked=sections.wifi!==false;
+
+ $('portalFeatureRefresh').checked=features.refresh!==false;
+ $('portalFeatureReboot').checked=features.reboot!==false;
+ $('portalFeatureUpdateSsid').checked=features.updateSsid!==false;
+ $('portalFeatureUpdatePassword').checked=features.updatePassword!==false;
+
+ const container=$('portalFieldSettings');
+ container.replaceChildren();
+
+ portalDisplayFields.forEach((item,index)=>{
+  const value=fields[item.key]||{};
+  const row=document.createElement('div');
+  row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1.5fr) 85px;gap:10px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:10px';
+
+  const visibleWrap=document.createElement('label');
+  visibleWrap.className='check';
+  const visible=document.createElement('input');
+  visible.type='checkbox';
+  visible.dataset.portalVisible=item.key;
+  visible.checked=value.visible!==false;
+  visibleWrap.append(visible,document.createTextNode(' '+item.label));
+
+  const label=document.createElement('input');
+  label.type='text';
+  label.maxLength=50;
+  label.placeholder='Nama label';
+  label.value=value.label||item.label;
+  label.dataset.portalLabel=item.key;
+  label.style.cssText='width:100%;min-width:0';
+
+  const order=document.createElement('input');
+  order.type='number';
+  order.min='1';
+  order.max='99';
+  order.value=value.order??(index+1);
+  order.dataset.portalOrder=item.key;
+  order.setAttribute('aria-label','Urutan '+item.label);
+  order.style.width='100%';
+
+  row.append(visibleWrap,label,order);
+  container.append(row);
+ });
+}
+
+function collectPortalDisplayConfig(){
+ const fields={};
+
+ portalDisplayFields.forEach((item,index)=>{
+  const visible=document.querySelector('[data-portal-visible="'+item.key+'"]');
+  const label=document.querySelector('[data-portal-label="'+item.key+'"]');
+  const order=document.querySelector('[data-portal-order="'+item.key+'"]');
+
+  fields[item.key]={
+   visible:visible.checked,
+   label:label.value.trim()||item.label,
+   order:Math.max(1,Math.min(99,Number(order.value)||index+1))
+  };
+ });
+
+ return {
+  sections:{
+   deviceInfo:$('portalSectionDeviceInfo').checked,
+   wifi:$('portalSectionWifi').checked
+  },
+  fields,
+  features:{
+   refresh:$('portalFeatureRefresh').checked,
+   reboot:$('portalFeatureReboot').checked,
+   updateSsid:$('portalFeatureUpdateSsid').checked,
+   updatePassword:$('portalFeatureUpdatePassword').checked
+  }
+ };
+}
+
+async function loadSettings(){
+ const d=await api('/api/admin/settings');
+  settingsCache=d;
+  renderPortalDisplayConfig(d.portalDisplayConfig);
+  $('appName').value=d.appName||'';
+ $('appUrl').value=d.appUrl||'';
+ $('genieacsUrl').value=d.genieacsUrl||'';
+ $('gowaBaseUrl').value=d.gowaBaseUrl||'';
+ $('gowaDeviceId').value=d.gowaDeviceId||'';
+ $('forceHttps').checked=!!d.forceHttps;
+ $('genieacsSecretState').textContent=
+  'Username: '+(d.genieacsUsernameConfigured?'tersimpan':'belum diatur')+
+  ' · Password: '+(d.genieacsPasswordConfigured?'tersimpan':'belum diatur');
+ $('gowaSecretState').textContent=
+  'Username: '+(d.gowaUsernameConfigured?'tersimpan':'belum diatur')+
+  ' · Password: '+(d.gowaPasswordConfigured?'tersimpan':'belum diatur');
+ document.querySelectorAll('#ssidChecks input').forEach(c=>{
+  c.checked=(d.ssidIndexes||[]).map(Number).includes(Number(c.value));
+ });
+ setLogo(d.logoUrl||'');
+ $('waStatusDevice').value=d.gowaDeviceId||'';
+ $('waStatusUrl').value=d.gowaBaseUrl||'';
+}
+
+async function init(){
+ const d=await api('/api/admin/status');
+ $('login').hidden=true;
+ $('panel').hidden=false;
+ const page=$('adminPage').dataset.page || 'dashboard';
+ const current=$('currentAdminUsername');
+ const next=$('newUsername');
+ if(current) current.value=d.admin?.username||'';
+ if(next) next.value=d.admin?.username||'';
+ if(page==='dashboard'){
+  await loadCustomers();
+  await loadOtpDeliveryLogs();
+ }else if(page==='whatsapp'){
+  await loadWaDevices();
+  startAutoWaRefresh();
+ }else if(page==='status_sistem'){
+  await loadSystemHealth();
+  await loadMonitoringMetrics();
+  await loadApplicationLogs();
+ }else if(page==='pengaturan'){
+  await loadSettings();
+ }
+}
+
+
+async function loadWaDevices(){
+ const select=$('waDeviceSelect');
+ const msg=$('waDevicesMsg');
+ select.replaceChildren(new Option('Memuat daftar device...', ''));
+ msg.textContent='Mengambil daftar dari GOWA...';
+ try{
+  const data=await api('/api/admin/whatsapp/devices');
+  const devices=Array.isArray(data.devices)?data.devices:[];
+  const selected=data.selectedDeviceId||'';
+  // Portal hanya mengizinkan satu sesi WhatsApp yang sudah login.
+  // Device billing dan device non-Portal tidak memengaruhi aturan ini.
+  const hasLoggedInPortalSession=!!data.hasLoggedInPortalSession;
+  $('waPairingCard').hidden=hasLoggedInPortalSession;
+  if(hasLoggedInPortalSession){
+   stopNewWaPairing();
+   $('newWaQrPanel').hidden=true;
+   $('newWaDeviceMsg').textContent='Sesi WhatsApp Customer Portal sudah aktif. Menu pairing tersedia kembali setelah sesi Portal di-logout atau dihapus dari GOWA.';
+  }
+  select.replaceChildren();
+  if(!devices.length){
+   select.add(new Option('Tidak ada device ditemukan',''));
+  }
+  devices.forEach(device=>{
+   const state=String(device.state||'unknown');
+   const label=(device.displayName||device.id)+' ('+device.id+') — '+state;
+   select.add(new Option(label,device.id));
+  });
+  select.value=selected;
+  if(select.value!==selected && selected){
+   select.add(new Option(selected+' (tidak ditemukan di GOWA)',selected));
+   select.value=selected;
+  }
+  $('waDevicesList').textContent=(data.totalGowaDevices??devices.length)+' device ditemukan di GOWA. '
+   +(data.hiddenDeviceIds?.length||0)+' device dilepas dari daftar Portal.';
+  const portalBox=$('waPortalDevices');
+  portalBox.replaceChildren();
+  const portalDevices=devices.filter(device=>String(device.id||'').startsWith('portal-'));
+  if(portalDevices.length){
+   const heading=document.createElement('strong');
+   heading.textContent='Device milik Customer Portal';
+   portalBox.appendChild(heading);
+   portalDevices.forEach(device=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)';
+    const info=document.createElement('span');
+    info.textContent=(device.displayName||device.id)+' — '+device.state;
+    row.appendChild(info);
+    if(device.id!==selected){
+     const hide=document.createElement('button');
+     hide.type='button';
+     hide.className='secondary';
+     hide.textContent='Hapus Device';
+     hide.addEventListener('click',()=>hideWaDevice(device.id));
+     row.appendChild(hide);
+    }else{
+     const active=document.createElement('span');
+     active.className='muted';
+     active.textContent='Sedang digunakan';
+     row.appendChild(active);
+    }
+    portalBox.appendChild(row);
+   });
+  }
+  const hiddenDevices=Array.isArray(data.hiddenDevices)?data.hiddenDevices:[];
+  if(hiddenDevices.length){
+   const hiddenHeading=document.createElement('strong');
+   hiddenHeading.textContent='Device yang dilepas dari Portal';
+   hiddenHeading.style.display='block';
+   hiddenHeading.style.marginTop='14px';
+   portalBox.appendChild(hiddenHeading);
+   hiddenDevices.forEach(device=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)';
+    const info=document.createElement('span');
+    info.textContent=(device.displayName||device.id)+' — '+device.state;
+    row.appendChild(info);
+    const restore=document.createElement('button');
+    restore.type='button';
+    restore.className='secondary';
+    restore.textContent='Pulihkan ke Portal';
+    restore.addEventListener('click',()=>restoreWaDevice(device.id));
+    row.appendChild(restore);
+    portalBox.appendChild(row);
+   });
+  }
+  msg.textContent='Daftar berhasil disinkronkan.';
+ }catch(e){
+  select.replaceChildren(new Option('Gagal memuat daftar device',''));
+  $('waDevicesList').textContent='';
+  msg.textContent=e.message;
+ }
+}
+
+let newWaPairDeviceId='';
+let newWaPairMode='qr';
+let newWaPairTimer=null;
+let newWaQrTimer=null;
+let newWaQrSeconds=0;
+
+function stopNewWaPairing(){
+ if(newWaPairTimer!==null){clearInterval(newWaPairTimer);newWaPairTimer=null;}
+ if(newWaQrTimer!==null){clearInterval(newWaQrTimer);newWaQrTimer=null;}
+}
+
+async function requestNewWaQr(){
+ if(!newWaPairDeviceId)return;
+ $('newWaDeviceMsg').textContent='Meminta QR dari GOWA...';
+ $('refreshNewWaQr').disabled=true;
+ try{
+  const d=await api('/api/admin/whatsapp/qr',{
+   method:'POST',
+   body:JSON.stringify({deviceId:newWaPairDeviceId})
+  });
+  $('newWaQrImage').src=d.qrImage;
+  newWaQrSeconds=Number(d.qrDuration)||20;
+  $('newWaQrCountdown').textContent='QR berlaku sekitar '+newWaQrSeconds+' detik.';
+  if(newWaQrTimer!==null)clearInterval(newWaQrTimer);
+  newWaQrTimer=setInterval(()=>{
+   newWaQrSeconds=Math.max(0,newWaQrSeconds-1);
+   $('newWaQrCountdown').textContent=newWaQrSeconds>0
+    ? 'QR berlaku sekitar '+newWaQrSeconds+' detik.'
+    : 'Masa QR mungkin habis. Klik Muat Ulang QR jika belum berhasil dipindai.';
+   if(newWaQrSeconds===0){clearInterval(newWaQrTimer);newWaQrTimer=null;}
+  },1000);
+  $('newWaDeviceMsg').textContent='QR siap. Pindai menggunakan WhatsApp di ponsel.';
+ }catch(e){
+  $('newWaDeviceMsg').textContent=e.message;
+ }finally{
+  $('refreshNewWaQr').disabled=false;
+ }
+}
+
+async function checkNewWaPairing(){
+ if(!newWaPairDeviceId)return;
+ try{
+  const d=await api('/api/admin/whatsapp/devices');
+  const device=(d.devices||[]).find(x=>x.id===newWaPairDeviceId);
+  if(device && String(device.state).toLowerCase()==='logged_in'){
+   stopNewWaPairing();
+   $('newWaDeviceMsg').textContent='Berhasil! Device '+newWaPairDeviceId+' sudah login. QR pairing telah ditutup dan tidak dapat digunakan kembali selama sesi ini aktif.';
+   $('newWaQrImage').removeAttribute('src');
+   $('newWaQrImage').hidden=true;
+   $('refreshNewWaQr').hidden=true;
+   $('newWaQrCountdown').textContent='Pairing selesai. Untuk memasangkan ulang, hapus sesi device ini terlebih dahulu.';
+   $('waPairCodePanel').hidden=true;
+   await loadWaDevices();
+   return;
+  }
+  if(!device){
+   $('newWaDeviceMsg').textContent='Menunggu device muncul di GOWA...';
+  }else{
+   $('newWaDeviceMsg').textContent=newWaPairMode==='phone'
+    ? 'Menunggu konfirmasi kode pairing di WhatsApp. Status device: '+device.state
+    : 'Menunggu pemindaian QR. Status device: '+device.state;
+  }
+ }catch(e){
+  $('newWaDeviceMsg').textContent='Pemeriksaan pairing: '+e.message;
+ }
+}
+
+async function createNewWaDevice(){
+ if(newWaPairDeviceId){
+  $('newWaDeviceMsg').textContent='Sesi device sudah dibuat. Gunakan pilihan metode pada panel ini; tidak perlu membuat device baru.';
+  return;
+ }
+ if(!confirm('Buat satu sesi WhatsApp khusus Customer Portal dan tampilkan QR? Device billing tidak akan diubah.'))return;
+ $('createWaDevice').disabled=true;
+ $('newWaDeviceMsg').textContent='Membuat satu slot device baru di GOWA...';
+ $('newWaQrPanel').hidden=true;
+ $('waPairCodePanel').hidden=true;
+ $('waPairPhoneField').hidden=true;
+ newWaPairMode='qr';
+ stopNewWaPairing();
+ try{
+  const created=await api('/api/admin/whatsapp/create',{
+   method:'POST',
+   body:JSON.stringify({})
+  });
+  newWaPairDeviceId=created.deviceId;
+  $('newWaDeviceId').textContent='Device ID: '+newWaPairDeviceId;
+  $('newWaDeviceMsg').textContent=created.reused
+   ? 'Melanjutkan sesi device Portal yang sudah ada. Tidak membuat sesi GOWA baru.'
+   : 'Satu sesi device Portal berhasil dibuat. QR dan pairing nomor akan menggunakan sesi yang sama.';
+  $('newWaQrImage').hidden=false;
+  $('refreshNewWaQr').hidden=false;
+  $('newWaQrPanel').hidden=false;
+  await requestNewWaQr();
+  newWaPairTimer=setInterval(checkNewWaPairing,5000);
+  await loadWaDevices();
+ }catch(e){
+  $('newWaDeviceMsg').textContent=e.message;
+  newWaPairDeviceId='';
+  await loadWaDevices();
+ }finally{
+  $('createWaDevice').disabled=false;
+ }
+}
+
+async function showPhonePairing(){
+ if(!newWaPairDeviceId){
+  $('newWaDeviceMsg').textContent='Buat device terlebih dahulu dengan QR. Sesi yang sama akan digunakan untuk pairing nomor.';
+  return;
+ }
+ $('newWaQrPanel').hidden=true;
+ $('waPairCodePanel').hidden=true;
+ $('waPairPhoneField').hidden=false;
+ $('waPairPhone').focus();
+ $('newWaDeviceMsg').textContent='Masukkan nomor WhatsApp untuk menggunakan device yang sama. Tidak ada sesi baru yang dibuat.';
+}
+
+async function requestWaPairCode(){
+ const phone=$('waPairPhone').value.trim();
+ if(!newWaPairDeviceId){
+  $('newWaDeviceMsg').textContent='Device belum dibuat. Buat device terlebih dahulu melalui QR.';
+  return;
+ }
+ if(!phone){
+  $('newWaDeviceMsg').textContent='Masukkan nomor WhatsApp terlebih dahulu.';
+  $('waPairPhone').focus();
+  return;
+ }
+ $('requestWaPairCode').disabled=true;
+ $('newWaDeviceMsg').textContent='Meminta kode pairing untuk device yang sama...';
+ try{
+  const result=await api('/api/admin/whatsapp/pair-code',{
+   method:'POST',
+   body:JSON.stringify({deviceId:newWaPairDeviceId,phone})
+  });
+  $('waPairCodeDevice').textContent='Device ID: '+newWaPairDeviceId;
+  $('waPairCodeValue').textContent=result.pairCode;
+  $('waPairCodePanel').hidden=false;
+  $('waPairPhoneField').hidden=true;
+  $('newWaDeviceMsg').textContent=result.message||'Kode pairing berhasil dibuat untuk sesi yang sama.';
+  newWaPairMode='phone';
+  if(newWaPairTimer===null)newWaPairTimer=setInterval(checkNewWaPairing,5000);
+ }catch(e){
+  $('newWaDeviceMsg').textContent=e.message;
+ }finally{
+  $('requestWaPairCode').disabled=false;
+ }
+}
+
+async function backToWaQr(){
+ if(!newWaPairDeviceId)return;
+ $('waPairCodePanel').hidden=true;
+ $('waPairPhoneField').hidden=true;
+ $('newWaQrPanel').hidden=false;
+ newWaPairMode='qr';
+ await requestNewWaQr();
+}
+
+async function restoreWaDevice(deviceId){
+ if(!confirm('Pulihkan '+deviceId+' ke daftar Customer Portal? Sesi GOWA tidak akan diubah.'))return;
+ try{
+  const result=await api('/api/admin/whatsapp/restore',{
+   method:'POST',
+   body:JSON.stringify({deviceId})
+  });
+  $('waDevicesMsg').textContent=result.message||'Device dipulihkan ke Portal.';
+  await loadWaDevices();
+ }catch(e){
+  $('waDevicesMsg').textContent=e.message;
+ }
+}
+
+async function hideWaDevice(deviceId){
+ if(!confirm('Hapus '+deviceId+' beserta sesi WhatsApp-nya dari GOWA? Tindakan ini akan memutus sesi device tersebut. Device billing tidak akan terpengaruh.'))return;
+ try{
+  const result=await api('/api/admin/whatsapp/hide',{
+   method:'POST',
+   body:JSON.stringify({deviceId})
+  });
+  $('waDevicesMsg').textContent=result.message||'Device dan sesi WhatsApp berhasil dihapus dari GOWA.';
+  await loadWaDevices();
+ }catch(e){
+  $('waDevicesMsg').textContent=e.message;
+ }
+}
+
+async function saveWaDevice(){
+ const deviceId=$('waDeviceSelect').value;
+ if(!deviceId){$('waDevicesMsg').textContent='Pilih device terlebih dahulu.';return;}
+ $('saveWaDevice').disabled=true;
+ $('waDevicesMsg').textContent='Menyimpan pilihan device...';
+ try{
+  await api('/api/admin/whatsapp/select',{
+   method:'POST',
+   body:JSON.stringify({deviceId})
+  });
+  $('gowaDeviceId').value=deviceId;
+  $('waStatusDevice').value=deviceId;
+  $('waDevicesMsg').textContent='Device '+deviceId+' berhasil dipilih untuk Portal.';
+  await refreshWa();
+ }catch(e){
+  $('waDevicesMsg').textContent=e.message;
+ }finally{
+  $('saveWaDevice').disabled=false;
+ }
+}
+
+let waRefreshInFlight=false;
+let waRefreshTimer=null;
+
+async function refreshWa(){
+ if(waRefreshInFlight || document.hidden)return;
+ waRefreshInFlight=true;
+ $('checkWa').disabled=true;
+ $('waMessage').textContent='Memeriksa koneksi...';
+ $('waDot').className='dot';
+ try{
+  const d=await api('/api/admin/whatsapp/status');
+  $('waStatusDevice').value=d.deviceId||'';
+  $('waState').textContent=d.loggedIn?'Terhubung':(d.connected?'GOWA aktif':'Tidak terhubung');
+  $('waMessage').textContent=d.message||'';
+  $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
+  $('waMsg').textContent=d.configured?'Pemeriksaan selesai.':'Konfigurasi belum lengkap.';
+ }catch(e){
+  $('waState').textContent='Gagal memeriksa';
+  $('waMessage').textContent=e.message;
+  $('waDot').className='dot bad';
+  $('waMsg').textContent=e.message;
+ }finally{
+  waRefreshInFlight=false;
+  $('checkWa').disabled=false;
+ }
+}
+
+function startAutoWaRefresh(){
+ refreshWa();
+ if(waRefreshTimer===null){
+  waRefreshTimer=setInterval(refreshWa,15000);
+ }
+}
+
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();
+ $('loginMsg').textContent='Memeriksa akun...';
+ try{
+  await api('/api/admin/auth/login',{method:'POST',body:JSON.stringify({
+   username:$('username').value,password:$('password').value
+  })});
+  await init();
+  startAutoWaRefresh();
+ }catch(e){$('loginMsg').textContent=e.message;}
+};
+
+$('saveSettings').onclick=async()=>{
+ const indexes=[...document.querySelectorAll('#ssidChecks input:checked')].map(x=>Number(x.value));
+ const payload={
+  appName:$('appName').value,
+  appUrl:$('appUrl').value,
+  genieacsUrl:$('genieacsUrl').value,
+  gowaBaseUrl:$('gowaBaseUrl').value,
+  gowaDeviceId:$('gowaDeviceId').value,
+  forceHttps:$('forceHttps').checked,
+   ssidIndexes:indexes,
+   portalDisplayConfig:collectPortalDisplayConfig()
+ };
+ const secretInputs={
+  genieacsUsername:'genieacsUsername',
+  genieacsPassword:'genieacsPassword',
+  gowaUsername:'gowaUsername',
+  gowaPassword:'gowaPassword'
+ };
+ Object.entries(secretInputs).forEach(([id,key])=>{
+  if($(id).value.trim()) payload[key]=$(id).value;
+ });
+ $('saveSettings').disabled=true;
+ $('settingsMsg').textContent='Menyimpan pengaturan...';
+ try{
+  await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(payload)});
+  Object.keys(secretInputs).forEach(id=>$(id).value='');
+  await loadSettings();
+  $('settingsMsg').textContent='Pengaturan berhasil disimpan.';
+ }catch(e){$('settingsMsg').textContent=e.message;}
+ finally{$('saveSettings').disabled=false;}
+};
+
+$('uploadLogo').onclick=async()=>{
+ const file=$('logoFile').files[0];
+ if(!file){$('logoMsg').textContent='Pilih file logo terlebih dahulu.';return;}
+ if(file.size>2*1024*1024){$('logoMsg').textContent='Ukuran maksimal 2 MB.';return;}
+ const form=new FormData();form.append('logo',file);
+ $('uploadLogo').disabled=true;
+ try{
+  const d=await api('/api/admin/logo',{method:'POST',body:form});
+  setLogo(d.logoUrl);$('logoFile').value='';
+  $('logoMsg').textContent='Logo berhasil diperbarui.';
+ }catch(e){$('logoMsg').textContent=e.message;}
+ finally{$('uploadLogo').disabled=false;}
+};
+
+$('deleteLogo').onclick=async()=>{
+ if(!confirm('Yakin ingin menghapus logo aplikasi?'))return;
+ try{
+  await api('/api/admin/logo',{method:'DELETE'});
+  setLogo('');$('logoMsg').textContent='Logo berhasil dihapus.';
+ }catch(e){$('logoMsg').textContent=e.message;}
+};
+
+$('saveCredentials').onclick=async()=>{
+ $('saveCredentials').disabled=true;
+ try{
+  await api('/api/admin/credentials',{method:'PUT',body:JSON.stringify({
+   username:$('newUsername').value,
+   currentPassword:$('currentPassword').value,
+   newPassword:$('newPassword').value
+  })});
+  $('currentAdminUsername').value=$('newUsername').value;
+  $('credentialMsg').textContent='Akun berhasil diperbarui.';
+  $('currentPassword').value='';$('newPassword').value='';
+ }catch(e){$('credentialMsg').textContent=e.message;}
+ finally{$('saveCredentials').disabled=false;}
+};
+
+
+function formatBytes(bytes){
+ const value=Number(bytes);
+ if(!Number.isFinite(value)||value<0)return '-';
+ if(value===0)return '0 B';
+ const units=['B','KB','MB','GB','TB'];
+ const index=Math.min(Math.floor(Math.log(value)/Math.log(1024)),units.length-1);
+ return (value/Math.pow(1024,index)).toFixed(index===0?0:2)+' '+units[index];
+}
+
+async function loadMonitoringMetrics(){
+ const target=$('monitoringMetrics');
+ const message=$('metricsMessage');
+ const button=$('refreshMetrics');
+ if(button)button.disabled=true;
+ message.textContent='Mengambil metrik server...';
+
+ try{
+  const d=await api('/api/admin/monitoring/metrics');
+  const disk=d.disk||{};
+  const memory=d.phpMemory||{};
+  target.replaceChildren();
+
+  const grid=document.createElement('div');
+  grid.className='monitor-grid';
+
+  function addMetric(title,value,detail,percent,kind){
+   const box=document.createElement('div');
+   box.className='monitor-box';
+
+   const heading=document.createElement('div');
+   heading.className='muted';
+   heading.textContent=title;
+
+   const number=document.createElement('div');
+   number.className='monitor-value';
+   number.textContent=value;
+
+   const track=document.createElement('div');
+   track.className='monitor-track';
+
+   const fill=document.createElement('div');
+   fill.className='monitor-fill';
+   fill.style.width=Math.max(0,Math.min(100,Number(percent)||0))+'%';
+   if(kind)fill.classList.add(kind);
+   track.appendChild(fill);
+
+   const meta=document.createElement('div');
+   meta.className='monitor-meta';
+   meta.textContent=detail;
+
+   box.append(heading,number,track,meta);
+   grid.appendChild(box);
+  }
+
+  if(disk.available){
+   const used=Number(disk.usedPercent)||0;
+   addMetric(
+    'Penyimpanan Disk',
+    used.toFixed(2)+'% terpakai',
+    formatBytes(disk.usedBytes)+' digunakan · '+formatBytes(disk.freeBytes)+' tersedia',
+    used,
+    used>=90?'danger':(used>=75?'warning':'')
+   );
+   const total=document.createElement('p');
+   total.className='muted';
+   total.textContent='Total kapasitas: '+formatBytes(disk.totalBytes);
+   grid.lastChild.appendChild(total);
+  }else{
+   addMetric('Penyimpanan Disk','Tidak tersedia','Informasi disk tidak dapat dibaca.',0,'');
+  }
+
+  const used=Number(memory.usedBytes)||0;
+  const limit=Number(memory.limitBytes)||0;
+  const percent=limit>0?(used/limit)*100:0;
+  addMetric(
+   'Memori PHP',
+   formatBytes(used),
+   'Batas PHP: '+(memory.limit||'Tidak diketahui')+' · Puncak: '+formatBytes(memory.peakBytes),
+   percent,
+   percent>=90?'danger':(percent>=75?'warning':'')
+  );
+
+  target.appendChild(grid);
+
+  const runtime=document.createElement('p');
+  runtime.className='muted';
+  runtime.style.marginTop='14px';
+  runtime.textContent='PHP '+(d.runtime?.phpVersion||'-')+
+   ' · SAPI '+(d.runtime?.sapi||'-')+
+   ' · Pemeriksaan '+(d.checkedAt||'-');
+  target.appendChild(runtime);
+
+  message.textContent='Metrik berhasil diperbarui.';
+ }catch(e){
+  target.textContent='Gagal mengambil metrik: '+e.message;
+  message.textContent='Periksa koneksi aplikasi dan coba kembali.';
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
+async function loadApplicationLogs(){
+ const result=$('appLogResults');
+ const message=$('appLogMessage');
+ const button=$('searchAppLogs');
+ if(button)button.disabled=true;
+
+ message.textContent='Memuat log aplikasi...';
+ result.replaceChildren();
+
+ try{
+  const params=new URLSearchParams();
+  params.set('date',$('appLogDate').value);
+  params.set('level',$('appLogLevel').value);
+  params.set('q',$('appLogSearch').value.trim());
+  params.set('limit',$('appLogLimit').value);
+
+  const d=await api('/api/admin/monitoring/application-logs?'+params.toString());
+  const logs=Array.isArray(d.logs)?d.logs:[];
+
+  const summary=document.createElement('p');
+  summary.className='muted';
+  summary.textContent='Tanggal '+d.date+' · '+d.count+' baris ditemukan'+
+   (d.truncated?' · Pembacaan dibatasi pada 512 KB terakhir':'');
+  result.appendChild(summary);
+
+  if(!logs.length){
+   const empty=document.createElement('div');
+   empty.className='otp-empty';
+   empty.textContent=d.message||'Tidak ada log yang sesuai dengan filter.';
+   result.appendChild(empty);
+  }else{
+   const list=document.createElement('div');
+   list.className='monitor-log-list';
+
+   logs.forEach(item=>{
+    const card=document.createElement('div');
+    card.className='monitor-log';
+
+    const head=document.createElement('div');
+    head.className='monitor-log-head';
+
+    const level=document.createElement('span');
+    level.className='monitor-log-level '+String(item.level||'info').toLowerCase();
+    level.textContent=String(item.level||'info');
+
+    head.appendChild(level);
+
+    const content=document.createElement('div');
+    content.className='monitor-log-message';
+    content.textContent=String(item.message||'');
+
+    card.append(head,content);
+    list.appendChild(card);
+   });
+
+   result.appendChild(list);
+  }
+
+  message.textContent='Log berhasil dimuat.';
+ }catch(e){
+  result.textContent='Gagal membaca log: '+e.message;
+  message.textContent='Pemeriksaan log gagal.';
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
+function resetApplicationLogFilters(){
+ const now=new Date();
+ const localDate=new Date(now.getTime()-now.getTimezoneOffset()*60000)
+  .toISOString().slice(0,10);
+ $('appLogDate').value=localDate;
+ $('appLogLevel').value='all';
+ $('appLogSearch').value='';
+ $('appLogLimit').value='50';
+ loadApplicationLogs();
+}
+
+function healthLabel(status){
+ return status==='healthy'?'Normal':(status==='warning'?'Perlu perhatian':'Tidak tersedia');
+}
+async function loadSystemHealth(){
+ const button=$('refreshHealth');
+ const list=$('healthChecks');
+ if(button)button.disabled=true;
+ $('healthMessage').textContent='Memeriksa layanan...';
+ try{
+  const data=await api('/api/admin/health');
+  const status=data.status||'down';
+  $('healthOverall').textContent=status==='healthy'?'Semua layanan normal':(status==='warning'?'Ada layanan perlu perhatian':'Ada layanan tidak tersedia');
+  $('healthOverallDot').className='dot '+(status==='healthy'?'ok':'bad');
+  $('healthCheckedAt').textContent='Pemeriksaan: '+(data.checkedAt||'-');
+  list.replaceChildren();
+  const labels={database:'Database',genieacs:'GenieACS API',gowa:'WhatsApp GOWA'};
+  Object.entries(data.checks||{}).forEach(([key,item])=>{
+   const row=document.createElement('div');
+   row.className='status';
+   const dot=document.createElement('span');
+   dot.className='dot '+(item.status==='healthy'?'ok':'bad');
+   const body=document.createElement('div');
+   const title=document.createElement('strong');
+   title.textContent=labels[key]||key;
+   const detail=document.createElement('div');
+   detail.className='muted';
+   detail.textContent=(item.message||healthLabel(item.status))+' · '+Number(item.durationMs||0)+' ms · '+healthLabel(item.status);
+   body.append(title,detail);
+   row.append(dot,body);
+   list.appendChild(row);
+  });
+  $('healthRuntime').textContent='PHP '+(data.runtime?.phpVersion||'-')+' · Environment '+(data.runtime?.environment||'-');
+  $('healthMessage').textContent='Pemeriksaan selesai.';
+ }catch(e){
+  $('healthOverall').textContent='Pemeriksaan gagal';
+  $('healthOverallDot').className='dot bad';
+  $('healthCheckedAt').textContent='Status tidak dapat dimuat.';
+  list.textContent=e.message;
+  $('healthRuntime').textContent='';
+  $('healthMessage').textContent='Periksa koneksi aplikasi dan coba kembali.';
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+$('checkWa').onclick=refreshWa;
+$('refreshHealth').onclick=loadSystemHealth;
+$('refreshMetrics').onclick=loadMonitoringMetrics;
+$('searchAppLogs').onclick=loadApplicationLogs;
+$('resetAppLogs').onclick=resetApplicationLogFilters;
+$('appLogSearch').addEventListener('keydown',e=>{
+ if(e.key==='Enter')loadApplicationLogs();
+});
+$('refreshWaDevices').onclick=loadWaDevices;
+$('saveWaDevice').onclick=saveWaDevice;
+$('createWaDevice').onclick=createNewWaDevice;
+$('showPhonePairing').onclick=showPhonePairing;
+$('requestWaPairCode').onclick=requestWaPairCode;
+$('backToWaQr').onclick=backToWaQr;
+$('copyWaPairCode').onclick=()=>GenUI.copy($('waPairCodeValue').textContent);
+$('refreshNewWaQr').onclick=requestNewWaQr;
+let customerCache=[];
+let customerPage=1;
+let customerHasMore=false;
+const customerPerPage=25;
+
+function renderCustomers(){
+ const result=$('customerResult');
+ const query=$('customerSearch').value.trim().toLowerCase();
+
+ const filtered=customerCache.filter(item=>{
+  const searchable=[
+   item.phone,
+   item.id,
+   item.manufacturer,
+   item.model,
+   item.serialNumber
+  ].join(' ').toLowerCase();
+
+  return searchable.includes(query);
+ });
+
+ $('customerCount').textContent=customerCache.length;
+ $('customerLoadStatus').textContent='Halaman '+customerPage;
+
+ if(!filtered.length){
+  result.innerHTML='<div class="customer-empty">'+
+   (query?'Tidak ada perangkat yang cocok pada halaman ini.':
+   'Belum ada perangkat pada halaman ini.')+
+   '</div>';
+ }else{
+  const rows=filtered.map(item=>{
+   let lastInform='-';
+   if(item.lastInform){
+    const date=new Date(item.lastInform);
+    if(!Number.isNaN(date.getTime())){
+     lastInform=date.toLocaleString('id-ID');
+    }
+   }
+
+   return '<tr>'+
+    '<td><strong>'+escapeOtpHtml(item.phone||'-')+'</strong></td>'+
+    '<td class="customer-device">'+escapeOtpHtml(item.id||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.manufacturer||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.model||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.serialNumber||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(lastInform)+'</td>'+
+   '</tr>';
+  }).join('');
+
+  result.innerHTML=
+   '<div class="customer-table-info">Menampilkan '+
+   filtered.length+' dari '+customerCache.length+
+   ' perangkat pada halaman ini. Pencarian berlaku pada halaman aktif.</div>'+
+   '<div class="customer-table-wrap">'+
+    '<table class="customer-table">'+
+     '<thead><tr>'+
+      '<th>Nomor WhatsApp</th><th>Device ID</th>'+
+      '<th>Manufacturer</th><th>Model</th>'+
+      '<th>Serial Number</th><th>Last Inform</th>'+
+     '</tr></thead>'+
+     '<tbody>'+rows+'</tbody>'+
+    '</table>'+
+   '</div>';
+ }
+
+ $('customerPrev').disabled=customerPage<=1;
+ $('customerNext').disabled=!customerHasMore;
+ $('customerPageInfo').textContent='Halaman '+customerPage;
+}
+
+async function loadCustomers(page=1){
+ const result=$('customerResult');
+ const button=$('customers');
+
+ customerPage=Math.max(1,page);
+ button.disabled=true;
+ $('customerLoadStatus').textContent='Memuat dari GenieACS...';
+ result.innerHTML='<div class="customer-empty">Mengambil data perangkat dari GenieACS...</div>';
+
+ try{
+  const data=await api(
+   '/api/admin/genieacs/devices?page='+customerPage+
+   '&perPage='+customerPerPage
+  );
+
+  if(!data.success || !Array.isArray(data.devices)){
+   throw new Error(data.message||'Respons daftar perangkat GenieACS tidak valid.');
+  }
+
+  customerCache=data.devices;
+  customerHasMore=!!data.hasMore;
+  renderCustomers();
+ }catch(e){
+  customerCache=[];
+  customerHasMore=false;
+  $('customerCount').textContent='0';
+  $('customerLoadStatus').textContent='Gagal dimuat';
+  result.innerHTML='<div class="customer-empty customer-error">'+
+   escapeOtpHtml(e.message)+'</div>';
+  $('customerPrev').disabled=customerPage<=1;
+  $('customerNext').disabled=true;
+  $('customerPageInfo').textContent='Halaman '+customerPage;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+$('customers').onclick=()=>loadCustomers(customerPage);
+$('customerSearch').addEventListener('input',renderCustomers);
+$('customerPrev').onclick=()=>loadCustomers(customerPage-1);
+$('customerNext').onclick=()=>loadCustomers(customerPage+1);
+$('logs').onclick=async()=>{
+ try{$('logsResult').textContent=JSON.stringify(await api('/api/admin/logs'),null,2);}
+ catch(e){$('logsResult').textContent=e.message;}
+};
+function escapeOtpHtml(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[char]));
+}
+async function loadOtpDeliveryLogs(){
+ const result=$('otpDeliveryLogsResult');
+ result.innerHTML='<p class="muted">Memuat riwayat OTP...</p>';
+ try{
+  const params=new URLSearchParams();
+  const from=$('otpLogFrom').value;
+  const to=$('otpLogTo').value;
+  const phone=$('otpLogPhone').value.trim();
+  const status=$('otpLogStatus').value;
+  if(from) params.set('from',from);
+  if(to) params.set('to',to);
+  if(phone) params.set('phone',phone);
+  if(status) params.set('status',status);
+  const query=params.toString();
+  const data=await api('/api/admin/otp-delivery-logs'+(query?'?'+query:''));
+  const labels={sent:'Berhasil',failed:'Gagal',customer_not_found:'Nomor tidak ditemukan',system_error:'Gangguan sistem',rate_limited:'Dibatasi'};
+  if(!data.logs.length){
+   result.innerHTML='<div class="otp-empty">Tidak ada riwayat OTP yang sesuai dengan filter.</div>';
+   return;
+  }
+  const rows=data.logs.map(item=>{
+   const success=item.status==='sent';
+   const statusLabel=labels[item.status]||item.status;
+   return '<tr>'+
+    '<td>#'+escapeOtpHtml(item.id)+'</td>'+
+    '<td><span class="otp-status '+(success?'ok':'fail')+'">'+escapeOtpHtml(statusLabel)+'</span></td>'+
+    '<td>'+escapeOtpHtml(item.phone)+'</td>'+
+    '<td>'+escapeOtpHtml(item.device_id||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.created_at)+'</td>'+
+    '<td>'+escapeOtpHtml(item.message||'-')+'</td>'+
+   '</tr>';
+  }).join('');
+  result.innerHTML='<p class="muted">Ditemukan '+escapeOtpHtml(data.count)+' riwayat (maksimal 100 terbaru).</p>'+
+   '<div class="otp-table-wrap"><table class="otp-table">'+
+    '<thead><tr><th>ID</th><th>Status</th><th>Nomor WhatsApp</th><th>Device</th><th>Waktu</th><th>Keterangan</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody></table></div>';
+ }catch(e){
+  result.textContent=e.message;
+ }
+}
+$('otpDeliveryLogs').onclick=loadOtpDeliveryLogs;
+$('otpLogReset').onclick=()=>{
+ $('otpLogFrom').value='';
+ $('otpLogTo').value='';
+ $('otpLogPhone').value='';
+ $('otpLogStatus').value='';
+ loadOtpDeliveryLogs();
+};
+$('logout').onclick=async()=>{
+ try{await api('/api/admin/auth/logout',{method:'POST'});location.reload();}
+ catch(e){alert(e.message);}
+};
+
+$('appLogDate').value=new Date(
+ Date.now()-new Date().getTimezoneOffset()*60000
+).toISOString().slice(0,10);
+
+setupAdminLayout();
+init().catch(error=>{
+ const loginMsg=$('loginMsg');
+ if(loginMsg) loginMsg.textContent=error.message;
+});
+
+</script>
+</body>
+</html>

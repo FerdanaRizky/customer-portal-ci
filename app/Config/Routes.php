@@ -10,12 +10,13 @@ $routes->get('/', 'PortalController::index');
 $routes->get('login', 'PortalController::index');
 $routes->get('auth', 'Api\\AuthController::showLoginWithToken');
 $routes->post('auth', 'Api\\AuthController::loginWithToken');
+$routes->get('admin/login', 'AdminController::login');
 $routes->get('admin', 'AdminController::index');
-$routes->get('admin/akun', 'AdminController::index');
-$routes->get('admin/pengaturan', 'AdminController::index');
-$routes->get('admin/status-sistem', 'AdminController::index');
-$routes->get('admin/whatsapp', 'AdminController::index');
-$routes->get('admin/dashboard', 'AdminController::index');
+$routes->get('admin/dashboard', 'AdminController::dashboard');
+$routes->get('admin/whatsapp', 'AdminController::whatsapp');
+$routes->get('admin/status-sistem', 'AdminController::statusSistem');
+$routes->get('admin/pengaturan', 'AdminController::pengaturan');
+$routes->get('admin/akun', 'AdminController::akun');
 $routes->get('dashboard', 'PortalController::dashboard');
 
 $routes->group('api', static function (RouteCollection $routes): void {
