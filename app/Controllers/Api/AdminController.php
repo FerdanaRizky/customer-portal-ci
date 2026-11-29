@@ -761,10 +761,10 @@ class AdminController extends BaseController
                     session()->remove('wa_pairing_device_id');
 
                     return $this->json([
-                        'success' => false,
+                        'success' => true,
                         'loggedIn' => true,
                         'message' => 'Device sudah terhubung. Sesi dipertahankan dan tidak dihapus.',
-                    ], 409);
+                    ]);
                 }
 
                 break;

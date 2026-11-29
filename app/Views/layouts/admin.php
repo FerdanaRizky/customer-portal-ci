@@ -550,6 +550,15 @@ async function loadWaDevices(){
    stopNewWaPairing();
    $('newWaQrPanel').hidden=true;
    $('newWaDeviceMsg').textContent='Sesi WhatsApp Customer Portal sudah aktif. Menu pairing tersedia kembali setelah sesi Portal di-logout atau dihapus dari GOWA.';
+
+   // Sesi sudah terhubung: tutup popup tanpa membatalkan atau menghapus sesi.
+   const pairingModal=$('newWaPairModal');
+   if(pairingModal && !pairingModal.hidden){
+    pairingModal.hidden=true;
+    document.body.classList.remove('wa-modal-open');
+    newWaPairDeviceId='';
+    newWaPairCompleted=false;
+   }
   }
   select.replaceChildren();
   if(!devices.length){

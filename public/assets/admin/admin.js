@@ -185,6 +185,15 @@ async function loadWaDevices(){
    stopNewWaPairing();
    $('newWaQrPanel').hidden=true;
    $('newWaDeviceMsg').textContent='Sesi WhatsApp Customer Portal sudah aktif. Menu pairing tersedia kembali setelah sesi Portal di-logout atau dihapus dari GOWA.';
+
+   // Sesi sudah terhubung: tutup popup tanpa membatalkan atau menghapus sesi.
+   const pairingModal=$('newWaPairModal');
+   if(pairingModal && !pairingModal.hidden){
+    pairingModal.hidden=true;
+    document.body.classList.remove('wa-modal-open');
+    newWaPairDeviceId='';
+    newWaPairCompleted=false;
+   }
   }
   select.replaceChildren();
   if(!devices.length){
@@ -262,6 +271,7 @@ async function loadWaDevices(){
 }
 
 let newWaPairDeviceId='';
+let newWaPairCompleted=false;
 let newWaPairMode='qr';
 let newWaPairTimer=null;
 let newWaQrTimer=null;
@@ -283,6 +293,16 @@ function openNewWaPairModal(){
 async function closeNewWaPairModal(){
  const modal=$('newWaPairModal');
  if(!modal)return;
+
+ // Pairing sudah berhasil: tutup popup tanpa menghapus sesi WhatsApp.
+ if(newWaPairCompleted){
+  stopNewWaPairing();
+  newWaPairDeviceId='';
+  newWaPairCompleted=false;
+  modal.hidden=true;
+  document.body.classList.remove('wa-modal-open');
+  return;
+ }
 
  // Tidak ada sesi pairing: cukup tutup popup.
  if(!newWaPairDeviceId){
@@ -382,12 +402,26 @@ async function checkNewWaPairing(){
   const device=(d.devices||[]).find(x=>x.id===newWaPairDeviceId);
   if(device && String(device.state).toLowerCase()==='logged_in'){
    stopNewWaPairing();
-   $('newWaDeviceMsg').textContent='Berhasil! Device '+newWaPairDeviceId+' sudah login. QR pairing telah ditutup dan tidak dapat digunakan kembali selama sesi ini aktif.';
+   $('newWaDeviceMsg').textContent='Berhasil! Device '+newWaPairDeviceId+' sudah terhubung. Popup akan ditutup.';
    $('newWaQrImage').removeAttribute('src');
    $('newWaQrImage').hidden=true;
    $('refreshNewWaQr').hidden=true;
-   $('newWaQrCountdown').textContent='Pairing selesai. Untuk memasangkan ulang, hapus sesi device ini terlebih dahulu.';
+   $('newWaQrCountdown').textContent='Pairing selesai. Sesi WhatsApp tetap aktif.';
    $('waPairCodePanel').hidden=true;
+
+   // Tandai selesai dan tutup popup langsung tanpa membatalkan sesi GOWA.
+   newWaPairCompleted=true;
+   stopNewWaPairing();
+
+   const modal=$('newWaPairModal');
+   if(modal){
+    modal.hidden=true;
+    document.body.classList.remove('wa-modal-open');
+   }
+
+   newWaPairDeviceId='';
+   newWaPairCompleted=false;
+
    await loadWaDevices();
    return;
   }
@@ -425,6 +459,7 @@ async function createNewWaDevice(){
    body:JSON.stringify({})
   });
   newWaPairDeviceId=created.deviceId;
+  newWaPairCompleted=false;
   $('newWaDeviceId').textContent='Device ID: '+newWaPairDeviceId;
   $('newWaDeviceMsg').textContent=created.reused
    ? 'Melanjutkan sesi device Portal yang sudah ada. Tidak membuat sesi GOWA baru.'
