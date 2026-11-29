@@ -152,20 +152,22 @@ async function loadSettings(){
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
  $('gowaBaseUrl').value=d.gowaBaseUrl||'';
- $('gowaDeviceId').value=d.gowaDeviceId||'';
+ $('gowaDeviceId').textContent=d.gowaDeviceId||'-';
  $('forceHttps').checked=!!d.forceHttps;
- $('genieacsSecretState').textContent=
-  'Username: '+(d.genieacsUsernameConfigured?'tersimpan':'belum diatur')+
-  ' · Password: '+(d.genieacsPasswordConfigured?'tersimpan':'belum diatur');
- $('gowaSecretState').textContent=
-  'Username: '+(d.gowaUsernameConfigured?'tersimpan':'belum diatur')+
-  ' · Password: '+(d.gowaPasswordConfigured?'tersimpan':'belum diatur');
+
+ $('genieacsUsername').value=d.genieacsUsername||'';
+ $('genieacsPassword').value=d.genieacsPassword||'';
+ $('gowaUsername').value=d.gowaUsername||'';
+ $('gowaPassword').value=d.gowaPassword||'';
+
+ $('genieacsPassword').type='password';
+ $('gowaPassword').type='password';
  document.querySelectorAll('#ssidChecks input').forEach(c=>{
   c.checked=(d.ssidIndexes||[]).map(Number).includes(Number(c.value));
  });
  setLogo(d.logoUrl||'');
- $('waStatusDevice').value=d.gowaDeviceId||'';
- $('waStatusUrl').value=d.gowaBaseUrl||'';
+ $('waStatusDevice').textContent=d.gowaDeviceId||'';
+ $('waStatusUrl').textContent=d.gowaBaseUrl||'';
 }
 
 async function loadWaDevices(){
@@ -205,6 +207,8 @@ async function loadWaDevices(){
    select.add(new Option(label,device.id));
   });
   select.value=selected;
+  $('waStatusDevice').textContent=selected;
+  if($('gowaDeviceId')) $('gowaDeviceId').textContent=selected||'-';
   if(select.value!==selected && selected){
    select.add(new Option(selected+' (tidak ditemukan di GOWA)',selected));
    select.value=selected;
@@ -570,8 +574,8 @@ async function saveWaDevice(){
    method:'POST',
    body:JSON.stringify({deviceId})
   });
-  $('gowaDeviceId').value=deviceId;
-  $('waStatusDevice').value=deviceId;
+  $('gowaDeviceId').textContent=deviceId;
+  $('waStatusDevice').textContent=deviceId;
   $('waDevicesMsg').textContent='Device '+deviceId+' berhasil dipilih untuk Portal.';
   await refreshWa();
  }catch(e){
@@ -592,7 +596,8 @@ async function refreshWa(){
  $('waDot').className='dot';
  try{
   const d=await api('/api/admin/whatsapp/status');
-  $('waStatusDevice').value=d.deviceId||'';
+  $('waStatusDevice').textContent=d.deviceId||'';
+  $('waStatusUrl').textContent=d.baseURL||'';
   $('waState').textContent=d.loggedIn?'Terhubung':(d.connected?'GOWA aktif':'Tidak terhubung');
   $('waMessage').textContent=d.message||'';
   $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
@@ -617,36 +622,97 @@ function startAutoWaRefresh(){
 
 
 
+
+// Pengaturan umum: tidak menyentuh GenieACS, GOWA, atau Device ID.
 $('saveSettings').onclick=async()=>{
- const indexes=[...document.querySelectorAll('#ssidChecks input:checked')].map(x=>Number(x.value));
+ const indexes=[...document.querySelectorAll('#ssidChecks input:checked')]
+  .map(x=>Number(x.value));
+
  const payload={
   appName:$('appName').value,
   appUrl:$('appUrl').value,
-  genieacsUrl:$('genieacsUrl').value,
-  gowaBaseUrl:$('gowaBaseUrl').value,
-  gowaDeviceId:$('gowaDeviceId').value,
   forceHttps:$('forceHttps').checked,
-   ssidIndexes:indexes,
-   portalDisplayConfig:collectPortalDisplayConfig()
+  ssidIndexes:indexes,
+  portalDisplayConfig:collectPortalDisplayConfig()
  };
- const secretInputs={
-  genieacsUsername:'genieacsUsername',
-  genieacsPassword:'genieacsPassword',
-  gowaUsername:'gowaUsername',
-  gowaPassword:'gowaPassword'
- };
- Object.entries(secretInputs).forEach(([id,key])=>{
-  if($(id).value.trim()) payload[key]=$(id).value;
- });
- $('saveSettings').disabled=true;
- $('settingsMsg').textContent='Menyimpan pengaturan...';
+
+ const button=$('saveSettings');
+ button.disabled=true;
+ $('settingsMsg').textContent='Menyimpan pengaturan umum...';
+
  try{
-  await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(payload)});
-  Object.keys(secretInputs).forEach(id=>$(id).value='');
+  await api('/api/admin/settings',{
+   method:'PUT',
+   body:JSON.stringify(payload)
+  });
+  $('settingsMsg').textContent='Pengaturan umum berhasil disimpan.';
+ }catch(e){
+  $('settingsMsg').textContent=e.message;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// Pengaturan GenieACS saja.
+$('saveGenieacsSettings').onclick=async()=>{
+ const button=$('saveGenieacsSettings');
+ button.disabled=true;
+ $('genieacsSettingsMsg').textContent='Menyimpan GenieACS...';
+
+ try{
+  await api('/api/admin/settings',{
+   method:'PUT',
+   body:JSON.stringify({
+    genieacsUrl:$('genieacsUrl').value,
+    genieacsUsername:$('genieacsUsername').value,
+    genieacsPassword:$('genieacsPassword').value
+   })
+  });
+
+  $('genieacsSettingsMsg').textContent='Pengaturan GenieACS berhasil disimpan.';
   await loadSettings();
-  $('settingsMsg').textContent='Pengaturan berhasil disimpan.';
- }catch(e){$('settingsMsg').textContent=e.message;}
- finally{$('saveSettings').disabled=false;}
+ }catch(e){
+  $('genieacsSettingsMsg').textContent=e.message;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// Pengaturan WhatsApp saja. Device ID tidak dikirim.
+$('saveGowaSettings').onclick=async()=>{
+ const button=$('saveGowaSettings');
+ button.disabled=true;
+ $('gowaSettingsMsg').textContent='Menyimpan WhatsApp...';
+
+ try{
+  await api('/api/admin/settings',{
+   method:'PUT',
+   body:JSON.stringify({
+    gowaBaseUrl:$('gowaBaseUrl').value,
+    gowaUsername:$('gowaUsername').value,
+    gowaPassword:$('gowaPassword').value
+   })
+  });
+
+  $('gowaSettingsMsg').textContent='Pengaturan WhatsApp berhasil disimpan.';
+  await loadSettings();
+ }catch(e){
+  $('gowaSettingsMsg').textContent=e.message;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+// Ikon mata untuk password GenieACS.
+$('toggleGenieacsPassword').onclick=()=>{
+ const field=$('genieacsPassword');
+ field.type=field.type==='password'?'text':'password';
+};
+
+// Ikon mata untuk password GOWA.
+$('toggleGowaPassword').onclick=()=>{
+ const field=$('gowaPassword');
+ field.type=field.type==='password'?'text':'password';
 };
 
 $('uploadLogo').onclick=async()=>{

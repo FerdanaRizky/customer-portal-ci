@@ -1,4 +1,4 @@
-<div class="card" id="waPairingCard">
+<div class="card" id="waPairingCard" hidden>
     <h2>Tambah Device WhatsApp Baru</h2>
     <p class="muted">
         Buat sesi WhatsApp khusus Customer Portal. Device baru akan memiliki

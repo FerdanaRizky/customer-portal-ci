@@ -18,7 +18,11 @@ class AdminController extends BaseController
             return redirect()->to(site_url('admin/dashboard'));
         }
 
-        return view('auth/admin_login');
+        $model = new \App\Models\PortalModel();
+
+        return view('auth/admin_login', [
+            'logoUrl' => $model->setting('logo_url', ''),
+        ]);
     }
 
     public function dashboard()
@@ -179,20 +183,23 @@ public function whatsappCancelPairing()
      * Pemeriksaan autentikasi untuk seluruh halaman admin.
      */
     private function adminPage(
-        string $view,
-        string $pageKey,
-        string $activeMenu,
-        string $title
+    string $view,
+    string $pageKey,
+    string $activeMenu,
+    string $title
     ) {
-        // Gunakan session admin yang sama dengan API.
-        if (!$this->requireAdmin()) {
-            return redirect()->to(site_url('admin/login'));
-        }
+    if (!$this->requireAdmin()) {
+        return redirect()->to(site_url('admin/login'));
+    }
 
-        return view($view, [
-            'pageKey' => $pageKey,
-            'activeMenu' => $activeMenu,
-            'pageTitle' => $title . ' - Admin Customer Portal',
-        ]);
+    $model = new \App\Models\PortalModel();
+
+    return view($view, [
+        'pageKey' => $pageKey,
+        'activeMenu' => $activeMenu,
+        'pageTitle' => $title . ' - Admin Customer Portal',
+        'appName' => $model->setting('app_name', 'Pesona Wifi'),
+        'logoUrl' => $model->setting('logo_url', ''),
+    ]);
     }
 }

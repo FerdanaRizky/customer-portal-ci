@@ -292,6 +292,7 @@ class WhatsappGateway
             'connected' => false,
             'loggedIn' => false,
             'deviceId' => $config['deviceId'],
+            'baseURL' => $config['baseURL'],
             'message' => 'Konfigurasi GOWA belum lengkap.'
         ];
 

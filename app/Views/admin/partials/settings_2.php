@@ -1,9 +1,27 @@
 <div class="card">
 <h2>GenieACS</h2>
-<div class="field"><label>URL GenieACS</label><input id="genieacsUrl" placeholder="https://acs.example.com:7557" type="url"/></div>
-<div class="row">
-<div class="field"><label>Username API</label><input autocomplete="off" id="genieacsUsername" placeholder="Kosongkan jika tidak ingin mengubah" type="text"/></div>
-<div class="field"><label>Password API</label><input autocomplete="new-password" id="genieacsPassword" placeholder="Kosongkan jika tidak ingin mengubah" type="password"/></div>
+
+<div class="field">
+    <label>URL GenieACS</label>
+    <input id="genieacsUrl" placeholder="https://acs.example.com:7557" type="url"/>
 </div>
-<small id="genieacsSecretState"></small>
+
+<div class="row">
+    <div class="field">
+        <label>Username API</label>
+        <input autocomplete="off" id="genieacsUsername" type="text"/>
+    </div>
+    <div class="field">
+        <label>Password API</label>
+        <div class="password-field" style="display:flex;gap:8px">
+            <input id="genieacsPassword" type="password" autocomplete="off"
+                   style="flex:1;min-width:0"/>
+            <button type="button" id="toggleGenieacsPassword"
+                    class="secondary" aria-label="Tampilkan password">👁</button>
+        </div>
+    </div>
+</div>
+
+<button type="button" id="saveGenieacsSettings">Simpan Pengaturan GenieACS</button>
+<p class="message" id="genieacsSettingsMsg"></p>
 </div>

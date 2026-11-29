@@ -33,29 +33,17 @@ class AdminController extends BaseController
         $ip = $this->request->getIPAddress();
         $db = db_connect();
 
-        // Lima kegagalan dalam 15 menit memicu jeda login selama 5 menit.
-        // Login sukses menjadi titik reset hitungan kegagalan sebelumnya.
-        $lastSuccess = $db->table('audit_logs')
-            ->select('created_at')
-            ->where('event', 'admin.login_success')
-            ->where('actor', $username)
-            ->where('ip_address', $ip)
-            ->orderBy('id', 'DESC')
-            ->get(1)
-            ->getRowArray();
-
+        // Lima kegagalan untuk username yang sama dalam 15 menit
+        // mengunci username tersebut selama 5 menit.
         $windowStart = date('Y-m-d H:i:s', time() - 900);
-        if ($lastSuccess && $lastSuccess['created_at'] > $windowStart) {
-            $windowStart = $lastSuccess['created_at'];
-        }
 
         $failedQuery = $db->table('audit_logs')
             ->where('event', 'admin.login_failed')
             ->where('actor', $username)
-            ->where('ip_address', $ip)
             ->where('created_at >', $windowStart);
 
         $failedAttempts = (clone $failedQuery)->countAllResults();
+
         $latestFailure = $failedQuery
             ->select('created_at')
             ->orderBy('id', 'DESC')
@@ -84,9 +72,12 @@ class AdminController extends BaseController
 
         if (!$r || !password_verify((string) ($d['password'] ?? ''), $r['password_hash'])) {
             $this->audit('admin.login_failed', $username, ['reason' => 'invalid_credentials']);
+            $remainingAttempts = max(0, 5 - ($failedAttempts + 1));
+
             return $this->json([
                 'success' => false,
-                'message' => 'Username atau password salah. Perhatikan: jika salah 5 kali dalam 15 menit, login akan dikunci sementara selama 5 menit.'
+                'remainingAttempts' => $remainingAttempts,
+                'message' => 'Username atau password salah. Sisa percobaan: ' . $remainingAttempts . ' dari 5.'
             ], 401);
         }
 
@@ -139,14 +130,20 @@ class AdminController extends BaseController
                 FILTER_VALIDATE_BOOLEAN
             ),
             'gowaBaseUrl' => $store->get('gowa_base_url', ''),
-            'gowaDeviceId' => $store->get('gowa_device_id', ''),
+            'gowaDeviceId' => $m->setting('gowa_device_id', 'billing'),
             'portalDisplayConfig' => \App\Libraries\PortalDisplayConfig::normalize(
                 $m->setting('portal_display_config')
             ),
             'genieacsUsernameConfigured' => $store->hasSecret('genieacs_username'),
             'genieacsPasswordConfigured' => $store->hasSecret('genieacs_password'),
             'gowaUsernameConfigured' => $store->hasSecret('gowa_username'),
-            'gowaPasswordConfigured' => $store->hasSecret('gowa_password')
+            'gowaPasswordConfigured' => $store->hasSecret('gowa_password'),
+
+            // Kredensial hanya dikirim melalui endpoint admin terautentikasi.
+            'genieacsUsername' => $store->getSecret('genieacs_username', ''),
+            'genieacsPassword' => $store->getSecret('genieacs_password', ''),
+            'gowaUsername' => $store->getSecret('gowa_username', ''),
+            'gowaPassword' => $store->getSecret('gowa_password', '')
         ]);
     }
 

@@ -4,8 +4,14 @@
 <strong id="waState">Belum diperiksa</strong><div class="muted" id="waMessage">Tekan periksa status untuk memulai.</div>
 </div></div>
 <div class="row">
-<div><label>Device ID</label><input id="waStatusDevice" readonly="" type="text"/></div>
-<div><label>URL Gateway</label><input id="waStatusUrl" readonly="" type="text"/></div>
+<div>
+<label>Device ID</label>
+<div class="wa-status-value" id="waStatusDevice">-</div>
+</div>
+<div>
+<label>URL Gateway</label>
+<div class="wa-status-value" id="waStatusUrl">-</div>
+</div>
 </div>
 <div class="actions"><button id="checkWa">Periksa Status</button></div>
 <p class="message" id="waMsg"></p>
