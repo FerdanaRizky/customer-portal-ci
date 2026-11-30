@@ -280,6 +280,7 @@ function showWaAlreadyConnectedWarning(){
  newWaPairCompleted=false;
  $('waModalTitle').textContent='Perangkat Sudah Terhubung';
  $('waModalSubtitle').textContent='Tidak perlu melakukan pairing ulang.';
+ $('newWaDeviceMsg').classList.add('wa-pair-warning');
  $('newWaDeviceMsg').textContent='Anda sudah terhubung. Perangkat WhatsApp yang dipilih berstatus logged_in. Gunakan perangkat yang sudah aktif untuk mengirim pesan.';
  $('newWaQrPanel').hidden=true;
  $('waPairCodePanel').hidden=true;
@@ -464,6 +465,7 @@ async function createNewWaDevice(){
  }
  $('waModalTitle').textContent='Hubungkan WhatsApp';
  $('waModalSubtitle').textContent='Pindai QR Code menggunakan WhatsApp di ponsel Anda.';
+ $('newWaDeviceMsg').classList.remove('wa-pair-warning');
  if(newWaPairDeviceId){
   openNewWaPairModal();
   $('newWaDeviceMsg').textContent='Melanjutkan proses pairing pada sesi device yang sama.';
