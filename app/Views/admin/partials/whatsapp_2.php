@@ -13,23 +13,22 @@
 
     <div class="wa-active-device-bar">
         <div class="wa-active-device-label">
-            <span class="wa-active-device-icon">▣</span>
+            <span class="wa-active-device-icon" aria-hidden="true">▣</span>
             <div>
-                <strong>Perangkat Aktif</strong>
+                <strong>Perangkat Aktif: <span id="waActiveDeviceId">-</span></strong>
                 <span id="waActiveDeviceLabel">Memuat perangkat...</span>
             </div>
         </div>
         <div class="wa-active-device-actions">
-            <button id="saveWaDevice" type="button" class="wa-gradient-action" title="Gunakan perangkat terpilih">✓ Gunakan</button>
-            <button id="createWaDevice" type="button" class="wa-gradient-action" title="Masuk dengan QR">▦ Masuk QR</button>
-            <button id="waPairByPhone" type="button" class="wa-gradient-action" title="Masuk dengan kode">▣ Kode Masuk</button>
+            <button id="createWaDevice" type="button" class="wa-gradient-action" title="Masuk dengan QR"><span aria-hidden="true">▦</span> Masuk QR</button>
+            <button id="waPairByPhone" type="button" class="wa-gradient-action" title="Masuk dengan kode"><span aria-hidden="true">▣</span> Kode Masuk</button>
         </div>
     </div>
 
     <div class="wa-device-create">
-        <strong>⊕ Buat Perangkat Baru</strong>
+        <strong><span aria-hidden="true">⊕</span> Buat Perangkat Baru</strong>
         <p class="muted">Buat sesi WhatsApp khusus Customer Portal tanpa mengubah perangkat billing.</p>
-        <button type="button" id="waCreateDeviceAlt" class="wa-primary-action">＋ Buat Perangkat</button>
+        <button type="button" id="waCreateDeviceAlt" class="wa-primary-action"><span aria-hidden="true">＋</span> Buat Perangkat</button>
     </div>
 
     <div class="wa-device-list-heading">
