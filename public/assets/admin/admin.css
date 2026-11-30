@@ -1548,3 +1548,28 @@ html[data-theme="light"] .wa-pair-warning{
 .wa-device-row-actions .wa-action-code{background:#f5b900;color:#fff}
 .wa-device-row-actions .wa-action-refresh{background:#0ea5e9;color:#fff}
 .wa-device-row-actions .wa-action-delete{background:#ef6682;color:#fff;font-size:15px}
+
+/* Explicit sizing for both text actions prevents label overflow over icon buttons. */
+.wa-device-row-actions{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap
+}
+.wa-device-row-actions .wa-action-icon{
+ box-sizing:border-box;flex:0 0 auto;width:30px;min-width:30px;
+ height:30px;padding:0 7px;white-space:nowrap;overflow:hidden;
+ display:inline-flex;align-items:center;justify-content:center;
+ border-radius:6px;font-size:14px;font-weight:800;line-height:1
+}
+.wa-device-row-actions .wa-action-icon.is-active{
+ width:84px;min-width:84px;background:#328bb5;color:#fff;font-size:11px
+}
+.wa-device-row-actions .wa-action-icon.is-set-active{
+ width:96px;min-width:96px;background:#10b981;color:#fff;font-size:11px
+}
+.wa-device-row-actions .wa-action-refresh{background:#0ea5e9;color:#fff}
+.wa-device-row-actions .wa-action-qr{background:#06b6d4;color:#fff}
+.wa-device-row-actions .wa-action-code{background:#eab308;color:#fff}
+.wa-device-row-actions .wa-action-delete{background:#ef6682;color:#fff}
+.wa-device-row-actions .wa-action-icon:disabled{opacity:1;cursor:default}
+@media(max-width:650px){
+ .wa-device-row-actions{flex-wrap:wrap}
+}
