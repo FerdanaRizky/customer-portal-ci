@@ -27,6 +27,11 @@
 
     <div class="wa-device-create">
         <strong><span aria-hidden="true">⊕</span> Buat Perangkat Baru</strong>
+        <div class="wa-create-device-controls">
+            <button type="button" id="waCreateDeviceAlt" class="wa-primary-action">
+                <span aria-hidden="true">＋</span> Buat Perangkat
+            </button>
+        </div>
     </div>
 
     <div class="wa-device-list-heading">
