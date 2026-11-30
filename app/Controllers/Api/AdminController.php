@@ -581,15 +581,6 @@ class AdminController extends BaseController
         $username = trim((string) ($data['username'] ?? ''));
         $phone = preg_replace('/\D/', '', (string) ($data['whatsapp_phone'] ?? ''));
         $password = (string) ($data['password'] ?? '');
-        $role = (string) ($data['role'] ?? $target['role']);
-
-        if (!in_array($role, ['admin', 'superadmin'], true)) {
-            return $this->json([
-                'success' => false,
-                'message' => 'Role administrator tidak valid.',
-            ], 422);
-        }
-
         if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
             return $this->json([
                 'success' => false,
@@ -700,6 +691,15 @@ class AdminController extends BaseController
             (string) ($data['whatsapp_phone'] ?? $target['whatsapp_phone'])
         );
         $password = (string) ($data['password'] ?? '');
+        $role = (string) ($data['role'] ?? $target['role']);
+
+        if (!in_array($role, ['admin', 'superadmin'], true)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Role administrator tidak valid.',
+            ], 422);
+        }
+
 
         if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
             return $this->json([
