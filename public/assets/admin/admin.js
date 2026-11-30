@@ -1334,6 +1334,8 @@ $('appLogDate').value=new Date(
 
 
 /* ADMIN MANAGEMENT */
+let currentAdminId = 0;
+
 function adminManagementCell(row, value, className=''){
  const cell=document.createElement('td');
  cell.textContent=value ?? '-';
@@ -1394,8 +1396,11 @@ async function loadAdminManagement(){
     }
 
     const actionCell=document.createElement('td');
-    const actionWrap=document.createElement('div');
-    actionWrap.className='admin-management-actions';
+
+    // Akun yang sedang digunakan tidak boleh diedit atau dinonaktifkan dari baris ini.
+    if(Number(admin.id)!==currentAdminId){
+     const actionWrap=document.createElement('div');
+     actionWrap.className='admin-management-actions';
 
     const editButton=document.createElement('button');
     editButton.type='button';
@@ -1409,8 +1414,12 @@ async function loadAdminManagement(){
     statusButton.textContent=Number(admin.is_active)===1?'Nonaktifkan':'Aktifkan';
     statusButton.addEventListener('click',()=>toggleAdminStatus(admin));
 
-    actionWrap.append(editButton,statusButton);
-    actionCell.appendChild(actionWrap);
+     actionWrap.append(editButton,statusButton);
+     actionCell.appendChild(actionWrap);
+    }else{
+     actionCell.textContent='—';
+     actionCell.className='muted';
+    }
     row.appendChild(actionCell);
 
     table.appendChild(row);
@@ -1574,6 +1583,7 @@ async function toggleAdminStatus(admin){
 async function init(){
  try{
   const d=await api('/api/admin/status');
+  currentAdminId=Number(d.admin?.id||0);
   const page=document.body.dataset.adminPage || 'dashboard';
   if(page==='dashboard'){
    await loadDashboardOverview();
