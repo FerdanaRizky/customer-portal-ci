@@ -186,88 +186,122 @@ async function loadWaDevices(){
  try{
   const data=await api('/api/admin/whatsapp/devices');
   const devices=Array.isArray(data.devices)?data.devices:[];
+  const hiddenDevices=Array.isArray(data.hiddenDevices)?data.hiddenDevices:[];
   waDevicesCache=devices;
   const selected=data.selectedDeviceId||'';
-  // Pairing tetap dapat dibuka; jika device pilihan sudah login,
-  // popup peringatan ditampilkan tanpa membuat sesi baru.
-  $('waPairingCard').hidden=false;
+
   select.replaceChildren();
-  if(!devices.length){
-   select.add(new Option('Tidak ada device ditemukan',''));
-  }
+  if(!devices.length) select.add(new Option('Tidak ada device ditemukan',''));
   devices.forEach(device=>{
-   const state=String(device.state||'unknown');
-   const label=(device.displayName||device.id)+' ('+device.id+') — '+state;
+   const label=(device.displayName||device.id)+' ('+device.id+') — '+String(device.state||'unknown');
    select.add(new Option(label,device.id));
   });
   select.value=selected;
-  $('waStatusDevice').textContent=selected;
-  if($('gowaDeviceId')) $('gowaDeviceId').textContent=selected||'-';
   if(select.value!==selected && selected){
    select.add(new Option(selected+' (tidak ditemukan di GOWA)',selected));
    select.value=selected;
   }
-  $('waDevicesList').textContent=(data.totalGowaDevices??devices.length)+' device ditemukan di GOWA. '
-   +(data.hiddenDeviceIds?.length||0)+' device dilepas dari daftar Portal.';
-  const portalBox=$('waPortalDevices');
-  portalBox.replaceChildren();
-  const portalDevices=devices.filter(device=>String(device.id||'').startsWith('portal-'));
-  if(portalDevices.length){
-   const heading=document.createElement('strong');
-   heading.textContent='Device milik Customer Portal';
-   portalBox.appendChild(heading);
-   portalDevices.forEach(device=>{
-    const row=document.createElement('div');
-    row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)';
-    const info=document.createElement('span');
-    info.textContent=(device.displayName||device.id)+' — '+device.state;
-    row.appendChild(info);
-    if(device.id!==selected){
-     const hide=document.createElement('button');
-     hide.type='button';
-     hide.className='secondary';
-     hide.textContent='Hapus Device';
-     hide.addEventListener('click',()=>hideWaDevice(device.id));
-     row.appendChild(hide);
-    }else{
-     const active=document.createElement('span');
-     active.className='muted';
-     active.textContent='Sedang digunakan';
-     row.appendChild(active);
-    }
-    portalBox.appendChild(row);
-   });
+
+  $('waStatusDevice').textContent=selected;
+  if($('gowaDeviceId')) $('gowaDeviceId').textContent=selected||'-';
+  const active=devices.find(device=>String(device.id)===String(selected));
+  $('waActiveDeviceLabel').textContent=active
+   ? (active.displayName||active.id)+' ('+active.id+')'
+   : (selected||'Belum ada perangkat aktif');
+  const state=String(active?.state||'unknown').toLowerCase();
+  $('waActiveDeviceLabel').dataset.state=state;
+  $('waDevicesList').textContent=(data.totalGowaDevices??devices.length)+' perangkat ditemukan di GOWA · '
+   +(data.hiddenDeviceIds?.length||0)+' dilepas dari Portal.';
+
+  const tbody=$('waDeviceTableBody');
+  tbody.replaceChildren();
+  if(!devices.length){
+   const row=document.createElement('tr');
+   const cell=document.createElement('td');
+   cell.colSpan=4;cell.className='wa-device-empty';cell.textContent='Belum ada perangkat di GOWA.';
+   row.appendChild(cell);tbody.appendChild(row);
   }
-  const hiddenDevices=Array.isArray(data.hiddenDevices)?data.hiddenDevices:[];
+  devices.forEach(device=>{
+   const row=document.createElement('tr');
+   const name=document.createElement('td');
+   name.textContent=device.displayName||device.id||'-';
+   const id=document.createElement('td');
+   id.className='wa-device-id';id.textContent=device.id||'-';
+   const status=document.createElement('td');
+   const state=String(device.state||'unknown');
+   const badge=document.createElement('span');
+   badge.className='wa-device-status '+(state.toLowerCase()==='logged_in'?'is-online':'is-offline');
+   badge.textContent=state;
+   status.appendChild(badge);
+   const actions=document.createElement('td');
+   const wrap=document.createElement('div');wrap.className='wa-device-row-actions';
+   const isSelected=String(device.id)===String(selected);
+   const activeButton=document.createElement('button');
+   activeButton.type='button';
+   activeButton.className='wa-action-icon '+(isSelected?'is-active':'');
+   activeButton.title=isSelected?'Perangkat aktif':'Jadikan perangkat aktif';
+   activeButton.setAttribute('aria-label',activeButton.title);
+   activeButton.textContent=isSelected?'✓':'●';
+   activeButton.disabled=isSelected;
+   activeButton.addEventListener('click',async()=>{
+    select.value=device.id;
+    await saveWaDevice();
+    await loadWaDevices();
+   });
+   const qrButton=document.createElement('button');
+   qrButton.type='button';qrButton.className='wa-action-icon wa-action-qr';
+   qrButton.title='Masuk dengan QR';qrButton.setAttribute('aria-label',qrButton.title);qrButton.textContent='▦';
+   qrButton.addEventListener('click',async()=>{
+    select.value=device.id;
+    if(String(device.state||'').toLowerCase()==='logged_in'){showWaAlreadyConnectedWarning();return;}
+    await createNewWaDevice();
+   });
+   const codeButton=document.createElement('button');
+   codeButton.type='button';codeButton.className='wa-action-icon wa-action-code';
+   codeButton.title='Masuk dengan kode';codeButton.setAttribute('aria-label',codeButton.title);codeButton.textContent='▣';
+   codeButton.addEventListener('click',async()=>{
+    select.value=device.id;
+    if(String(device.state||'').toLowerCase()==='logged_in'){showWaAlreadyConnectedWarning();return;}
+    await createNewWaDevice();
+    if(newWaPairDeviceId) await showPhonePairing();
+   });
+   const refreshButton=document.createElement('button');
+   refreshButton.type='button';refreshButton.className='wa-action-icon wa-action-refresh';
+   refreshButton.title='Segarkan daftar';refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.textContent='↻';
+   refreshButton.addEventListener('click',loadWaDevices);
+   wrap.append(activeButton,qrButton,codeButton,refreshButton);
+   if(String(device.id||'').startsWith('portal-') && !isSelected){
+    const deleteButton=document.createElement('button');
+    deleteButton.type='button';deleteButton.className='wa-action-icon wa-action-delete';
+    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='▣';
+    deleteButton.addEventListener('click',()=>hideWaDevice(device.id));
+    wrap.appendChild(deleteButton);
+   }
+   actions.appendChild(wrap);
+   row.append(name,id,status,actions);tbody.appendChild(row);
+  });
+
+  const hiddenBox=$('waHiddenDevices');hiddenBox.replaceChildren();
   if(hiddenDevices.length){
-   const hiddenHeading=document.createElement('strong');
-   hiddenHeading.textContent='Device yang dilepas dari Portal';
-   hiddenHeading.style.display='block';
-   hiddenHeading.style.marginTop='14px';
-   portalBox.appendChild(hiddenHeading);
+   const heading=document.createElement('strong');heading.textContent='Perangkat yang dilepas dari Portal';
+   hiddenBox.appendChild(heading);
    hiddenDevices.forEach(device=>{
-    const row=document.createElement('div');
-    row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)';
-    const info=document.createElement('span');
-    info.textContent=(device.displayName||device.id)+' — '+device.state;
-    row.appendChild(info);
-    const restore=document.createElement('button');
-    restore.type='button';
-    restore.className='secondary';
-    restore.textContent='Pulihkan ke Portal';
-    restore.addEventListener('click',()=>restoreWaDevice(device.id));
-    row.appendChild(restore);
-    portalBox.appendChild(row);
+    const row=document.createElement('div');row.className='wa-hidden-device-row';
+    const label=document.createElement('span');label.textContent=(device.displayName||device.id)+' — '+device.state;
+    const restore=document.createElement('button');restore.type='button';restore.className='wa-text-action';
+    restore.textContent='↶ Pulihkan';restore.addEventListener('click',()=>restoreWaDevice(device.id));
+    row.append(label,restore);hiddenBox.appendChild(row);
    });
   }
   msg.textContent='Daftar berhasil disinkronkan.';
  }catch(e){
   select.replaceChildren(new Option('Gagal memuat daftar device',''));
+  $('waActiveDeviceLabel').textContent='Gagal memuat perangkat';
+  $('waDeviceTableBody').innerHTML='<tr><td colspan="4" class="wa-device-empty">Gagal memuat daftar perangkat.</td></tr>';
   $('waDevicesList').textContent='';
   msg.textContent=e.message;
  }
 }
-
 function selectedWaDeviceIsConnected(){
  const selectedId=$('waDeviceSelect').value;
  const selected=waDevicesCache.find(device=>String(device.id)===String(selectedId));
@@ -1073,6 +1107,8 @@ $('appLogSearch').addEventListener('keydown',e=>{
 $('refreshWaDevices').onclick=loadWaDevices;
 $('saveWaDevice').onclick=saveWaDevice;
 $('createWaDevice').onclick=createNewWaDevice;
+$('waCreateDeviceAlt').onclick=createNewWaDevice;
+$('waPairByPhone').onclick=async()=>{await createNewWaDevice();if(newWaPairDeviceId)await showPhonePairing();};
 $('showPhonePairing').onclick=showPhonePairing;
 $('requestWaPairCode').onclick=requestWaPairCode;
 $('backToWaQr').onclick=backToWaQr;
