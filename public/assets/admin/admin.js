@@ -1688,7 +1688,8 @@ async function init(){
  }
 }
 
-setupAdminAccountMenu({});\ninit().catch(()=>{});
+setupAdminAccountMenu({});
+init().catch(()=>{});
 
 /* ADMIN THEME SWITCH */
 (function initAdminTheme(){
