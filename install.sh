@@ -9,14 +9,13 @@ info(){ echo -e "${GREEN}[INFO]${NC} $*"; }
 warn(){ echo -e "${YELLOW}[PERINGATAN]${NC} $*"; }
 die(){ echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 ask(){ local prompt="$1" default="${2:-}" value; if [[ -n "$default" ]]; then read -r -p "$prompt [$default]: " value; echo "${value:-$default}"; else read -r -p "$prompt: " value; echo "$value"; fi; }
-ask_secret(){ local prompt="$1" value; read -r -s -p "$prompt: " value; echo; echo "$value"; }
+ask_secret(){ local prompt="$1" value; read -r -s -p "$prompt: " value; echo; REPLY="$value"; }
 env_quote(){ local value="$1"; value="${value//\\/\\\\}"; value="${value//\'/\\\'}"; printf "'%s'" "$value"; }
 
 [[ $EUID -eq 0 ]] || die "Jalankan sebagai root agar dapat memeriksa konfigurasi server dan permission."
-[[ -f composer.json && -f spark && -d app && -d public ]] || die "Jalankan script dari root repository Customer Portal (folder yang berisi composer.json dan spark)."
-[[ ! -e .env ]] || { warn "File .env sudah ada. Installer tidak akan menimpanya."; die "Untuk keamanan, gunakan instalasi pada folder aplikasi baru atau konfigurasi .env secara manual."; }
+[[ -f composer.json && -f spark && -d app && -d public ]] || die "Jalankan script dari root repository Customer Portal."
+[[ ! -e .env ]] || { warn "File .env sudah ada dan tidak akan ditimpa."; die "Jika instalasi sebelumnya gagal, periksa/cadangkan .env lalu jalankan ulang setelah memperbaiki konfigurasi."; }
 
-# Prefer aaPanel PHP CLI so Composer, migrations, and PHP-FPM use the same version.
 PHP_BIN="${PHP_BIN:-}"
 if [[ -z "$PHP_BIN" ]]; then
   for candidate in /www/server/php/*/bin/php; do
@@ -33,6 +32,9 @@ for ext in curl fileinfo intl json mbstring mysqli openssl; do
   "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" || die "Ekstensi PHP '$ext' belum aktif pada PHP CLI $PHP_BIN."
 done
 
+# Peringatan konfigurasi PHP ganda bersifat nonfatal; jangan mengubah php.ini server otomatis.
+if "$PHP_BIN" -r 'exit(0);' 2> >(grep -qi 'already loaded' && warn "PHP CLI memuat ekstensi lebih dari sekali. Periksa file php.ini tambahan; instalasi tetap dapat dilanjutkan." || true); then :; fi
+
 COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
 if [[ -z "$COMPOSER_BIN" && -x /www/server/php/84/bin/composer ]]; then COMPOSER_BIN="/www/server/php/84/bin/composer"; fi
 [[ -n "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer lalu jalankan ulang: bash install.sh"
@@ -48,8 +50,36 @@ BASE_URL="https://$DOMAIN/"
 DB_HOST="$(ask "Database host" "localhost")"
 DB_NAME="$(ask "Nama database")"
 DB_USER="$(ask "Username database")"
-DB_PASS="$(ask_secret "Password database")"
-[[ -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Nama database, username, dan password wajib diisi."
+ask_secret "Password database"; DB_PASS="$REPLY"
+[[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Host, nama database, username, dan password wajib diisi."
+
+# Validasi kredensial memakai mysqli dari PHP yang sama dengan migrasi.
+# Jangan membuat .env sebelum validasi berhasil, agar instalasi gagal dapat diulang dengan aman.
+DB_OK=0
+for attempt in 1 2 3; do
+  if DB_CHECK_HOST="$DB_HOST" DB_CHECK_NAME="$DB_NAME" DB_CHECK_USER="$DB_USER" DB_CHECK_PASS="$DB_PASS" "$PHP_BIN" -r '
+mysqli_report(MYSQLI_REPORT_OFF);
+$h=getenv("DB_CHECK_HOST"); $n=getenv("DB_CHECK_NAME"); $u=getenv("DB_CHECK_USER"); $p=getenv("DB_CHECK_PASS");
+$m=@new mysqli($h,$u,$p,$n,3306);
+if ($m->connect_errno) { fwrite(STDERR, "Koneksi ditolak oleh MySQL (kode ".$m->connect_errno."). Periksa host, user, password, port, dan hak akses.\n"); exit(1); }
+if (!$m->query("SELECT 1")) { fwrite(STDERR, "Login berhasil tetapi query uji gagal.\n"); exit(1); }
+$m->close();
+echo "Koneksi database berhasil melalui PHP CLI.\n";
+'; then
+    DB_OK=1
+    break
+  fi
+
+  if [[ "$attempt" -lt 3 ]]; then
+    warn "Validasi database gagal (percobaan $attempt dari 3). .env belum dibuat."
+    DB_HOST="$(ask "Database host" "$DB_HOST")"
+    DB_NAME="$(ask "Nama database" "$DB_NAME")"
+    DB_USER="$(ask "Username database" "$DB_USER")"
+    ask_secret "Masukkan ulang password database"; DB_PASS="$REPLY"
+    [[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Seluruh konfigurasi database wajib diisi."
+  fi
+done
+[[ "$DB_OK" -eq 1 ]] || die "Koneksi database belum berhasil setelah 3 percobaan. Perbaiki kredensial/hak akses, lalu jalankan ulang installer."
 
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
 {
@@ -65,10 +95,18 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.port = 3306"
 } > .env
 chmod 640 .env
-info "File .env dibuat. Kredensial tidak ditampilkan."
+info "File .env dibuat setelah koneksi database terverifikasi. Kredensial tidak ditampilkan."
+
+# Hindari Git 'dubious ownership' hanya untuk proses installer ini; tidak mengubah ownership folder.
+if git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  GIT_CONFIG_COUNT="${GIT_CONFIG_COUNT:-0}"
+  export "GIT_CONFIG_KEY_${GIT_CONFIG_COUNT}=safe.directory"
+  export "GIT_CONFIG_VALUE_${GIT_CONFIG_COUNT}=$APP_DIR"
+  export GIT_CONFIG_COUNT="$((GIT_CONFIG_COUNT + 1))"
+fi
 
 info "Memasang dependency Composer..."
-"$COMPOSER_BIN" install --no-dev --optimize-autoloader --working-dir="$APP_DIR"
+COMPOSER_ALLOW_SUPERUSER=1 "$COMPOSER_BIN" install --no-dev --optimize-autoloader --working-dir="$APP_DIR"
 
 info "Menyiapkan writable directory..."
 mkdir -p writable/cache writable/logs writable/session writable/uploads
@@ -87,23 +125,11 @@ if [[ -f "$USER_INI" ]]; then
 else
   printf 'open_basedir=%s/:/tmp/\n' "$APP_DIR" > "$USER_INI"
 fi
-
-if ! grep -qF "open_basedir=$APP_DIR/:/tmp/" "$USER_INI"; then
-  die "Gagal menulis open_basedir pada $USER_INI"
-fi
+grep -qF "open_basedir=$APP_DIR/:/tmp/" "$USER_INI" || die "Gagal menulis open_basedir pada $USER_INI"
 chmod 644 "$USER_INI"
-
-info "Memeriksa koneksi database..."
-DB_CHECK_HOST="$DB_HOST" DB_CHECK_NAME="$DB_NAME" DB_CHECK_USER="$DB_USER" DB_CHECK_PASS="$DB_PASS" "$PHP_BIN" -r '
-$h=getenv("DB_CHECK_HOST"); $n=getenv("DB_CHECK_NAME"); $u=getenv("DB_CHECK_USER"); $p=getenv("DB_CHECK_PASS");
-$m=@new mysqli($h,$u,$p,$n);
-if ($m->connect_errno) { fwrite(STDERR, "Koneksi database gagal: ".$m->connect_error.PHP_EOL); exit(1); }
-echo "Koneksi database berhasil.".PHP_EOL; $m->close();
-' || die "Periksa database, hak akses user, dan kredensial .env. Installer berhenti sebelum migrasi."
 
 info "Menjalankan migrasi database..."
 "$PHP_BIN" spark migrate --no-interaction
-
 info "Migrasi selesai. Akun superadmin dibuat melalui halaman setup web."
 
 echo
@@ -113,16 +139,10 @@ echo "PENTING UNTUK aaPanel:"
 echo "1. Arahkan Document Root website ke: $APP_DIR/public"
 echo "2. Pastikan website memakai PHP 8.1+ yang sama dengan PHP CLI: $PHP_BIN"
 echo "3. Pastikan PHP-FPM mengizinkan .user.ini (user_ini.filename tidak kosong)."
-echo "4. Jika open_basedir masih hanya mengizinkan folder public, hapus/ubah pembatasan open_basedir pada Website > Site directory / PHP configuration aaPanel."
-echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca (atau tunggu user_ini.cache_ttl)."
+echo "4. Jika open_basedir masih hanya mengizinkan folder public, ubah pembatasan pada aaPanel."
+echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca."
 echo "6. Aktifkan SSL dan pastikan DNS domain mengarah ke server ini."
 echo "7. Buka https://$DOMAIN/setup untuk membuat superadmin pertama beserta nomor WhatsApp OTP."
 echo
-echo "Uji autoload:"
-if "$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php"; then
-  info "Composer autoload dapat dibaca."
-else
-  die "Composer autoload gagal dibaca."
-fi
-echo
+"$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php" || die "Composer autoload gagal dibaca."
 info "Selesai. Buka $BASE_URL/setup untuk registrasi superadmin pertama."
