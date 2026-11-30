@@ -1603,9 +1603,39 @@ function closeCreateAdmin(){
  }
 })();
 
+function setupAdminAccountMenu(admin){
+ const username=String(admin?.username||'Administrator');
+ const role=admin?.role==='superadmin'?'Superadmin':'Admin account';
+ const initials=username.trim().split(/\\s+/).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('')||'A';
+ ['adminHeaderUsername','adminDropdownUsername'].forEach(id=>$(id).textContent=username);
+ ['adminHeaderRole','adminDropdownRole'].forEach(id=>$(id).textContent=role);
+ ['adminHeaderAvatar','adminDropdownAvatar'].forEach(id=>$(id).textContent=initials);
+
+ const trigger=$('adminAccountTrigger');
+ const dropdown=$('adminAccountDropdown');
+ const menu=$('adminAccountMenu');
+ if(!trigger||!dropdown||!menu)return;
+
+ const setOpen=open=>{
+  dropdown.hidden=!open;
+  trigger.setAttribute('aria-expanded',open?'true':'false');
+ };
+ trigger.addEventListener('click',()=>setOpen(dropdown.hidden));
+ document.addEventListener('click',event=>{
+  if(!menu.contains(event.target))setOpen(false);
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!dropdown.hidden){
+   setOpen(false);
+   trigger.focus();
+  }
+ });
+}
+
 async function init(){
  try{
   const d=await api('/api/admin/status');
+  setupAdminAccountMenu(d.admin||{});
   currentAdminId=Number(d.admin?.id||0);
   const page=document.body.dataset.adminPage || 'dashboard';
   if(page==='dashboard'){
