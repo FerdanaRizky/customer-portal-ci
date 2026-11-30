@@ -1203,3 +1203,26 @@ body.wa-modal-open {
 #editAdminCard{
  scroll-margin-top:20px;
 }
+
+
+/* WhatsApp gateway settings and device management layout */
+.wa-config-card{padding:22px}
+.wa-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.wa-section-heading h2{margin-bottom:6px}
+.wa-section-heading p{margin:0}
+.wa-config-status{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:700}
+.wa-config-status .dot{width:8px;height:8px;margin:0}
+.wa-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.wa-config-grid .field{min-width:0;margin:10px 0}
+.wa-config-grid small{display:block;margin-top:7px;line-height:1.45}
+.wa-password-field{display:flex;gap:8px;min-width:0}
+.wa-password-field input{flex:1;min-width:0}
+.wa-password-field button{flex:0 0 44px;padding:8px}
+.wa-config-card .actions{margin-top:8px}
+@media(max-width:650px){
+ .wa-config-card{padding:17px}
+ .wa-config-grid{grid-template-columns:1fr;gap:2px}
+ .wa-section-heading{display:block}
+ .wa-config-status{margin-top:12px}
+ .wa-password-field button{flex-basis:42px}
+}
