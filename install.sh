@@ -28,6 +28,18 @@ required_error_views=(
   "app/Views/errors/html/debug.css"
   "app/Views/errors/html/debug.js"
 )
+# Pulihkan template yang tidak sengaja terhapus dari working tree Git.
+# File yang sudah ada tidak disentuh agar template kustom tetap dipertahankan.
+if command -v git >/dev/null 2>&1 && git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  for view_file in "${required_error_views[@]}"; do
+    if [[ ! -s "$APP_DIR/$view_file" ]] && git -C "$APP_DIR" cat-file -e "HEAD:$view_file" 2>/dev/null; then
+      mkdir -p "$APP_DIR/$(dirname "$view_file")"
+      git -C "$APP_DIR" show "HEAD:$view_file" > "$APP_DIR/$view_file"
+      info "Memulihkan template error: $view_file"
+    fi
+  done
+fi
+
 missing_error_views=()
 for view_file in "${required_error_views[@]}"; do
   [[ -s "$APP_DIR/$view_file" ]] || missing_error_views+=("$view_file")
