@@ -1726,3 +1726,21 @@ html[data-theme="light"] .wa-pair-warning{
   transform:none!important;
  }
 }
+
+
+/* Admin management header actions */
+.admin-management-heading-actions{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    flex-wrap:wrap;
+}
+@media(max-width:520px){
+    .admin-management-heading-actions{
+        width:100%;
+    }
+    .admin-management-heading-actions button{
+        flex:1 1 auto;
+    }
+}
