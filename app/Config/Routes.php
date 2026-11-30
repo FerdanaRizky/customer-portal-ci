@@ -21,6 +21,7 @@ $routes->get('admin/status-sistem', 'AdminController::statusSistem');
 $routes->get('admin/monitoring-olt', 'AdminController::monitoringOlt');
 $routes->get('admin/pengaturan', 'AdminController::pengaturan');
 $routes->get('admin/akun', 'AdminController::akun');
+$routes->get('admin/manajemen-admin', 'AdminController::manajemenAdmin');
 $routes->get('dashboard', 'PortalController::dashboard');
 
 $routes->group('api', static function (RouteCollection $routes): void {
@@ -42,8 +43,13 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('customer/refresh-status', 'Api\\CustomerController::refreshStatus');
 
     $routes->post('admin/auth/login', 'Api\\AdminController::login');
+    $routes->post('admin/auth/verify-otp', 'Api\\AdminController::verifyOtp');
+    $routes->post('admin/auth/resend-otp', 'Api\\AdminController::resendOtp');
     $routes->post('admin/auth/logout', 'Api\\AdminController::logout');
     $routes->get('admin/status', 'Api\\AdminController::status');
+    $routes->get('admin/management', 'Api\\AdminController::adminManagementList');
+    $routes->post('admin/management', 'Api\\AdminController::adminManagementCreate');
+    $routes->put('admin/management/(:num)', 'Api\\AdminController::adminManagementUpdate/$1');
     $routes->get('admin/health', 'Api\\AdminController::health');
     $routes->get('admin/monitoring/metrics', 'Api\\AdminController::monitoringMetrics');
     $routes->get('admin/monitoring/application-logs', 'Api\\AdminController::applicationLogs');

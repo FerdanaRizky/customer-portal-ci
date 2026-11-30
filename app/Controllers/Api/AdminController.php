@@ -13,9 +13,70 @@ class AdminController extends BaseController
 {
     private function guard()
     {
-        return $this->requireAdmin()
-            ? null
-            : $this->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        $sessionAdmin = $this->requireAdmin();
+
+        if (!$sessionAdmin || empty($sessionAdmin['id'])) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+
+        $admin = db_connect()->table('admins')
+            ->where('id', (int) $sessionAdmin['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun tidak aktif atau tidak ditemukan.',
+            ], 401);
+        }
+
+        // Sinkronkan informasi akun terbaru ke session.
+        $sessionAdmin['username'] = $admin['username'];
+        $sessionAdmin['role'] = $admin['role'];
+        session()->set('admin', $sessionAdmin);
+
+        return null;
+    }
+
+    private function superadminGuard()
+    {
+        $sessionAdmin = $this->requireAdmin();
+
+        if (!$sessionAdmin || empty($sessionAdmin['id'])) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+
+        $admin = db_connect()->table('admins')
+            ->where('id', (int) $sessionAdmin['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun tidak aktif atau tidak ditemukan.',
+            ], 401);
+        }
+
+        if (($admin['role'] ?? '') !== 'superadmin') {
+            return $this->json([
+                'success' => false,
+                'message' => 'Akses khusus superadmin.',
+            ], 403);
+        }
+
+        return null;
     }
 
     private function audit(string $event, ?string $actor = null, array $detail = []): void
@@ -27,6 +88,57 @@ class AdminController extends BaseController
         }
     }
 
+    private function issueAdminOtp(array $admin): array
+    {
+        $db = db_connect();
+        $now = time();
+        $otp = (string) random_int(100000, 999999);
+        $createdAt = date('Y-m-d H:i:s', $now);
+
+        $db->table('admin_otp_codes')
+            ->where('admin_id', $admin['id'])
+            ->delete();
+
+        $db->table('admin_otp_codes')->insert([
+            'admin_id' => $admin['id'],
+            'otp_hash' => password_hash($otp, PASSWORD_DEFAULT),
+            'expires_at' => date('Y-m-d H:i:s', $now + 300),
+            'attempts' => 0,
+            'created_at' => $createdAt,
+            'ip_address' => $this->request->getIPAddress(),
+        ]);
+
+        try {
+            $message = "Kode OTP login Admin Pesona Wifi Anda: {$otp}\n"
+                . "Berlaku selama 5 menit. Jangan berikan kode ini kepada siapa pun.";
+
+            (new WhatsappGateway())->sendText(
+                (string) $admin['whatsapp_phone'],
+                $message
+            );
+        } catch (\Throwable $e) {
+            $db->table('admin_otp_codes')
+                ->where('admin_id', $admin['id'])
+                ->delete();
+
+            log_message('error', 'Admin OTP delivery failed: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+
+            throw new \RuntimeException(
+                'OTP gagal dikirim. Periksa koneksi WhatsApp Gateway.'
+            );
+        }
+
+        return [
+            'expiresIn' => 300,
+            'phoneLast4' => substr(
+                preg_replace('/\D/', '', (string) $admin['whatsapp_phone']),
+                -4
+            ),
+        ];
+    }
+
     public function login()
     {
         $d = $this->request->getJSON(true) ?: $this->request->getPost();
@@ -34,8 +146,6 @@ class AdminController extends BaseController
         $ip = $this->request->getIPAddress();
         $db = db_connect();
 
-        // Lima kegagalan untuk username yang sama dalam 15 menit
-        // mengunci username tersebut selama 5 menit.
         $windowStart = date('Y-m-d H:i:s', time() - 900);
 
         $failedQuery = $db->table('audit_logs')
@@ -57,39 +167,364 @@ class AdminController extends BaseController
 
         if ($failedAttempts >= 5 && $lockUntil > time()) {
             $remaining = $lockUntil - time();
+
             $this->audit('admin.login_throttled', $username, [
                 'windowSeconds' => 900,
                 'lockSecondsRemaining' => $remaining,
             ]);
+
             return $this->json([
                 'success' => false,
-                'message' => 'Terlalu banyak percobaan login. Coba kembali dalam ' . (int) ceil($remaining / 60) . ' menit.',
+                'message' => 'Terlalu banyak percobaan login. Coba kembali dalam '
+                    . (int) ceil($remaining / 60) . ' menit.',
             ], 429);
         }
 
-        $r = $db->table('admins')
+        $admin = $db->table('admins')
             ->where('username', $username)
-            ->get()->getRowArray();
+            ->get()
+            ->getRowArray();
 
-        if (!$r || !password_verify((string) ($d['password'] ?? ''), $r['password_hash'])) {
-            $this->audit('admin.login_failed', $username, ['reason' => 'invalid_credentials']);
+        if (
+            !$admin ||
+            !password_verify(
+                (string) ($d['password'] ?? ''),
+                $admin['password_hash']
+            )
+        ) {
+            $this->audit('admin.login_failed', $username, [
+                'reason' => 'invalid_credentials',
+            ]);
+
             $remainingAttempts = max(0, 5 - ($failedAttempts + 1));
 
             return $this->json([
                 'success' => false,
                 'remainingAttempts' => $remainingAttempts,
-                'message' => 'Username atau password salah. Sisa percobaan: ' . $remainingAttempts . ' dari 5.'
+                'message' => 'Username atau password salah. Sisa percobaan: '
+                    . $remainingAttempts . ' dari 5.',
             ], 401);
         }
 
+        if (!(int) $admin['is_active']) {
+            $this->audit('admin.login_blocked', $username, [
+                'reason' => 'inactive_account',
+            ]);
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun admin tidak aktif. Hubungi superadmin.',
+            ], 403);
+        }
+
+        $phone = preg_replace(
+            '/\D/',
+            '',
+            (string) ($admin['whatsapp_phone'] ?? '')
+        );
+
+        if (strlen($phone) < 9 || strlen($phone) > 15) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp admin belum terdaftar dengan benar.',
+            ], 422);
+        }
+
+        // Batasi seluruh pengiriman OTP, termasuk login ulang,
+        // minimal 60 detik sejak OTP terakhir dibuat.
+        $latestOtp = $db->table('admin_otp_codes')
+            ->where('admin_id', (int) $admin['id'])
+            ->orderBy('id', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        if ($latestOtp) {
+            $nextAllowed = strtotime($latestOtp['created_at']) + 60;
+            $otpExpiresAt = strtotime($latestOtp['expires_at']);
+            $now = time();
+
+            // Jika OTP sebelumnya masih berlaku, pulihkan tahap verifikasi.
+            // Tidak mengirim OTP baru selama cooldown.
+            if (
+                $otpExpiresAt > $now &&
+                (int) $latestOtp['attempts'] < 3
+            ) {
+                session()->regenerate(true);
+
+                session()->set('admin_otp_pending', [
+                    'id' => (int) $admin['id'],
+                    'username' => $admin['username'],
+                    'expires_at' => $otpExpiresAt,
+                ]);
+
+                $remaining = max(0, $nextAllowed - $now);
+
+                return $this->json([
+                    'success' => true,
+                    'otpRequired' => true,
+                    'message' => 'OTP sebelumnya masih berlaku. Silakan masukkan kode OTP yang telah dikirim ke WhatsApp.',
+                    'expiresIn' => max(0, $otpExpiresAt - $now),
+                    'retryAfter' => $remaining,
+                    'phoneLast4' => substr($phone, -4),
+                ]);
+            }
+
+            if ($nextAllowed > $now) {
+                $remaining = $nextAllowed - $now;
+
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Tunggu ' . $remaining
+                        . ' detik sebelum meminta OTP baru.',
+                    'retryAfter' => $remaining,
+                ], 429);
+            }
+        }
+
+        try {
+            session()->regenerate(true);
+
+            $delivery = $this->issueAdminOtp($admin);
+
+            session()->set('admin_otp_pending', [
+                'id' => (int) $admin['id'],
+                'username' => $admin['username'],
+                'expires_at' => time() + 300,
+            ]);
+
+            $this->audit('admin.otp_sent', $admin['username'], [
+                'ip' => $ip,
+            ]);
+
+            return $this->json([
+                'success' => true,
+                'otpRequired' => true,
+                'message' => 'Kode OTP telah dikirim ke WhatsApp admin.',
+                'expiresIn' => $delivery['expiresIn'],
+                'phoneLast4' => $delivery['phoneLast4'],
+            ]);
+        } catch (\Throwable $e) {
+            session()->remove('admin_otp_pending');
+
+            $this->audit('admin.otp_send_failed', $admin['username']);
+
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 502);
+        }
+    }
+
+    public function verifyOtp()
+    {
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        $otp = trim((string) ($d['otp'] ?? ''));
+        $pending = session('admin_otp_pending');
+
+        if (
+            !is_array($pending) ||
+            empty($pending['id']) ||
+            empty($pending['expires_at']) ||
+            time() > (int) $pending['expires_at']
+        ) {
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Sesi OTP berakhir. Silakan login kembali.',
+            ], 401);
+        }
+
+        $db = db_connect();
+
+        $admin = $db->table('admins')
+            ->where('id', (int) $pending['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun admin tidak aktif atau tidak ditemukan.',
+            ], 403);
+        }
+
+        $record = $db->table('admin_otp_codes')
+            ->where('admin_id', (int) $pending['id'])
+            ->orderBy('id', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        if (!$record) {
+            return $this->json([
+                'success' => false,
+                'message' => 'OTP tidak ditemukan. Silakan kirim ulang.',
+            ], 401);
+        }
+
+        if ((int) $record['attempts'] >= 3) {
+            // Pertahankan record agar cooldown 60 detik tetap berlaku
+            // meskipun batas percobaan OTP sudah habis.
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Batas percobaan OTP habis. Login kembali setelah cooldown.',
+            ], 401);
+        }
+
+        if (strtotime($record['expires_at']) < time()) {
+            $db->table('admin_otp_codes')
+                ->where('id', $record['id'])
+                ->delete();
+
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'OTP kedaluwarsa. Silakan login kembali.',
+            ], 401);
+        }
+
+        // Format OTP yang salah juga dihitung sebagai percobaan gagal.
+        if (
+            !preg_match('/^\d{6}$/', $otp) ||
+            !password_verify($otp, $record['otp_hash'])
+        ) {
+            $attempts = (int) $record['attempts'] + 1;
+
+            $db->table('admin_otp_codes')
+                ->where('id', $record['id'])
+                ->update(['attempts' => $attempts]);
+
+            $this->audit('admin.otp_failed', $admin['username'], [
+                'attempts' => $attempts,
+            ]);
+
+            if ($attempts >= 3) {
+                // Pertahankan record attempts=3 untuk menerapkan cooldown.
+                session()->remove('admin_otp_pending');
+
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Batas percobaan OTP habis. Silakan login kembali.',
+                    'attemptsRemaining' => 0,
+                ], 401);
+            }
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Kode OTP salah.',
+                'attemptsRemaining' => 3 - $attempts,
+            ], 401);
+        }
+
+        $db->table('admin_otp_codes')
+            ->where('id', $record['id'])
+            ->delete();
+
+        if (empty($admin['whatsapp_verified_at'])) {
+            $db->table('admins')
+                ->where('id', $admin['id'])
+                ->update([
+                    'whatsapp_verified_at' => date('Y-m-d H:i:s'),
+                ]);
+        }
+
         session()->regenerate(true);
+        session()->remove('admin_otp_pending');
         session()->set('admin', [
-            'id' => $r['id'],
-            'username' => $r['username']
+            'id' => (int) $admin['id'],
+            'username' => $admin['username'],
+            'role' => $admin['role'],
         ]);
-        $this->audit('admin.login_success', $r['username']);
+
+        $this->audit('admin.login_success', $admin['username']);
 
         return $this->json(['success' => true]);
+    }
+
+    public function resendOtp()
+    {
+        $pending = session('admin_otp_pending');
+
+        if (
+            !is_array($pending) ||
+            empty($pending['id']) ||
+            empty($pending['expires_at']) ||
+            time() > (int) $pending['expires_at']
+        ) {
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Sesi OTP berakhir. Silakan login kembali.',
+            ], 401);
+        }
+
+        $db = db_connect();
+
+        $admin = $db->table('admins')
+            ->where('id', (int) $pending['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin_otp_pending');
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun admin tidak aktif atau tidak ditemukan.',
+            ], 403);
+        }
+
+        $latest = $db->table('admin_otp_codes')
+            ->where('admin_id', (int) $pending['id'])
+            ->orderBy('id', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        if ($latest) {
+            $nextAllowed = strtotime($latest['created_at']) + 60;
+
+            if ($nextAllowed > time()) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Tunggu ' . ($nextAllowed - time())
+                        . ' detik sebelum meminta OTP baru.',
+                    'retryAfter' => $nextAllowed - time(),
+                ], 429);
+            }
+        }
+
+        try {
+            $delivery = $this->issueAdminOtp($admin);
+
+            session()->set('admin_otp_pending', [
+                'id' => (int) $admin['id'],
+                'username' => $admin['username'],
+                'expires_at' => time() + 300,
+            ]);
+
+            $this->audit('admin.otp_resent', $admin['username']);
+
+            return $this->json([
+                'success' => true,
+                'otpRequired' => true,
+                'message' => 'OTP baru berhasil dikirim.',
+                'expiresIn' => $delivery['expiresIn'],
+                'phoneLast4' => $delivery['phoneLast4'],
+            ]);
+        } catch (\Throwable $e) {
+            $this->audit('admin.otp_resend_failed', $admin['username']);
+
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 502);
+        }
     }
 
     public function logout()
@@ -106,6 +541,265 @@ class AdminController extends BaseController
     {
         return $this->guard()
             ?? $this->json(['success' => true, 'admin' => session('admin')]);
+    }
+
+    public function adminManagementList()
+    {
+        if ($response = $this->superadminGuard()) {
+            return $response;
+        }
+
+        $admins = db_connect()->table('admins')
+            ->select([
+                'id',
+                'username',
+                'whatsapp_phone',
+                'whatsapp_verified_at',
+                'role',
+                'is_active',
+                'created_at',
+                'updated_at',
+            ])
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return $this->json([
+            'success' => true,
+            'admins' => $admins,
+        ]);
+    }
+
+    public function adminManagementCreate()
+    {
+        if ($response = $this->superadminGuard()) {
+            return $response;
+        }
+
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+
+        $username = trim((string) ($data['username'] ?? ''));
+        $phone = preg_replace('/\D/', '', (string) ($data['whatsapp_phone'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+
+        if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Username harus 3-80 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+            ], 422);
+        }
+
+        if (strlen($phone) < 9 || strlen($phone) > 15) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp harus terdiri dari 9-15 digit.',
+            ], 422);
+        }
+
+        if (strlen($password) < 8) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Password minimal 8 karakter.',
+            ], 422);
+        }
+
+        $db = db_connect();
+
+        $duplicateUsername = $db->table('admins')
+            ->where('username', $username)
+            ->countAllResults();
+
+        if ($duplicateUsername > 0) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Username sudah digunakan.',
+            ], 409);
+        }
+
+        $duplicatePhone = $db->table('admins')
+            ->where('whatsapp_phone', $phone)
+            ->countAllResults();
+
+        if ($duplicatePhone > 0) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp sudah digunakan oleh akun admin lain.',
+            ], 409);
+        }
+
+        $now = date('Y-m-d H:i:s');
+
+        $db->table('admins')->insert([
+            'username' => $username,
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'whatsapp_phone' => $phone,
+            'whatsapp_verified_at' => null,
+            'role' => 'admin',
+            'is_active' => 1,
+            'created_at' => $now,
+            'updated_at' => null,
+        ]);
+
+        $newId = (int) $db->insertID();
+
+        $this->audit('admin.account_created', session('admin.username'), [
+            'adminId' => $newId,
+            'username' => $username,
+            'role' => 'admin',
+        ]);
+
+        return $this->json([
+            'success' => true,
+            'message' => 'Akun admin berhasil dibuat.',
+            'adminId' => $newId,
+        ], 201);
+    }
+
+    public function adminManagementUpdate($id)
+    {
+        if ($response = $this->superadminGuard()) {
+            return $response;
+        }
+
+        $db = db_connect();
+        $targetId = (int) $id;
+        $data = $this->request->getJSON(true) ?: $this->request->getRawInput();
+
+        $target = $db->table('admins')
+            ->where('id', $targetId)
+            ->get()
+            ->getRowArray();
+
+        if (!$target) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun admin tidak ditemukan.',
+            ], 404);
+        }
+
+        // Endpoint ini hanya boleh mengubah akun dengan role admin.
+        if (($target['role'] ?? '') !== 'admin') {
+            return $this->json([
+                'success' => false,
+                'message' => 'Akun superadmin tidak dapat diubah melalui fitur ini.',
+            ], 403);
+        }
+
+        $username = trim((string) ($data['username'] ?? $target['username']));
+        $phone = preg_replace(
+            '/\D/',
+            '',
+            (string) ($data['whatsapp_phone'] ?? $target['whatsapp_phone'])
+        );
+        $password = (string) ($data['password'] ?? '');
+
+        if (!preg_match('/^[A-Za-z0-9._-]{3,80}$/', $username)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Username harus 3-80 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+            ], 422);
+        }
+
+        if (strlen($phone) < 9 || strlen($phone) > 15) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp harus terdiri dari 9-15 digit.',
+            ], 422);
+        }
+
+        if ($password !== '' && strlen($password) < 8) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Password baru minimal 8 karakter.',
+            ], 422);
+        }
+
+        $duplicateUsername = $db->table('admins')
+            ->where('username', $username)
+            ->where('id !=', $targetId)
+            ->countAllResults();
+
+        if ($duplicateUsername > 0) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Username sudah digunakan oleh admin lain.',
+            ], 409);
+        }
+
+        $duplicatePhone = $db->table('admins')
+            ->where('whatsapp_phone', $phone)
+            ->where('id !=', $targetId)
+            ->countAllResults();
+
+        if ($duplicatePhone > 0) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Nomor WhatsApp sudah digunakan oleh admin lain.',
+            ], 409);
+        }
+
+        $update = [
+            'username' => $username,
+            'whatsapp_phone' => $phone,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        if ($phone !== (string) $target['whatsapp_phone']) {
+            // Nomor baru wajib diverifikasi melalui OTP saat login berikutnya.
+            $update['whatsapp_verified_at'] = null;
+        }
+
+        if ($password !== '') {
+            $update['password_hash'] = password_hash(
+                $password,
+                PASSWORD_DEFAULT
+            );
+        }
+
+        if (array_key_exists('is_active', $data)) {
+            $active = filter_var(
+                $data['is_active'],
+                FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE
+            );
+
+            if ($active === null) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Status akun tidak valid.',
+                ], 422);
+            }
+
+            if (
+                !$active &&
+                $targetId === (int) (session('admin.id') ?? 0)
+            ) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Anda tidak dapat menonaktifkan akun sendiri.',
+                ], 403);
+            }
+
+            $update['is_active'] = $active ? 1 : 0;
+        }
+
+        $db->table('admins')
+            ->where('id', $targetId)
+            ->update($update);
+
+        $this->audit('admin.account_updated', session('admin.username'), [
+            'adminId' => $targetId,
+            'username' => $username,
+            'phoneChanged' => $phone !== (string) $target['whatsapp_phone'],
+            'passwordChanged' => $password !== '',
+            'statusChanged' => array_key_exists('is_active', $data),
+            'isActive' => $update['is_active'] ?? (int) $target['is_active'],
+        ]);
+
+        return $this->json([
+            'success' => true,
+            'message' => 'Data admin berhasil diperbarui.',
+        ]);
     }
 
     public function settings()

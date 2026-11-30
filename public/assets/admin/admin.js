@@ -1235,6 +1235,237 @@ $('appLogDate').value=new Date(
 
 
 
+
+/* ADMIN MANAGEMENT */
+function adminManagementCell(row, value, className=''){
+ const cell=document.createElement('td');
+ cell.textContent=value ?? '-';
+ if(className) cell.className=className;
+ row.appendChild(cell);
+ return cell;
+}
+
+async function loadAdminManagement(){
+ const table=$('adminManagementTable');
+ const message=$('adminManagementMessage');
+ const info=$('adminManagementInfo');
+
+ if(!table)return;
+
+ table.replaceChildren();
+ message.textContent='Memuat daftar administrator...';
+ info.textContent='';
+
+ try{
+  const data=await api('/api/admin/management');
+  const admins=Array.isArray(data.admins)?data.admins:[];
+
+  if(!admins.length){
+   const row=document.createElement('tr');
+   const cell=document.createElement('td');
+   cell.colSpan=7;
+   cell.textContent='Belum ada akun administrator.';
+   row.appendChild(cell);
+   table.appendChild(row);
+  }else{
+   admins.forEach(admin=>{
+    const row=document.createElement('tr');
+
+    adminManagementCell(row,admin.id);
+    adminManagementCell(row,admin.username);
+    adminManagementCell(row,admin.whatsapp_phone);
+
+    const roleCell=adminManagementCell(row,admin.role);
+    roleCell.className='customer-device';
+
+    const statusCell=document.createElement('td');
+    const status=document.createElement('span');
+    status.className='customer-status '+(
+     Number(admin.is_active)===1?'active':'inactive'
+    );
+    status.textContent=Number(admin.is_active)===1?'Aktif':'Nonaktif';
+    statusCell.appendChild(status);
+    row.appendChild(statusCell);
+
+    const verified=admin.whatsapp_verified_at
+     ? 'Terverifikasi'
+     : 'Belum diverifikasi';
+
+    const verifiedCell=adminManagementCell(row,verified);
+    if(admin.whatsapp_verified_at){
+     verifiedCell.className='customer-device';
+    }
+
+    const actionCell=document.createElement('td');
+    const actionWrap=document.createElement('div');
+    actionWrap.className='admin-management-actions';
+
+    const editButton=document.createElement('button');
+    editButton.type='button';
+    editButton.className='secondary';
+    editButton.textContent='Edit';
+    editButton.addEventListener('click',()=>openAdminEdit(admin));
+
+    const statusButton=document.createElement('button');
+    statusButton.type='button';
+    statusButton.className=Number(admin.is_active)===1?'danger':'secondary';
+    statusButton.textContent=Number(admin.is_active)===1?'Nonaktifkan':'Aktifkan';
+    statusButton.addEventListener('click',()=>toggleAdminStatus(admin));
+
+    actionWrap.append(editButton,statusButton);
+    actionCell.appendChild(actionWrap);
+    row.appendChild(actionCell);
+
+    table.appendChild(row);
+   });
+  }
+
+  message.textContent='Daftar administrator berhasil dimuat.';
+  info.textContent='Total administrator: '+admins.length;
+ }catch(error){
+  const row=document.createElement('tr');
+  const cell=document.createElement('td');
+  cell.colSpan=7;
+  cell.textContent='Gagal memuat daftar: '+error.message;
+  row.appendChild(cell);
+  table.appendChild(row);
+  message.textContent='Pemeriksaan daftar administrator gagal.';
+ }
+}
+
+async function createAdminAccount(event){
+ event.preventDefault();
+
+ const form=$('createAdminForm');
+ const button=$('createAdminSubmit');
+ const message=$('createAdminMessage');
+
+ if(!form || !form.reportValidity())return;
+
+ const payload={
+  username:$('newAdminUsername').value.trim(),
+  whatsapp_phone:$('newAdminPhone').value.trim(),
+  password:$('newAdminPassword').value
+ };
+
+ button.disabled=true;
+ message.textContent='Membuat akun administrator...';
+
+ try{
+  const result=await api('/api/admin/management',{
+   method:'POST',
+   body:JSON.stringify(payload)
+  });
+
+  message.textContent=result.message||'Akun admin berhasil dibuat.';
+  form.reset();
+  await loadAdminManagement();
+ }catch(error){
+  message.textContent='Gagal membuat akun: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+let editingAdminId = null;
+
+function openAdminEdit(admin){
+ const card=$('editAdminCard');
+ if(!card || admin.role!=='admin')return;
+
+ editingAdminId=Number(admin.id);
+ $('editAdminUsername').value=admin.username||'';
+ $('editAdminPhone').value=admin.whatsapp_phone||'';
+ $('editAdminPassword').value='';
+ $('editAdminMessage').textContent='';
+ card.hidden=false;
+ card.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function closeAdminEdit(){
+ editingAdminId=null;
+ $('editAdminForm').reset();
+ $('editAdminCard').hidden=true;
+ $('editAdminMessage').textContent='';
+}
+
+async function saveAdminEdit(event){
+ event.preventDefault();
+ if(!editingAdminId)return;
+
+ const form=$('editAdminForm');
+ if(!form.reportValidity())return;
+
+ const button=$('saveAdminEdit');
+ const message=$('editAdminMessage');
+ const payload={
+  username:$('editAdminUsername').value.trim(),
+  whatsapp_phone:$('editAdminPhone').value.trim(),
+  password:$('editAdminPassword').value
+ };
+
+ button.disabled=true;
+ message.textContent='Menyimpan perubahan...';
+
+ try{
+  const result=await api('/api/admin/management/'+editingAdminId,{
+   method:'PUT',
+   body:JSON.stringify(payload)
+  });
+  message.textContent=result.message||'Data admin berhasil diperbarui.';
+  await loadAdminManagement();
+  closeAdminEdit();
+ }catch(error){
+  message.textContent='Gagal menyimpan: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+async function toggleAdminStatus(admin){
+ if(admin.role!=='admin')return;
+
+ const currentlyActive=Number(admin.is_active)===1;
+ const action=currentlyActive?'menonaktifkan':'mengaktifkan';
+
+ if(!window.confirm('Yakin ingin '+action+' akun '+admin.username+'?'))return;
+
+ try{
+  const result=await api('/api/admin/management/'+Number(admin.id),{
+   method:'PUT',
+   body:JSON.stringify({is_active:!currentlyActive})
+  });
+  alert(result.message||'Status akun berhasil diperbarui.');
+  await loadAdminManagement();
+ }catch(error){
+  alert('Gagal mengubah status akun: '+error.message);
+ }
+}
+
+(function initAdminManagement(){
+ const form=$('createAdminForm');
+ const refresh=$('refreshAdminManagement');
+
+ if(form){
+  form.addEventListener('submit',createAdminAccount);
+ }
+
+ const editForm=$('editAdminForm');
+ const cancelEdit=$('cancelAdminEdit');
+
+ if(editForm){
+  editForm.addEventListener('submit',saveAdminEdit);
+ }
+
+ if(cancelEdit){
+  cancelEdit.addEventListener('click',closeAdminEdit);
+ }
+
+ if(refresh){
+  refresh.addEventListener('click',loadAdminManagement);
+ }
+})();
+
 async function init(){
  try{
   const d=await api('/api/admin/status');
@@ -1258,6 +1489,12 @@ async function init(){
   }else if(page==='account'){
    $('currentAdminUsername').value=d.admin?.username||'';
    $('newUsername').value=d.admin?.username||'';
+  }else if(page==='admin-management'){
+   if(d.admin?.role!=='superadmin'){
+    window.location.replace('/admin/dashboard');
+    return;
+   }
+   await loadAdminManagement();
   }
  }catch(error){
   window.location.replace('/admin/login?next='+encodeURIComponent(location.pathname));

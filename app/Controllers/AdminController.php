@@ -189,6 +189,36 @@ public function whatsappCancelPairing()
         );
     }
 
+    public function manajemenAdmin()
+    {
+        $sessionAdmin = $this->requireAdmin();
+
+        if (!$sessionAdmin || empty($sessionAdmin['id'])) {
+            return redirect()->to(site_url('admin/login'));
+        }
+
+        $admin = db_connect()->table('admins')
+            ->where('id', (int) $sessionAdmin['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin');
+            return redirect()->to(site_url('admin/login'));
+        }
+
+        if (($admin['role'] ?? '') !== 'superadmin') {
+            return redirect()->to(site_url('admin/dashboard'));
+        }
+
+        return $this->adminPage(
+            'admin/manajemen_admin',
+            'admin-management',
+            'admin-management',
+            'Manajemen Admin'
+        );
+    }
+
     /**
      * Pemeriksaan autentikasi untuk seluruh halaman admin.
      */
@@ -198,9 +228,26 @@ public function whatsappCancelPairing()
     string $activeMenu,
     string $title
     ) {
-    if (!$this->requireAdmin()) {
+    $sessionAdmin = $this->requireAdmin();
+
+    if (!$sessionAdmin || empty($sessionAdmin['id'])) {
         return redirect()->to(site_url('admin/login'));
     }
+
+    $admin = db_connect()->table('admins')
+        ->where('id', (int) $sessionAdmin['id'])
+        ->get()
+        ->getRowArray();
+
+    if (!$admin || !(int) $admin['is_active']) {
+        session()->remove('admin');
+        return redirect()->to(site_url('admin/login'));
+    }
+
+    // Sinkronkan informasi akun terbaru ke session.
+    $sessionAdmin['username'] = $admin['username'];
+    $sessionAdmin['role'] = $admin['role'];
+    session()->set('admin', $sessionAdmin);
 
     $model = new \App\Models\PortalModel();
 

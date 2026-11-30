@@ -69,6 +69,13 @@
             <span class="nav-icon">⚙</span> Pengaturan
         </a>
 
+        <?php if ((session('admin')['role'] ?? '') === 'superadmin'): ?>
+        <a class="tab <?= ($activeMenu ?? '') === 'admin-management' ? 'active' : '' ?>"
+           href="<?= site_url('admin/manajemen-admin') ?>">
+            <span class="nav-icon">♙</span> Manajemen Admin
+        </a>
+        <?php endif; ?>
+
         <a class="tab <?= ($activeMenu ?? '') === 'account' ? 'active' : '' ?>"
            href="<?= site_url('admin/akun') ?>">
             <span class="nav-icon">♙</span> Akun

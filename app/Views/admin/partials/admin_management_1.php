@@ -1,0 +1,117 @@
+<div class="card">
+    <div class="dashboard-section-heading">
+        <div>
+            <h2>Manajemen Admin</h2>
+            <p>Kelola akun administrator Customer Portal.</p>
+        </div>
+        <button type="button" class="secondary" id="refreshAdminManagement">
+            Muat Ulang
+        </button>
+    </div>
+
+    <p class="message" id="adminManagementMessage">
+        Memuat daftar administrator...
+    </p>
+
+    <div class="customer-table-wrap">
+        <table class="customer-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>WhatsApp</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Verifikasi WA</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="adminManagementTable">
+                <tr>
+                    <td colspan="7">Memuat data...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="customer-table-info" id="adminManagementInfo"></p>
+</div>
+
+<div class="card" id="editAdminCard" hidden>
+    <h2>Edit Akun Admin</h2>
+    <form id="editAdminForm">
+        <div class="field">
+            <label for="editAdminUsername">Username</label>
+            <input id="editAdminUsername" type="text" minlength="3" maxlength="80" required>
+        </div>
+        <div class="field">
+            <label for="editAdminPhone">Nomor WhatsApp</label>
+            <input id="editAdminPhone" type="tel" inputmode="numeric" required>
+            <small>Gunakan kode negara, misalnya 62 untuk Indonesia.</small>
+        </div>
+        <div class="field">
+            <label for="editAdminPassword">Password Baru (opsional)</label>
+            <input id="editAdminPassword" type="password" minlength="8"
+                   autocomplete="new-password"
+                   placeholder="Kosongkan jika tidak ingin mengganti password">
+        </div>
+        <div class="actions">
+            <button type="submit" id="saveAdminEdit">Simpan Perubahan</button>
+            <button type="button" class="secondary" id="cancelAdminEdit">Batal</button>
+        </div>
+        <p class="message" id="editAdminMessage"></p>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Tambah Admin Baru</h2>
+    <p>Buat akun administrator baru. Akun akan memperoleh hak akses operasional dengan role admin.</p>
+
+    <form id="createAdminForm">
+        <div class="field">
+            <label for="newAdminUsername">Username</label>
+            <input
+                id="newAdminUsername"
+                name="username"
+                type="text"
+                autocomplete="off"
+                minlength="3"
+                maxlength="80"
+                required
+                placeholder="Masukkan username"
+            >
+        </div>
+
+        <div class="field">
+            <label for="newAdminPhone">Nomor WhatsApp</label>
+            <input
+                id="newAdminPhone"
+                name="whatsapp_phone"
+                type="tel"
+                inputmode="numeric"
+                autocomplete="off"
+                required
+                placeholder="Contoh: 62812xxxxxxxx"
+            >
+            <small>Gunakan kode negara, misalnya 62 untuk Indonesia.</small>
+        </div>
+
+        <div class="field">
+            <label for="newAdminPassword">Password</label>
+            <input
+                id="newAdminPassword"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+                placeholder="Minimal 8 karakter"
+            >
+        </div>
+
+        <button type="submit" id="createAdminSubmit">
+            Buat Akun Admin
+        </button>
+
+        <p class="message" id="createAdminMessage"></p>
+    </form>
+</div>

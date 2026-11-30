@@ -215,6 +215,48 @@
             </button>
         </form>
 
+        <section id="otpSection" hidden>
+            <h2 class="login-title">Verifikasi WhatsApp</h2>
+            <p style="color:#91A9CB;font-size:14px;line-height:1.6;margin-bottom:22px;text-align:center">
+                Masukkan kode OTP 6 digit yang dikirim ke WhatsApp admin.
+                <span id="otpPhone"></span>
+            </p>
+
+            <form id="otpForm">
+                <div class="login-field">
+                    <label for="adminOtp">Kode OTP</label>
+                    <input
+                        id="adminOtp"
+                        type="text"
+                        inputmode="numeric"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        placeholder="Masukkan 6 digit OTP"
+                        autocomplete="one-time-code"
+                        required
+                    >
+                </div>
+
+                <button type="submit" id="otpSubmit" class="login-submit">
+                    Verifikasi OTP
+                </button>
+            </form>
+
+            <button
+                type="button"
+                id="resendOtp"
+                class="login-submit"
+                style="margin-top:12px;background:#223252;color:#E7EEF7"
+                disabled
+            >Kirim ulang OTP (60)</button>
+
+            <button
+                type="button"
+                id="backToLogin"
+                style="display:block;width:100%;margin-top:16px;padding:8px;border:0;background:transparent;color:#91A9CB;cursor:pointer"
+            >Kembali ke login</button>
+        </section>
+
         <p class="login-message" id="loginMsg" aria-live="polite"></p>
     </section>
 
