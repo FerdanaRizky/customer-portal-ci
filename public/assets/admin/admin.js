@@ -206,8 +206,9 @@ async function loadWaDevices(){
   if($('gowaDeviceId')) $('gowaDeviceId').textContent=selected||'-';
   const active=devices.find(device=>String(device.id)===String(selected));
   $('waActiveDeviceLabel').textContent=active
-   ? (active.displayName||active.id)+' ('+active.id+')'
+   ? (active.displayName||active.id)
    : (selected||'Belum ada perangkat aktif');
+  $('waActiveDeviceId').textContent=selected||'-';
   const state=String(active?.state||'unknown').toLowerCase();
   $('waActiveDeviceLabel').dataset.state=state;
   $('waDevicesList').textContent=(data.totalGowaDevices??devices.length)+' perangkat ditemukan di GOWA · '
@@ -241,7 +242,7 @@ async function loadWaDevices(){
    activeButton.className='wa-action-icon '+(isSelected?'is-active':'');
    activeButton.title=isSelected?'Perangkat aktif':'Jadikan perangkat aktif';
    activeButton.setAttribute('aria-label',activeButton.title);
-   activeButton.textContent=isSelected?'✓':'●';
+   activeButton.textContent=isSelected?'✓':'★';
    activeButton.disabled=isSelected;
    activeButton.addEventListener('click',async()=>{
     select.value=device.id;
@@ -273,7 +274,7 @@ async function loadWaDevices(){
    if(String(device.id||'').startsWith('portal-') && !isSelected){
     const deleteButton=document.createElement('button');
     deleteButton.type='button';deleteButton.className='wa-action-icon wa-action-delete';
-    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='▣';
+    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='×';
     deleteButton.addEventListener('click',()=>hideWaDevice(device.id));
     wrap.appendChild(deleteButton);
    }
