@@ -1,5 +1,3 @@
-</div>
-
 <div class="wa-modal" id="newWaPairModal" hidden>
     <div class="wa-modal-backdrop" data-wa-modal-close></div>
 
