@@ -14,7 +14,7 @@
            aria-expanded="false" aria-controls="adminAccountDropdown">
     <span class="admin-account-avatar" id="adminHeaderAvatar">A</span>
     <span class="admin-account-trigger-copy">
-     <strong id="adminHeaderUsername">Administrator</strong>
+     <strong id="adminHeaderUsername"><?= esc($adminUsername ?? "Administrator") ?></strong>
      <small id="adminHeaderRole">Admin account</small>
      <span class="admin-account-online"><i></i> Online</span>
     </span>
@@ -24,7 +24,7 @@
     <div class="admin-account-summary">
      <span class="admin-account-avatar admin-account-avatar-large" id="adminDropdownAvatar">A</span>
      <span>
-      <strong id="adminDropdownUsername">Administrator</strong>
+      <strong id="adminDropdownUsername"><?= esc($adminUsername ?? "Administrator") ?></strong>
       <small><span id="adminDropdownRole">Admin account</span> · <span class="admin-account-online"><i></i> Online</span></small>
      </span>
     </div>
