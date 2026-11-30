@@ -676,11 +676,10 @@ class AdminController extends BaseController
             ], 404);
         }
 
-        // Endpoint ini hanya boleh mengubah akun dengan role admin.
-        if (($target['role'] ?? '') !== 'admin') {
+        if (!in_array((string) ($target['role'] ?? ''), ['admin', 'superadmin'], true)) {
             return $this->json([
                 'success' => false,
-                'message' => 'Akun superadmin tidak dapat diubah melalui fitur ini.',
+                'message' => 'Role akun tidak valid.',
             ], 403);
         }
 
@@ -698,6 +697,34 @@ class AdminController extends BaseController
                 'success' => false,
                 'message' => 'Role administrator tidak valid.',
             ], 422);
+        }
+
+        if (
+            $role !== (string) $target['role'] &&
+            $targetId === (int) (session('admin.id') ?? 0)
+        ) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Role akun yang sedang digunakan tidak dapat diubah sendiri.',
+            ], 403);
+        }
+
+        if (
+            (string) $target['role'] === 'superadmin' &&
+            $role === 'admin' &&
+            (int) $target['is_active'] === 1
+        ) {
+            $activeSuperadmins = $db->table('admins')
+                ->where('role', 'superadmin')
+                ->where('is_active', 1)
+                ->countAllResults();
+
+            if ($activeSuperadmins <= 1) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Minimal harus ada satu superadmin aktif.',
+                ], 403);
+            }
         }
 
 
