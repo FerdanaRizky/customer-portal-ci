@@ -640,20 +640,20 @@ async function hideWaDevice(deviceId){
 
  if(isPortalSender){
   window.alert(
-   'PERANGKAT SEDANG DIGUNAKAN\\n\\n'+
+   'PERANGKAT SEDANG DIGUNAKAN\n\n'+
    'Device '+deviceId+' saat ini dipilih sebagai pengirim WhatsApp Customer Portal.'+
    (isLoggedIn?' Sesi WhatsApp juga masih terhubung.':'')+
-   '\\n\\nPilih perangkat lain melalui tombol Set Active terlebih dahulu. '+
+   '\n\nPilih perangkat lain melalui tombol Set Active terlebih dahulu. '+
    'Setelah perangkat ini tidak lagi digunakan, Anda dapat menghapus sesi GOWA.'
   );
   return;
  }
 
  if(!confirm(
-  'HAPUS SESI WHATSAPP?\\n\\n'+
-  'Device: '+deviceId+'\\n'+
-  (isLoggedIn?'Status: WhatsApp masih login. Penghapusan akan memutus sesi aktif.\\n':'')+
-  '\\nSesi dan device ini akan dihapus permanen dari GOWA. Tindakan tidak dapat dibatalkan.'
+  'HAPUS SESI WHATSAPP?\n\n'+
+  'Device: '+deviceId+'\n'+
+  (isLoggedIn?'Status: WhatsApp masih login. Penghapusan akan memutus sesi aktif.\n':'')+
+  '\nSesi dan device ini akan dihapus permanen dari GOWA. Tindakan tidak dapat dibatalkan.'
  ))return;
  try{
   const result=await api('/api/admin/whatsapp/hide',{
