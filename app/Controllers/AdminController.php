@@ -257,6 +257,7 @@ public function whatsappCancelPairing()
         'pageTitle' => $title . ' - Admin Customer Portal',
         'appName' => $model->setting('app_name', 'Pesona Wifi'),
         'logoUrl' => $model->setting('logo_url', ''),
+        'adminUsername' => (string) ($admin['username'] ?? 'Administrator'),
     ]);
     }
 }
