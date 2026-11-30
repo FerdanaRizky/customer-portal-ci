@@ -6,6 +6,7 @@
 <select id="waDeviceSelect" style="display:block;width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text)">
 <option value="">Memuat daftar device...</option>
 </select>
+</div>
 <div class="actions">
 <button class="secondary" id="refreshWaDevices" type="button">Muat Ulang Daftar</button>
 <button id="saveWaDevice" type="button">Gunakan Device Ini</button>
