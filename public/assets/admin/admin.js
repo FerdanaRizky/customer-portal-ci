@@ -1468,7 +1468,7 @@ let editingAdminId = null;
 
 function openAdminEdit(admin){
  const card=$('editAdminCard');
- if(!card || admin.role!=='admin')return;
+ if(!card || !['admin','superadmin'].includes(admin.role))return;
 
  editingAdminId=Number(admin.id);
  $('editAdminUsername').value=admin.username||'';
