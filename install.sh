@@ -14,6 +14,29 @@ env_quote(){ local value="$1"; value="${value//\\/\\\\}"; value="${value//\'/\\\
 
 [[ $EUID -eq 0 ]] || die "Jalankan sebagai root agar dapat memeriksa konfigurasi server dan permission."
 [[ -f composer.json && -f spark && -d app && -d public ]] || die "Jalankan script dari root repository Customer Portal."
+
+# Pastikan template exception CodeIgniter tersedia sebelum proses instalasi.
+# Tanpa file ini, error asli akan tertutup oleh pesan "The error view files were not found".
+required_error_views=(
+  "app/Views/errors/cli/error_404.php"
+  "app/Views/errors/cli/error_exception.php"
+  "app/Views/errors/cli/production.php"
+  "app/Views/errors/html/error_400.php"
+  "app/Views/errors/html/error_404.php"
+  "app/Views/errors/html/error_exception.php"
+  "app/Views/errors/html/production.php"
+  "app/Views/errors/html/debug.css"
+  "app/Views/errors/html/debug.js"
+)
+missing_error_views=()
+for view_file in "${required_error_views[@]}"; do
+  [[ -s "$APP_DIR/$view_file" ]] || missing_error_views+=("$view_file")
+done
+if (( ${#missing_error_views[@]} > 0 )); then
+  printf '[ERROR] Template error CodeIgniter tidak lengkap:\\n' >&2
+  printf ' - %s\\n' "${missing_error_views[@]}" >&2
+  die "File aplikasi tidak lengkap. Unduh ulang repository Customer Portal sebelum instalasi."
+fi
 [[ ! -e .env ]] || { warn "File .env sudah ada dan tidak akan ditimpa."; die "Jika instalasi sebelumnya gagal, periksa/cadangkan .env lalu jalankan ulang setelah memperbaiki konfigurasi."; }
 
 PHP_BIN="${PHP_BIN:-}"
