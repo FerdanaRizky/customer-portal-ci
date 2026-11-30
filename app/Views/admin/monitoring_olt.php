@@ -90,6 +90,7 @@
             </div>
 
             <p class="message" id="hiosoOnuCount">0 perangkat ONU</p>
+        </div>
 <?= $this->include('admin/partials/layout_end') ?>
 
 <script src="<?= base_url('assets/admin/monitoring-olt.js') ?>"></script>
