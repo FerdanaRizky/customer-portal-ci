@@ -16,13 +16,14 @@ env_quote(){ local value="$1"; value="${value//\\/\\\\}"; value="${value//\'/\\\
 [[ -f composer.json && -f spark && -d app && -d public ]] || die "Jalankan script dari root repository Customer Portal (folder yang berisi composer.json dan spark)."
 [[ ! -e .env ]] || { warn "File .env sudah ada. Installer tidak akan menimpanya."; die "Untuk keamanan, gunakan instalasi pada folder aplikasi baru atau konfigurasi .env secara manual."; }
 
-PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
-if [[ -x /www/server/php/84/bin/php ]]; then PHP_BIN="${PHP_BIN:-/www/server/php/84/bin/php}"; fi
-if [[ -z "$PHP_BIN" || ! -x "$PHP_BIN" ]]; then
+# Prefer aaPanel PHP CLI so Composer, migrations, and PHP-FPM use the same version.
+PHP_BIN="${PHP_BIN:-}"
+if [[ -z "$PHP_BIN" ]]; then
   for candidate in /www/server/php/*/bin/php; do
-    if [[ -x "$candidate" ]]; then PHP_BIN="$candidate"; break; fi
+    if [[ -x "$candidate" ]]; then PHP_BIN="$candidate"; fi
   done
 fi
+PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
 [[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || die "PHP CLI tidak ditemukan. Install PHP 8.1+ di aaPanel atau set PHP_BIN=/path/ke/php."
 PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
 "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.1.0", ">=") ? 0 : 1);' || die "PHP minimal 8.1 diperlukan. PHP terdeteksi: $PHP_VERSION"
