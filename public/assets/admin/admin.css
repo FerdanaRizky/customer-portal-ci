@@ -1573,3 +1573,131 @@ html[data-theme="light"] .wa-pair-warning{
 @media(max-width:650px){
  .wa-device-row-actions{flex-wrap:wrap}
 }
+
+
+/* =====================================================
+   GLOBAL BUTTON FEEDBACK - all admin menus and pages
+   Subtle floating hover, press feedback and keyboard focus.
+   Theme colors remain inherited from the active theme.
+===================================================== */
+:where(
+ button,
+ input[type="button"],
+ input[type="submit"],
+ input[type="reset"],
+ [role="button"],
+ .button,
+ .btn
+){
+ transition:
+  transform .18s cubic-bezier(.2,.75,.25,1),
+  box-shadow .18s ease,
+  filter .18s ease,
+  background-color .18s ease,
+  border-color .18s ease,
+  color .18s ease;
+ transform:translateY(0);
+}
+
+@media (hover:hover) and (pointer:fine){
+ :where(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"],
+  .button,
+  .btn
+ ):not(:disabled):not([aria-disabled="true"]):hover{
+  transform:translateY(-3px);
+  filter:brightness(1.07);
+  box-shadow:0 7px 16px rgba(0,0,0,.18);
+  position:relative;
+  z-index:1;
+ }
+}
+
+:where(
+ button,
+ input[type="button"],
+ input[type="submit"],
+ input[type="reset"],
+ [role="button"],
+ .button,
+ .btn
+ ):not(:disabled):not([aria-disabled="true"]):active{
+ transform:translateY(-1px) scale(.97);
+ filter:brightness(.96);
+ box-shadow:0 2px 6px rgba(0,0,0,.14);
+}
+
+:where(
+ button,
+ input[type="button"],
+ input[type="submit"],
+ input[type="reset"],
+ [role="button"],
+ .button,
+ .btn
+ ):focus-visible{
+ outline:2px solid var(--accent);
+ outline-offset:3px;
+}
+
+:where(
+ button,
+ input[type="button"],
+ input[type="submit"],
+ input[type="reset"],
+ [role="button"],
+ .button,
+ .btn
+ ):disabled,
+:where(
+ button,
+ input[type="button"],
+ input[type="submit"],
+ input[type="reset"],
+ [role="button"],
+ .button,
+ .btn
+ )[aria-disabled="true"]{
+ transform:none!important;
+ box-shadow:none!important;
+ filter:none!important;
+ cursor:not-allowed;
+}
+
+@media(prefers-reduced-motion:reduce){
+ :where(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"],
+  .button,
+  .btn
+ ){
+  transition:none!important;
+ }
+ :where(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"],
+  .button,
+  .btn
+ ):hover,
+ :where(
+  button,
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"],
+  [role="button"],
+  .button,
+  .btn
+ ):active{
+  transform:none!important;
+ }
+}
