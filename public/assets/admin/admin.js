@@ -566,10 +566,6 @@ async function createWaDeviceFromForm(){
  await createNewWaDevice(phone);
 }
 async function showPhonePairing(){
- if(selectedWaDeviceIsConnected()){
-  showWaAlreadyConnectedWarning();
-  return;
- }
  if(!newWaPairDeviceId){
   $('newWaDeviceMsg').textContent='Buat device terlebih dahulu dengan QR. Sesi yang sama akan digunakan untuk pairing nomor.';
   return;
