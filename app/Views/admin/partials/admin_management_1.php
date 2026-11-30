@@ -5,7 +5,7 @@
             <p>Kelola akun administrator Customer Portal.</p>
         </div>
         <div class="admin-management-heading-actions">
-            <button type="button" id="openCreateAdmin" class="primary">
+            <button type="button" id="openCreateAdmin">
                 + Tambah Admin
             </button>
             <button type="button" class="secondary" id="refreshAdminManagement">
