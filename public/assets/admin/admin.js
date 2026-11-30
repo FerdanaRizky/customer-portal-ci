@@ -1463,8 +1463,9 @@ async function createAdminAccount(event){
    body:JSON.stringify(payload)
   });
 
-  message.textContent=result.message||'Akun admin berhasil dibuat.';
+  $('adminManagementMessage').textContent=result.message||'Akun admin berhasil dibuat.';
   form.reset();
+  closeCreateAdmin();
   await loadAdminManagement();
  }catch(error){
   message.textContent='Gagal membuat akun: '+error.message;
@@ -1552,9 +1553,31 @@ async function toggleAdminStatus(admin){
  }
 }
 
+function openCreateAdmin(){
+ const modal=$('createAdminCard');
+ if(!modal)return;
+ $('createAdminMessage').textContent='';
+ modal.hidden=false;
+ document.body.classList.add('wa-modal-open');
+ $('newAdminUsername')?.focus();
+}
+
+function closeCreateAdmin(){
+ const modal=$('createAdminCard');
+ if(!modal)return;
+ modal.hidden=true;
+ document.body.classList.remove('wa-modal-open');
+ $('createAdminMessage').textContent='';
+}
+
 (function initAdminManagement(){
  const form=$('createAdminForm');
  const refresh=$('refreshAdminManagement');
+ $('openCreateAdmin')?.addEventListener('click',openCreateAdmin);
+ $('closeCreateAdmin')?.addEventListener('click',closeCreateAdmin);
+ $('createAdminCard')?.querySelectorAll('[data-create-admin-close]').forEach(el=>{
+  el.addEventListener('click',closeCreateAdmin);
+ });
 
  if(form){
   form.addEventListener('submit',createAdminAccount);
