@@ -1979,16 +1979,8 @@ class AdminController extends BaseController
             $gateway = new WhatsappGateway();
             $devices = $gateway->listDevices();
 
-            foreach ($devices as $device) {
-                if (str_starts_with($device['id'], 'portal-')
-                    && strtolower($device['state']) === 'logged_in') {
-                    return $this->json([
-                        'success' => false,
-                        'message' => 'Sesi WhatsApp Portal sudah aktif. Hapus sesi tersebut sebelum membuat sesi baru.',
-                    ], 409);
-                }
-            }
-
+            // Sesi Portal yang sudah login boleh tetap aktif saat membuat device baru.
+            // Pairing ulang pada device yang sama tetap dicegah oleh validasi gateway.
             // Pakai kembali slot Portal yang masih menunggu pairing.
             // Jangan membuat device baru hanya karena halaman dimuat ulang atau metode diganti.
             foreach ($devices as $device) {
@@ -2041,16 +2033,8 @@ class AdminController extends BaseController
 
         try {
             $gateway = new WhatsappGateway();
-            foreach ($gateway->listDevices() as $device) {
-                if (str_starts_with($device['id'], 'portal-')
-                    && strtolower($device['state']) === 'logged_in') {
-                    return $this->json([
-                        'success' => false,
-                        'message' => 'Sesi WhatsApp Customer Portal masih aktif. Hapus sesi tersebut sebelum pairing baru.',
-                    ], 422);
-                }
-            }
-
+            // Pairing code hanya divalidasi terhadap deviceId yang diminta
+            // oleh WhatsappGateway::requestPairCode(), bukan device Portal lain.
             $pairing = $gateway->requestPairCode($deviceId, $phone);
             (new PortalModel())->log('whatsapp.device_pair_code_requested', session('admin.username'), [
                 'deviceId' => $deviceId,
