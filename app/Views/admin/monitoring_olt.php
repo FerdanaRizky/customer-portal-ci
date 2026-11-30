@@ -1,12 +1,5 @@
-<?= $this->include('admin/partials/head') ?>
-
-<div class="admin-shell">
-    <?= $this->include('admin/partials/sidebar') ?>
-
-    <div class="admin-content">
-        <?= $this->include('admin/partials/header') ?>
-
-        <div class="card">
+<?= $this->include('admin/partials/layout_start') ?>
+<div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
                 <div>
                     <h2 style="margin-bottom:5px">Monitoring HIOSO OLT</h2>
@@ -97,10 +90,6 @@
             </div>
 
             <p class="message" id="hiosoOnuCount">0 perangkat ONU</p>
-        </div>
-    </div>
-</div>
-
-<?= $this->include('admin/partials/footer') ?>
+<?= $this->include('admin/partials/layout_end') ?>
 
 <script src="<?= base_url('assets/admin/monitoring-olt.js') ?>"></script>
