@@ -1263,3 +1263,93 @@ body.wa-modal-open {
 html[data-theme="light"] .wa-pair-warning{
  background:#fff1f2;border-color:#fecdd3;color:#9f1239
 }
+
+
+/* WhatsApp device manager - legacy reference visual */
+.wa-devices-card{padding:0;overflow:hidden}
+.wa-device-card-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:14px 16px;background:#dceff7;border-bottom:1px solid #c9e3ee;color:#31576a
+}
+.wa-device-card-heading h2{margin:0 0 4px;color:#31576a}
+.wa-device-card-heading p{margin:0;color:#648092}
+.wa-device-select-hidden{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.wa-icon-button{
+ width:36px;height:34px;padding:0;display:grid;place-items:center;
+ font-size:20px;border-radius:7px
+}
+.wa-active-device-bar{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin:12px 12px 16px;padding:12px 14px;color:#fff;
+ background:linear-gradient(105deg,#0878ed,#08b9c5);border-radius:4px;
+ box-shadow:0 3px 9px rgba(0,120,220,.18)
+}
+.wa-active-device-label{display:flex;align-items:center;gap:10px;min-width:0}
+.wa-active-device-icon{font-size:20px}
+.wa-active-device-label strong,.wa-active-device-label span{display:block}
+.wa-active-device-label strong{font-size:13px}
+.wa-active-device-label div span{font-size:12px;opacity:.92;overflow-wrap:anywhere}
+.wa-active-device-actions{display:flex;gap:6px;flex-wrap:wrap}
+.wa-gradient-action{
+ padding:7px 10px;border:0;border-radius:5px;background:rgba(255,255,255,.18);
+ color:#fff;font-size:12px;font-weight:700;cursor:pointer
+}
+.wa-gradient-action:hover{background:rgba(255,255,255,.3)}
+.wa-device-create{padding:0 14px 15px;border-bottom:1px solid var(--border)}
+.wa-device-create strong{font-size:13px}
+.wa-device-create p{margin:5px 0 9px}
+.wa-primary-action{
+ padding:8px 12px;border:0;border-radius:6px;background:#2864df;color:#fff;
+ font-size:12px;font-weight:700;cursor:pointer
+}
+.wa-device-list-heading{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+ flex-wrap:wrap;padding:14px 14px 8px
+}
+.wa-device-table-wrap{width:100%;overflow-x:auto;padding:0 12px}
+.wa-device-table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}
+.wa-device-table th,.wa-device-table td{
+ padding:10px 9px;text-align:left;border:1px solid var(--border);vertical-align:middle
+}
+.wa-device-table th{
+ background:var(--surface2);font-size:11px;text-transform:uppercase;
+ letter-spacing:.35px;color:var(--muted)
+}
+.wa-device-table tbody tr:hover{background:var(--surface2)}
+.wa-device-id{overflow-wrap:anywhere;max-width:260px}
+.wa-device-status{
+ display:inline-block;padding:4px 7px;border-radius:4px;font-size:10px;
+ font-weight:800;white-space:nowrap
+}
+.wa-device-status.is-online{background:#fef0c7;color:#a15c00}
+.wa-device-status.is-offline{background:#e2e8f0;color:#475569}
+.wa-device-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wa-action-icon{
+ width:28px;height:27px;padding:0;border:0;border-radius:5px;
+ display:inline-grid;place-items:center;color:#fff;font-size:14px;font-weight:800;
+ cursor:pointer
+}
+.wa-action-icon:disabled{opacity:.8;cursor:default}
+.wa-action-icon.is-active{background:#10b981}
+.wa-action-qr{background:#06b6d4}
+.wa-action-code{background:#eab308;color:#fff}
+.wa-action-refresh{background:#0ea5e9}
+.wa-action-delete{background:#ef476f}
+.wa-device-empty{text-align:center!important;color:var(--muted);padding:20px!important}
+.wa-hidden-devices{padding:10px 14px}
+.wa-hidden-device-row{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+ padding:8px 0;border-bottom:1px solid var(--border);font-size:12px
+}
+.wa-text-action{border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer}
+.wa-device-note{margin:10px 14px 14px}
+.wa-devices-card>.message{margin:0 14px 12px}
+@media(max-width:650px){
+ .wa-devices-card{padding:0}
+ .wa-active-device-bar{align-items:flex-start;flex-direction:column}
+ .wa-active-device-actions{width:100%}
+ .wa-gradient-action{flex:1}
+ .wa-device-list-heading{align-items:flex-start}
+ .wa-device-table-wrap{padding:0 8px}
+ .wa-device-note{line-height:1.5}
+}
