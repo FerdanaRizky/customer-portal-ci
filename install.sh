@@ -51,16 +51,6 @@ DB_USER="$(ask "Username database")"
 DB_PASS="$(ask_secret "Password database")"
 [[ -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Nama database, username, dan password wajib diisi."
 
-GENIEACS_URL="$(ask "URL GenieACS NBI" "http://127.0.0.1:7557")"
-GENIEACS_USER="$(ask "Username GenieACS (kosongkan jika tanpa autentikasi)")"
-GENIEACS_PASS=""
-if [[ -n "$GENIEACS_USER" ]]; then GENIEACS_PASS="$(ask_secret "Password GenieACS")"; fi
-GOWA_URL="$(ask "URL GOWA" "https://wa.pesonawifi.my.id")"
-GOWA_DEVICE="$(ask "GOWA Device ID" "billing")"
-GOWA_USER="$(ask "Username Basic Auth GOWA (kosongkan jika tidak digunakan)")"
-GOWA_PASS=""
-if [[ -n "$GOWA_USER" ]]; then GOWA_PASS="$(ask_secret "Password Basic Auth GOWA")"; fi
-
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
 {
   echo "CI_ENVIRONMENT = production"
@@ -73,15 +63,6 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.password = $(env_quote "$DB_PASS")"
   echo "database.default.DBDriver = MySQLi"
   echo "database.default.port = 3306"
-  echo
-  echo "GENIEACS_URL = $(env_quote "$GENIEACS_URL")"
-  echo "GENIEACS_USERNAME = $(env_quote "$GENIEACS_USER")"
-  echo "GENIEACS_PASSWORD = $(env_quote "$GENIEACS_PASS")"
-  echo
-  echo "gowa.baseURL = $(env_quote "$GOWA_URL")"
-  echo "gowa.deviceId = $(env_quote "$GOWA_DEVICE")"
-  echo "gowa.username = $(env_quote "$GOWA_USER")"
-  echo "gowa.password = $(env_quote "$GOWA_PASS")"
 } > .env
 chmod 640 .env
 info "File .env dibuat. Kredensial tidak ditampilkan."
