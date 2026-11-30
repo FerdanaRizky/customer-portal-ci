@@ -552,19 +552,9 @@ async function createNewWaDevice(phone=''){
   await loadWaDevices();
  }finally{
   $('createWaDevice').disabled=false;
-  $('waCreateDeviceAlt').disabled=false;
  }
 }
 
-async function createWaDeviceFromForm(){
- const phone=$('waNewDevicePhone').value.trim();
- if(phone && !/^[+0-9()\\s.-]{8,24}$/.test(phone)){
-  $('waDevicesMsg').textContent='Format nomor WhatsApp tidak valid. Gunakan nomor dengan kode negara, contoh 6281234567890.';
-  $('waNewDevicePhone').focus();
-  return;
- }
- await createNewWaDevice(phone);
-}
 async function showPhonePairing(){
  if(!newWaPairDeviceId){
   $('newWaDeviceMsg').textContent='Buat device terlebih dahulu dengan QR. Sesi yang sama akan digunakan untuk pairing nomor.';
@@ -1153,7 +1143,6 @@ $('createWaDevice').onclick=async()=>{
  if(selectedWaDeviceIsConnected()){showWaAlreadyConnectedWarning();return;}
  await createNewWaDevice();
 };
-$('waCreateDeviceAlt').onclick=createWaDeviceFromForm;
 $('waPairByPhone').onclick=async()=>{
  if(selectedWaDeviceIsConnected()){showWaAlreadyConnectedWarning();return;}
  await createNewWaDevice();
