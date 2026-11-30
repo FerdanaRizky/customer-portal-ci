@@ -51,12 +51,6 @@ DB_USER="$(ask "Username database")"
 DB_PASS="$(ask_secret "Password database")"
 [[ -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Nama database, username, dan password wajib diisi."
 
-ADMIN_USER="$(ask "Username superadmin awal" "admin")"
-ADMIN_PASS="$(ask_secret "Password superadmin awal (minimal 12 karakter)")"
-[[ ${#ADMIN_PASS} -ge 12 ]] || die "Password superadmin minimal 12 karakter."
-ADMIN_PASS2="$(ask_secret "Ulangi password superadmin")"
-[[ "$ADMIN_PASS" == "$ADMIN_PASS2" ]] || die "Konfirmasi password tidak sama."
-
 GENIEACS_URL="$(ask "URL GenieACS NBI" "http://127.0.0.1:7557")"
 GENIEACS_USER="$(ask "Username GenieACS (kosongkan jika tanpa autentikasi)")"
 GENIEACS_PASS=""
@@ -79,9 +73,6 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.password = $(env_quote "$DB_PASS")"
   echo "database.default.DBDriver = MySQLi"
   echo "database.default.port = 3306"
-  echo
-  echo "ADMIN_USERNAME = $(env_quote "$ADMIN_USER")"
-  echo "ADMIN_PASSWORD = $(env_quote "$ADMIN_PASS")"
   echo
   echo "GENIEACS_URL = $(env_quote "$GENIEACS_URL")"
   echo "GENIEACS_USERNAME = $(env_quote "$GENIEACS_USER")"
@@ -132,8 +123,7 @@ echo "Koneksi database berhasil.".PHP_EOL; $m->close();
 info "Menjalankan migrasi database..."
 "$PHP_BIN" spark migrate --no-interaction
 
-info "Membuat superadmin awal (Seeder aman jika username sudah ada)..."
-"$PHP_BIN" spark db:seed PortalSeeder --no-interaction
+info "Migrasi selesai. Akun superadmin dibuat melalui halaman setup web."
 
 echo
 info "Instalasi dasar selesai."
@@ -145,6 +135,7 @@ echo "3. Pastikan PHP-FPM mengizinkan .user.ini (user_ini.filename tidak kosong)
 echo "4. Jika open_basedir masih hanya mengizinkan folder public, hapus/ubah pembatasan open_basedir pada Website > Site directory / PHP configuration aaPanel."
 echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca (atau tunggu user_ini.cache_ttl)."
 echo "6. Aktifkan SSL dan pastikan DNS domain mengarah ke server ini."
+echo "7. Buka https://$DOMAIN/setup untuk membuat superadmin pertama beserta nomor WhatsApp OTP."
 echo
 echo "Uji autoload:"
 if "$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php"; then
@@ -153,4 +144,4 @@ else
   die "Composer autoload gagal dibaca."
 fi
 echo
-info "Selesai. Buka $BASE_URL"
+info "Selesai. Buka $BASE_URL/setup untuk registrasi superadmin pertama."
