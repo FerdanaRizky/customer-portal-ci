@@ -239,7 +239,7 @@ async function loadWaDevices(){
    const isSelected=String(device.id)===String(selected);
    const activeButton=document.createElement('button');
    activeButton.type='button';
-   activeButton.className='wa-action-icon '+(isSelected?'is-active':'');
+   activeButton.className='wa-action-icon '+(isSelected?'is-active':'is-set-active');
    activeButton.title=isSelected?'Perangkat aktif':'Jadikan perangkat aktif';
    activeButton.setAttribute('aria-label',activeButton.title);
    activeButton.textContent=isSelected?'✓ Active':'✓ Set Active';
@@ -259,7 +259,7 @@ async function loadWaDevices(){
    });
    const codeButton=document.createElement('button');
    codeButton.type='button';codeButton.className='wa-action-icon wa-action-code';
-   codeButton.title='Kode pairing';codeButton.setAttribute('aria-label',codeButton.title);codeButton.textContent='▦';
+   codeButton.title='Kode pairing';codeButton.setAttribute('aria-label',codeButton.title);codeButton.textContent='⇥';
    codeButton.addEventListener('click',async()=>{
     select.value=device.id;
     if(String(device.state||'').toLowerCase()==='logged_in'){showWaAlreadyConnectedWarning();return;}
@@ -270,7 +270,7 @@ async function loadWaDevices(){
    refreshButton.type='button';refreshButton.className='wa-action-icon wa-action-refresh';
    refreshButton.title='Segarkan / refresh daftar';refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.textContent='↻';
    refreshButton.addEventListener('click',loadWaDevices);
-   wrap.append(activeButton,qrButton,codeButton,refreshButton);
+   wrap.append(activeButton,refreshButton,qrButton,codeButton);
    if(String(device.id||'').startsWith('portal-')){
     const deleteButton=document.createElement('button');
     deleteButton.type='button';deleteButton.className='wa-action-icon wa-action-delete';
