@@ -27,15 +27,6 @@
 
     <div class="wa-device-create">
         <strong><span aria-hidden="true">⊕</span> Buat Perangkat Baru</strong>
-        <p class="muted">Buat sesi WhatsApp khusus Customer Portal tanpa mengubah perangkat billing.</p>
-        <div class="wa-create-device-fields">
-            <label for="waNewDevicePhone">Nomor WhatsApp untuk Kode Masuk <span class="muted">(opsional)</span></label>
-            <div class="wa-create-device-controls">
-                <input id="waNewDevicePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 6281234567890">
-                <button type="button" id="waCreateDeviceAlt" class="wa-primary-action"><span aria-hidden="true">＋</span> Buat Perangkat</button>
-            </div>
-            <small class="muted">Kosongkan nomor untuk menggunakan QR. Jika diisi, kode masuk akan diminta untuk nomor tersebut.</small>
-        </div>
     </div>
 
     <div class="wa-device-list-heading">
@@ -53,6 +44,5 @@
         </table>
     </div>
     <div id="waHiddenDevices" class="wa-hidden-devices"></div>
-    <p class="muted wa-device-note">Memilih perangkat hanya mengubah perangkat pengiriman Portal. Perangkat GOWA tidak dihapus atau dipasangkan ulang. Perangkat <strong>billing</strong> tetap dibiarkan aktif untuk layanan lain.</p>
     <p class="message" id="waDevicesMsg" aria-live="polite"></p>
 </div>
