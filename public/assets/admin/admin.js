@@ -516,7 +516,6 @@ async function createNewWaDevice(phone=''){
 
  openNewWaPairModal();
  $('createWaDevice').disabled=true;
- $('waCreateDeviceAlt').disabled=true;
  $('newWaDeviceMsg').textContent='Membuat satu slot device baru di GOWA...';
  $('newWaQrPanel').hidden=true;
  $('waPairCodePanel').hidden=true;
