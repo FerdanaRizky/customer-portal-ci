@@ -1226,3 +1226,31 @@ body.wa-modal-open {
  .wa-config-status{margin-top:12px}
  .wa-password-field button{flex-basis:42px}
 }
+
+
+/* WhatsApp page: exactly two main cards */
+.wa-config-card{margin-bottom:16px}
+.wa-gateway-live{
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+ margin:12px 0 18px;padding:13px 15px;
+ border:1px solid var(--border);border-radius:11px;
+ background:var(--surface2)
+}
+.wa-gateway-live>div{flex:1;min-width:180px}
+.wa-gateway-live .dot{flex:0 0 9px}
+.wa-gateway-live button{margin-left:auto}
+.wa-devices-card{padding:22px}
+.wa-pairing-actions{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:14px;flex-wrap:wrap;margin-top:20px;padding-top:17px;
+ border-top:1px solid var(--border)
+}
+.wa-pairing-actions p{margin:5px 0 0}
+.wa-devices-card #waPortalDevices{margin-top:15px}
+@media(max-width:600px){
+ .wa-config-card,.wa-devices-card{padding:16px}
+ .wa-gateway-live{align-items:flex-start}
+ .wa-gateway-live button{width:100%;margin:4px 0 0}
+ .wa-pairing-actions{align-items:stretch}
+ .wa-pairing-actions button{width:100%}
+}
