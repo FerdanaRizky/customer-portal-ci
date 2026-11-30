@@ -1473,16 +1473,19 @@ function openAdminEdit(admin){
  editingAdminId=Number(admin.id);
  $('editAdminUsername').value=admin.username||'';
  $('editAdminPhone').value=admin.whatsapp_phone||'';
+ $('editAdminRole').value=admin.role||'admin';
  $('editAdminPassword').value='';
  $('editAdminMessage').textContent='';
  card.hidden=false;
- card.scrollIntoView({behavior:'smooth',block:'center'});
+ document.body.classList.add('wa-modal-open');
+ $('closeAdminEdit')?.focus();
 }
 
 function closeAdminEdit(){
  editingAdminId=null;
  $('editAdminForm').reset();
  $('editAdminCard').hidden=true;
+ document.body.classList.remove('wa-modal-open');
  $('editAdminMessage').textContent='';
 }
 
@@ -1498,6 +1501,7 @@ async function saveAdminEdit(event){
  const payload={
   username:$('editAdminUsername').value.trim(),
   whatsapp_phone:$('editAdminPhone').value.trim(),
+  role:$('editAdminRole').value,
   password:$('editAdminPassword').value
  };
 
@@ -1557,6 +1561,10 @@ async function toggleAdminStatus(admin){
  if(cancelEdit){
   cancelEdit.addEventListener('click',closeAdminEdit);
  }
+ $('closeAdminEdit')?.addEventListener('click',closeAdminEdit);
+ $('editAdminCard')?.querySelectorAll('[data-admin-edit-close]').forEach(el=>{
+  el.addEventListener('click',closeAdminEdit);
+ });
 
  if(refresh){
   refresh.addEventListener('click',loadAdminManagement);
