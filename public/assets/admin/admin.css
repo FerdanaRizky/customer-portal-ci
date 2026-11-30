@@ -1517,3 +1517,20 @@ html[data-theme="light"] .wa-pair-warning{
  .wa-create-device-controls{align-items:stretch;flex-direction:column}
  .wa-create-device-controls .wa-primary-action{width:100%}
 }
+
+/* Device action labels match the Active / Set Active reference buttons. */
+.wa-device-row-actions{gap:6px;flex-wrap:nowrap}
+.wa-device-row-actions .wa-action-icon{
+ min-width:29px;height:28px;padding:0 7px;border:0;border-radius:6px;
+ font-size:14px;line-height:1;white-space:nowrap
+}
+.wa-device-row-actions .wa-action-icon.is-active{
+ min-width:72px;background:#328bb5;color:#fff;font-size:11px
+}
+.wa-device-row-actions .wa-action-icon:not(.is-active){
+ background:#06b6d4;color:#fff
+}
+.wa-device-row-actions .wa-action-icon.wa-action-code{background:#f5b900;color:#fff}
+.wa-device-row-actions .wa-action-icon.wa-action-delete{background:#ef6682;color:#fff}
+.wa-device-row-actions .wa-action-icon:disabled{opacity:1}
+.wa-device-row-actions .wa-action-icon.is-active:disabled{cursor:default}
