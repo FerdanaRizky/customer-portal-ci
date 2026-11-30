@@ -128,6 +128,55 @@ fi
 grep -qF "open_basedir=$APP_DIR/:/tmp/" "$USER_INI" || die "Gagal menulis open_basedir pada $USER_INI"
 chmod 644 "$USER_INI"
 
+# Configure aaPanel Nginx vhost for CodeIgniter front-controller routing.
+configure_aapanel_nginx() {
+  local vhost="/www/server/panel/vhost/nginx/$DOMAIN.conf"
+  local nginx_bin backup tmp
+  [[ -d /www/server/panel/vhost/nginx ]] || { warn "Folder vhost aaPanel tidak ditemukan; lewati konfigurasi Nginx otomatis."; return 0; }
+  [[ -f "$vhost" ]] || { warn "Vhost $vhost belum ditemukan. Buat website di aaPanel terlebih dahulu."; return 0; }
+  nginx_bin="$(command -v nginx || true)"
+  [[ -x /www/server/nginx/sbin/nginx ]] && nginx_bin="/www/server/nginx/sbin/nginx"
+  [[ -n "$nginx_bin" && -x "$nginx_bin" ]] || { warn "Binary Nginx tidak ditemukan; konfigurasi vhost tidak diubah."; return 0; }
+
+  backup="$vhost.backup-customer-portal-$(date +%Y%m%d%H%M%S)"
+  tmp="$(mktemp)"
+  cp -a "$vhost" "$backup"
+  cp "$vhost" "$tmp"
+  if ! grep -qE '^[[:space:]]*root[[:space:]]+[^;]+;' "$tmp"; then
+    rm -f "$tmp"
+    warn "Directive root tidak ditemukan. File asli aman; atur Document Root ke $APP_DIR/public."
+    return 0
+  fi
+  sed -i -E "0,/^[[:space:]]*root[[:space:]]+[^;]+;/s|^[[:space:]]*root[[:space:]]+[^;]+;|    root $APP_DIR/public;|" "$tmp"
+
+  if ! grep -qE 'try_files[^;]*index[.]php' "$tmp"; then
+    if grep -qE 'location[[:space:]]+/[[:space:]]*[{]' "$tmp"; then
+      sed -i -E '/location[[:space:]]+[/][[:space:]]*[{]/a\        try_files $uri $uri/ /index.php?$query_string;' "$tmp"
+    else
+      if [[ "$(tail -n 1 "$tmp" | tr -d '[:space:]')" != "}" ]]; then
+        rm -f "$tmp"
+        warn "Struktur akhir vhost tidak standar. File asli aman; aturan try_files perlu ditambahkan manual."
+        return 0
+      fi
+      sed -i '$i\    location / {\n        try_files $uri $uri/ /index.php?$query_string;\n    }\n' "$tmp"
+    fi
+  fi
+
+  cp "$tmp" "$vhost"
+  rm -f "$tmp"
+  if "$nginx_bin" -t; then
+    "$nginx_bin" -s reload
+    info "Vhost Nginx diperbarui: Document Root $APP_DIR/public dan rewrite CodeIgniter aktif."
+    info "Backup konfigurasi: $backup"
+  else
+    cp -a "$backup" "$vhost"
+    "$nginx_bin" -t || true
+    warn "Validasi Nginx gagal. Konfigurasi asli dipulihkan dari backup."
+  fi
+}
+
+configure_aapanel_nginx
+
 info "Menjalankan migrasi database..."
 "$PHP_BIN" spark migrate --no-interaction
 info "Migrasi selesai. Akun superadmin dibuat melalui halaman setup web."
@@ -136,13 +185,13 @@ echo
 info "Instalasi dasar selesai."
 echo
 echo "PENTING UNTUK aaPanel:"
-echo "1. Arahkan Document Root website ke: $APP_DIR/public"
+echo "1. Installer mencoba mengatur Document Root dan rewrite Nginx aaPanel otomatis. Jika vhost belum ada, arahkan Document Root ke: $APP_DIR/public"
 echo "2. Pastikan website memakai PHP 8.1+ yang sama dengan PHP CLI: $PHP_BIN"
 echo "3. Pastikan PHP-FPM mengizinkan .user.ini (user_ini.filename tidak kosong)."
 echo "4. Jika open_basedir masih hanya mengizinkan folder public, ubah pembatasan pada aaPanel."
 echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca."
 echo "6. Aktifkan SSL dan pastikan DNS domain mengarah ke server ini."
-echo "7. Buka https://$DOMAIN/setup untuk membuat superadmin pertama beserta nomor WhatsApp OTP."
+echo "7. Pastikan URL https://$DOMAIN/ dan https://$DOMAIN/setup dapat dibuka sebelum membuat superadmin."
 echo
 "$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php" || die "Composer autoload gagal dibaca."
 info "Selesai. Buka $BASE_URL/setup untuk registrasi superadmin pertama."
