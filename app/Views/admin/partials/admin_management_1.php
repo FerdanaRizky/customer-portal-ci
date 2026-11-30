@@ -4,9 +4,14 @@
             <h2>Manajemen Admin</h2>
             <p>Kelola akun administrator Customer Portal.</p>
         </div>
-        <button type="button" class="secondary" id="refreshAdminManagement">
-            Muat Ulang
-        </button>
+        <div class="admin-management-heading-actions">
+            <button type="button" id="openCreateAdmin" class="primary">
+                + Tambah Admin
+            </button>
+            <button type="button" class="secondary" id="refreshAdminManagement">
+                Muat Ulang
+            </button>
+        </div>
     </div>
 
     <p class="message" id="adminManagementMessage">
@@ -81,10 +86,17 @@
     </section>
 </div>
 
-<div class="card">
-    <h2>Tambah Admin Baru</h2>
-    <p>Buat akun administrator baru. Akun akan memperoleh hak akses operasional dengan role admin.</p>
-
+<div class="wa-modal admin-edit-modal" id="createAdminCard" hidden>
+    <div class="wa-modal-backdrop" data-create-admin-close></div>
+    <section class="wa-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="createAdminTitle">
+        <header class="wa-modal-header">
+            <div>
+                <h2 id="createAdminTitle">Tambah Admin Baru</h2>
+                <p class="muted">Buat akun administrator baru dengan role Admin.</p>
+            </div>
+            <button type="button" class="wa-modal-close" id="closeCreateAdmin" aria-label="Tutup">×</button>
+        </header>
+        <div class="wa-modal-body">
     <form id="createAdminForm">
         <div class="field">
             <label for="newAdminUsername">Username</label>
@@ -131,6 +143,8 @@
             Buat Akun Admin
         </button>
 
-        <p class="message" id="createAdminMessage"></p>
+        <p class="message" id="createAdminMessage" aria-live="polite"></p>
     </form>
+        </div>
+    </section>
 </div>
