@@ -76,10 +76,5 @@
         </a>
         <?php endif; ?>
 
-        <a class="tab <?= ($activeMenu ?? '') === 'account' ? 'active' : '' ?>"
-           href="<?= site_url('admin/akun') ?>">
-            <span class="nav-icon">♙</span> Akun
-        </a>
-
     </nav>
 </aside>
