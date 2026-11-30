@@ -94,7 +94,18 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.DBDriver = MySQLi"
   echo "database.default.port = 3306"
 } > .env
-chmod 640 .env
+# PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
+# dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
+if getent group www >/dev/null 2>&1; then
+  chgrp www .env
+  chmod 640 .env
+  if id www >/dev/null 2>&1; then
+    su -s /bin/sh www -c "test -r '$APP_DIR/.env'" || die "User www tidak dapat membaca .env. Periksa permission direktori aplikasi."
+  fi
+else
+  warn "Group www tidak ditemukan; .env diberi permission 644 agar PHP-FPM dapat membacanya. Pastikan akses shell server dibatasi."
+  chmod 644 .env
+fi
 info "File .env dibuat setelah koneksi database terverifikasi. Kredensial tidak ditampilkan."
 
 # Hindari Git 'dubious ownership' hanya untuk proses installer ini; tidak mengubah ownership folder.
@@ -115,18 +126,37 @@ chmod -R 775 writable
 info "Memperbaiki open_basedir untuk PHP-FPM aaPanel..."
 USER_INI="$APP_DIR/public/.user.ini"
 mkdir -p "$APP_DIR/public"
+
+# aaPanel kadang memberi atribut immutable pada .user.ini. Lepas sementara
+# agar installer dapat memperbaiki allow-list dengan aman.
 if [[ -f "$USER_INI" ]]; then
   cp -a "$USER_INI" "$USER_INI.bak.$(date +%Y%m%d%H%M%S)"
-  if grep -qE '^[[:space:]]*open_basedir[[:space:]]*=' "$USER_INI"; then
-    sed -i -E "s|^[[:space:]]*open_basedir[[:space:]]*=.*|open_basedir=$APP_DIR/:/tmp/|" "$USER_INI"
-  else
-    printf '\nopen_basedir=%s/:/tmp/\n' "$APP_DIR" >> "$USER_INI"
+  if command -v chattr >/dev/null 2>&1; then
+    chattr -i "$USER_INI" 2>/dev/null || true
   fi
-else
-  printf 'open_basedir=%s/:/tmp/\n' "$APP_DIR" > "$USER_INI"
 fi
-grep -qF "open_basedir=$APP_DIR/:/tmp/" "$USER_INI" || die "Gagal menulis open_basedir pada $USER_INI"
+
+# Hapus definisi lama (termasuk allow-list public/ saja), lalu tulis satu
+# allow-list yang mencakup root aplikasi, vendor, .env, dan /tmp.
+touch "$USER_INI"
+if command -v chattr >/dev/null 2>&1; then
+  chattr -i "$USER_INI" 2>/dev/null || true
+fi
+sed -i -E '/^[[:space:]]*open_basedir[[:space:]]*=/Id' "$USER_INI"
+printf '\n; Customer Portal: allow the full application tree, not only /public\nopen_basedir=%s/:/tmp/\n' "$APP_DIR" >> "$USER_INI"
 chmod 644 "$USER_INI"
+EXPECTED_BASEDIR="$APP_DIR/:/tmp/"
+grep -Fqx "open_basedir=$EXPECTED_BASEDIR" "$USER_INI" || die "Gagal menulis open_basedir pada $USER_INI"
+if command -v chattr >/dev/null 2>&1; then
+  chattr -i "$USER_INI" 2>/dev/null || true
+fi
+info "open_basedir disetel ke seluruh direktori aplikasi: $EXPECTED_BASEDIR"
+
+# Pastikan file inti benar-benar dapat dibaca oleh worker aaPanel.
+if id www >/dev/null 2>&1; then
+  su -s /bin/sh www -c "test -r '$APP_DIR/.env' && test -r '$APP_DIR/vendor/autoload.php'" \
+    || die "User www tidak dapat membaca .env atau vendor/autoload.php. Periksa permission direktori aplikasi."
+fi
 
 # Configure aaPanel Nginx vhost for CodeIgniter front-controller routing.
 configure_aapanel_nginx() {
