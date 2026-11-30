@@ -1534,3 +1534,17 @@ html[data-theme="light"] .wa-pair-warning{
 .wa-device-row-actions .wa-action-icon.wa-action-delete{background:#ef6682;color:#fff}
 .wa-device-row-actions .wa-action-icon:disabled{opacity:1}
 .wa-device-row-actions .wa-action-icon.is-active:disabled{cursor:default}
+
+/* WhatsApp device action icons and warning popup behavior */
+.wa-device-row-actions .wa-action-icon{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-width:30px;height:29px;padding:0 8px;border-radius:6px;
+ font-weight:800;line-height:1
+}
+.wa-device-row-actions .wa-action-icon.is-active{
+ min-width:74px;background:#328bb5;color:#fff;font-size:11px
+}
+.wa-device-row-actions .wa-action-qr{background:#06b6d4;color:#fff}
+.wa-device-row-actions .wa-action-code{background:#f5b900;color:#fff}
+.wa-device-row-actions .wa-action-refresh{background:#0ea5e9;color:#fff}
+.wa-device-row-actions .wa-action-delete{background:#ef6682;color:#fff;font-size:15px}
