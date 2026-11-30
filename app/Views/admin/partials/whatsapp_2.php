@@ -28,7 +28,14 @@
     <div class="wa-device-create">
         <strong><span aria-hidden="true">⊕</span> Buat Perangkat Baru</strong>
         <p class="muted">Buat sesi WhatsApp khusus Customer Portal tanpa mengubah perangkat billing.</p>
-        <button type="button" id="waCreateDeviceAlt" class="wa-primary-action"><span aria-hidden="true">＋</span> Buat Perangkat</button>
+        <div class="wa-create-device-fields">
+            <label for="waNewDevicePhone">Nomor WhatsApp untuk Kode Masuk <span class="muted">(opsional)</span></label>
+            <div class="wa-create-device-controls">
+                <input id="waNewDevicePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 6281234567890">
+                <button type="button" id="waCreateDeviceAlt" class="wa-primary-action"><span aria-hidden="true">＋</span> Buat Perangkat</button>
+            </div>
+            <small class="muted">Kosongkan nomor untuk menggunakan QR. Jika diisi, kode masuk akan diminta untuk nomor tersebut.</small>
+        </div>
     </div>
 
     <div class="wa-device-list-heading">
