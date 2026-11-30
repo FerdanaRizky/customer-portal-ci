@@ -259,7 +259,7 @@ async function loadWaDevices(){
    });
    const codeButton=document.createElement('button');
    codeButton.type='button';codeButton.className='wa-action-icon wa-action-code';
-   codeButton.title='Masuk dengan kode';codeButton.setAttribute('aria-label',codeButton.title);codeButton.textContent='⇥';
+   codeButton.title='Kode pairing';codeButton.setAttribute('aria-label',codeButton.title);codeButton.textContent='▦';
    codeButton.addEventListener('click',async()=>{
     select.value=device.id;
     if(String(device.state||'').toLowerCase()==='logged_in'){showWaAlreadyConnectedWarning();return;}
@@ -268,13 +268,13 @@ async function loadWaDevices(){
    });
    const refreshButton=document.createElement('button');
    refreshButton.type='button';refreshButton.className='wa-action-icon wa-action-refresh';
-   refreshButton.title='Segarkan daftar';refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.textContent='↻';
+   refreshButton.title='Segarkan / refresh daftar';refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.textContent='↻';
    refreshButton.addEventListener('click',loadWaDevices);
    wrap.append(activeButton,qrButton,codeButton,refreshButton);
    if(String(device.id||'').startsWith('portal-')){
     const deleteButton=document.createElement('button');
     deleteButton.type='button';deleteButton.className='wa-action-icon wa-action-delete';
-    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='▤';
+    deleteButton.title='Hapus sesi WhatsApp dari GOWA';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='🗑';
     deleteButton.addEventListener('click',()=>hideWaDevice(device.id));
     wrap.appendChild(deleteButton);
    }
@@ -633,7 +633,28 @@ async function restoreWaDevice(deviceId){
 }
 
 async function hideWaDevice(deviceId){
- if(!confirm('Hapus '+deviceId+' beserta sesi WhatsApp-nya dari GOWA? Tindakan ini akan memutus sesi device tersebut. Device billing tidak akan terpengaruh.'))return;
+ const selectedId=String($('waDeviceSelect').value||'');
+ const selectedDevice=waDevicesCache.find(device=>String(device.id)===String(deviceId));
+ const isPortalSender=selectedId===String(deviceId);
+ const isLoggedIn=String(selectedDevice?.state||'').toLowerCase()==='logged_in';
+
+ if(isPortalSender){
+  window.alert(
+   'PERANGKAT SEDANG DIGUNAKAN\\n\\n'+
+   'Device '+deviceId+' saat ini dipilih sebagai pengirim WhatsApp Customer Portal.'+
+   (isLoggedIn?' Sesi WhatsApp juga masih terhubung.':'')+
+   '\\n\\nPilih perangkat lain melalui tombol Set Active terlebih dahulu. '+
+   'Setelah perangkat ini tidak lagi digunakan, Anda dapat menghapus sesi GOWA.'
+  );
+  return;
+ }
+
+ if(!confirm(
+  'HAPUS SESI WHATSAPP?\\n\\n'+
+  'Device: '+deviceId+'\\n'+
+  (isLoggedIn?'Status: WhatsApp masih login. Penghapusan akan memutus sesi aktif.\\n':'')+
+  '\\nSesi dan device ini akan dihapus permanen dari GOWA. Tindakan tidak dapat dibatalkan.'
+ ))return;
  try{
   const result=await api('/api/admin/whatsapp/hide',{
    method:'POST',
