@@ -187,6 +187,12 @@
     <section class="login-card" id="login">
         <h1 class="login-title">Admin Panel</h1>
 
+        <?php if ($success = session()->getFlashdata('success')): ?>
+        <p style="margin:0 0 18px;padding:12px 14px;border:1px solid #267b68;border-radius:10px;background:#12352f;color:#b9f5df;font-size:13px;line-height:1.5">
+            <?= esc($success) ?>
+        </p>
+        <?php endif; ?>
+
         <form id="loginForm">
             <div class="login-field">
                 <label for="username">Username</label>
