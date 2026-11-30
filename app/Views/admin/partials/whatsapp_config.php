@@ -4,7 +4,14 @@
             <h2>Alternative WhatsApp Gateway Plugin</h2>
             <p class="muted">Pengaturan Gerbang WhatsApp Alternatif</p>
         </div>
-        <span class="wa-config-status"><span class="dot ok"></span> Konfigurasi Gateway</span>
+        <div class="wa-gateway-live status">
+            <span class="dot" id="waDot"></span>
+            <div>
+                <strong id="waState">Belum diperiksa</strong>
+                <div class="muted" id="waMessage">Tekan Periksa Status untuk memeriksa koneksi Gateway.</div>
+            </div>
+            <button class="secondary" id="checkWa" type="button">Periksa Status</button>
+        </div>
     </div>
 
     <div class="wa-config-grid">
@@ -37,4 +44,5 @@
         <button type="button" id="saveGowaSettings">Simpan Perubahan</button>
     </div>
     <p class="message" id="gowaSettingsMsg" aria-live="polite"></p>
+    <p class="message" id="waMsg" aria-live="polite"></p>
 </div>
