@@ -152,6 +152,13 @@ async function loadSettings(){
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
  $('gowaBaseUrl').value=d.gowaBaseUrl||'';
+ $('hiosoUrl').value=d.hiosoUrl||'http://pesonawifi.my.id:45126';
+ $('hiosoUsername').value='';
+ $('hiosoPassword').value='';
+ $('hiosoCredentialStatus').textContent=
+  d.hiosoUsernameConfigured && d.hiosoPasswordConfigured
+   ? 'Username dan password HIOSO sudah tersimpan.'
+   : 'Kredensial HIOSO belum lengkap.';
  $('gowaDeviceId').textContent=d.gowaDeviceId||'-';
  $('forceHttps').checked=!!d.forceHttps;
 
@@ -713,6 +720,61 @@ $('toggleGenieacsPassword').onclick=()=>{
 $('toggleGowaPassword').onclick=()=>{
  const field=$('gowaPassword');
  field.type=field.type==='password'?'text':'password';
+};
+
+// Pengaturan HIOSO OLT.
+$('saveHiosoSettings').onclick=async()=>{
+ const button=$('saveHiosoSettings');
+ button.disabled=true;
+ $('hiosoSettingsMsg').textContent='Menyimpan pengaturan HIOSO...';
+
+ try{
+  await api('/api/admin/settings',{
+   method:'PUT',
+   body:JSON.stringify({
+    hiosoUrl:$('hiosoUrl').value,
+    hiosoUsername:$('hiosoUsername').value,
+    hiosoPassword:$('hiosoPassword').value
+   })
+  });
+
+  $('hiosoSettingsMsg').textContent='Pengaturan HIOSO berhasil disimpan.';
+  await loadSettings();
+ }catch(e){
+  $('hiosoSettingsMsg').textContent=e.message;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+$('toggleHiosoPassword').onclick=()=>{
+ const field=$('hiosoPassword');
+ field.type=field.type==='password'?'text':'password';
+};
+
+// Uji koneksi HIOSO secara read-only.
+$('testHiosoConnection').onclick=async()=>{
+ const button=$('testHiosoConnection');
+ const message=$('hiosoConnectionMsg');
+
+ button.disabled=true;
+ message.textContent='Menghubungkan ke HIOSO OLT...';
+
+ try{
+  const result=await api('/api/admin/hioso/test',{
+   method:'POST'
+  });
+
+  if(result.success){
+   message.textContent='Terhubung ke HIOSO OLT. HTTP '+result.status+'.';
+  }else{
+   message.textContent='Koneksi gagal: '+(result.message||'Autentikasi atau koneksi OLT gagal.');
+  }
+ }catch(e){
+  message.textContent='Koneksi gagal: '+e.message;
+ }finally{
+  button.disabled=false;
+ }
 };
 
 $('uploadLogo').onclick=async()=>{

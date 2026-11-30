@@ -149,6 +149,16 @@ public function whatsappCancelPairing()
         );
     }
 
+    public function monitoringOlt()
+    {
+        return $this->adminPage(
+            'admin/monitoring_olt',
+            'monitoring-olt',
+            'monitoring-olt',
+            'Monitoring OLT'
+        );
+    }
+
     public function statusSistem()
     {
         return $this->adminPage(

@@ -18,6 +18,7 @@ $routes->get('admin/log-otp-wa', 'AdminController::logOtpWa');
 $routes->get('admin/log-aplikasi', 'AdminController::logAplikasi');
 $routes->get('admin/whatsapp', 'AdminController::whatsapp');
 $routes->get('admin/status-sistem', 'AdminController::statusSistem');
+$routes->get('admin/monitoring-olt', 'AdminController::monitoringOlt');
 $routes->get('admin/pengaturan', 'AdminController::pengaturan');
 $routes->get('admin/akun', 'AdminController::akun');
 $routes->get('dashboard', 'PortalController::dashboard');
@@ -48,6 +49,8 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('admin/monitoring/application-logs', 'Api\\AdminController::applicationLogs');
     $routes->get('admin/settings', 'Api\\AdminController::settings');
     $routes->put('admin/settings', 'Api\\AdminController::saveSettings');
+    $routes->post('admin/hioso/test', 'Api\\AdminController::testHiosoConnection');
+    $routes->get('admin/hioso/onus', 'Api\\AdminController::hiosoOnus');
     $routes->post('admin/logo', 'Api\\AdminController::uploadLogo');
     $routes->delete('admin/logo', 'Api\\AdminController::deleteLogo');
     $routes->put('admin/credentials', 'Api\\AdminController::credentials');

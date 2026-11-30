@@ -29,6 +29,11 @@
             <span class="nav-icon">◉</span> WhatsApp
         </a>
 
+        <a class="tab <?= ($activeMenu ?? '') === 'monitoring-olt' ? 'active' : '' ?>"
+           href="<?= site_url('admin/monitoring-olt') ?>">
+            <span class="nav-icon">⌁</span> Monitoring OLT
+        </a>
+
         <div class="sidebar-menu-group <?= ($activeMenu ?? '') === 'logs' ? 'expanded' : '' ?>" id="adminLogMenu">
             <button
                 type="button"

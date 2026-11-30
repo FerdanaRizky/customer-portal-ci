@@ -1175,3 +1175,13 @@ body.wa-modal-open {
     cursor: default;
     user-select: text;
 }
+/* HIOSO OLT - Summary Cards */
+.hioso-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 650px) {
+    .hioso-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}

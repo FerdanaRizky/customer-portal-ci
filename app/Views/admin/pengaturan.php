@@ -6,6 +6,7 @@
 <?= $this->include('admin/partials/settings_1') ?>
 <?= $this->include('admin/partials/settings_2') ?>
 <?= $this->include('admin/partials/settings_3') ?>
+<?= $this->include('admin/partials/settings_8') ?>
 <?= $this->include('admin/partials/settings_4') ?>
 <?= $this->include('admin/partials/settings_5') ?>
 <?= $this->include('admin/partials/settings_6') ?>

@@ -7,6 +7,7 @@ use App\Models\PortalModel;
 use App\Libraries\ConfigStore;
 use App\Libraries\WhatsappGateway;
 use App\Libraries\GenieAcsClient;
+use App\Libraries\HiosoClient;
 
 class AdminController extends BaseController
 {
@@ -130,6 +131,9 @@ class AdminController extends BaseController
                 FILTER_VALIDATE_BOOLEAN
             ),
             'gowaBaseUrl' => $store->get('gowa_base_url', ''),
+            'hiosoUrl' => $store->get('hioso_url', 'http://pesonawifi.my.id:45126'),
+            'hiosoUsernameConfigured' => $store->hasSecret('hioso_username'),
+            'hiosoPasswordConfigured' => $store->hasSecret('hioso_password'),
             'gowaDeviceId' => $m->setting('gowa_device_id', 'billing'),
             'portalDisplayConfig' => \App\Libraries\PortalDisplayConfig::normalize(
                 $m->setting('portal_display_config')
@@ -181,6 +185,26 @@ class AdminController extends BaseController
             'gowaDeviceId' => 'gowa_device_id'
         ];
 
+        if (array_key_exists('hiosoUrl', $d)) {
+            $hiosoUrl = trim((string) $d['hiosoUrl']);
+            $urlParts = $hiosoUrl !== '' ? parse_url($hiosoUrl) : false;
+
+            if (
+                !$urlParts ||
+                !in_array(strtolower($urlParts['scheme'] ?? ''), ['http', 'https'], true) ||
+                empty($urlParts['host']) ||
+                isset($urlParts['user']) ||
+                isset($urlParts['pass'])
+            ) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'URL HIOSO tidak valid. Gunakan alamat HTTP atau HTTPS.'
+                ], 422);
+            }
+
+            $store->set('hioso_url', rtrim($hiosoUrl, '/'));
+        }
+
         foreach ($plainFields as $input => $key) {
             if (array_key_exists($input, $d)) {
                 $value = trim((string) $d[$input]);
@@ -215,7 +239,9 @@ class AdminController extends BaseController
             'genieacsUsername' => 'genieacs_username',
             'genieacsPassword' => 'genieacs_password',
             'gowaUsername' => 'gowa_username',
-            'gowaPassword' => 'gowa_password'
+            'gowaPassword' => 'gowa_password',
+            'hiosoUsername' => 'hioso_username',
+            'hiosoPassword' => 'hioso_password'
         ];
 
         foreach ($secretFields as $input => $key) {
@@ -250,6 +276,7 @@ class AdminController extends BaseController
                 'forceHttps',
                 'gowaBaseUrl',
                 'gowaDeviceId',
+                'hiosoUrl',
                 'portalDisplayConfig'
             ]
         ));
@@ -267,6 +294,86 @@ class AdminController extends BaseController
         );
 
         return $this->json(['success' => true]);
+    }
+
+    /**
+     * Menguji koneksi HIOSO dengan request GET read-only.
+     */
+    public function testHiosoConnection()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        try {
+            $client = new HiosoClient();
+            $result = $client->testConnection();
+
+            return $this->json($result);
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'HIOSO connection test failed: {error}',
+                ['error' => $e->getMessage()]
+            );
+
+            return $this->json([
+                'success' => false,
+                'status' => 0,
+                'message' => 'Pengujian koneksi HIOSO gagal. Periksa konfigurasi dan log server.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Mengambil daftar ONU dari kedua port PON HIOSO.
+     * Seluruh komunikasi ke OLT hanya menggunakan GET.
+     */
+    public function hiosoOnus()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        try {
+            $client = new HiosoClient();
+            $onus = [];
+
+            foreach (['0/1/1', '0/1/2'] as $pon) {
+                $onus = array_merge($onus, $client->getOnuList($pon));
+            }
+
+            $online = count(array_filter(
+                $onus,
+                static fn ($onu) => $onu['status'] === 'up'
+            ));
+
+            $offline = count(array_filter(
+                $onus,
+                static fn ($onu) => $onu['status'] === 'down'
+            ));
+
+            return $this->json([
+                'success' => true,
+                'summary' => [
+                    'total' => count($onus),
+                    'online' => $online,
+                    'offline' => $offline,
+                ],
+                'onus' => $onus,
+            ]);
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'HIOSO ONU list failed: {error}',
+                ['error' => $e->getMessage()]
+            );
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Gagal mengambil daftar ONU dari HIOSO. Periksa koneksi dan log server.'
+            ], 502);
+        }
     }
 
     public function uploadLogo()
