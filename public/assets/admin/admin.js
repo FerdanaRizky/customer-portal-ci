@@ -1138,6 +1138,7 @@ $('appLogSearch').addEventListener('keydown',e=>{
 
 $('refreshWaDevices').onclick=loadWaDevices;
 $('saveWaDevice').onclick=saveWaDevice;
+$('waCreateDeviceAlt').onclick=()=>createNewWaDevice();
 $('createWaDevice').onclick=async()=>{
  if(selectedWaDeviceIsConnected()){showWaAlreadyConnectedWarning();return;}
  await createNewWaDevice();
