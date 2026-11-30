@@ -846,9 +846,9 @@ $('saveHiosoSettings').onclick=async()=>{
 
 $('toggleHiosoPassword').onclick=()=>{
  const field=$('hiosoPassword');
- const hidden=field.style.webkitTextSecurity!=='none';
- field.style.webkitTextSecurity=hidden?'none':'disc';
- $('toggleHiosoPassword').setAttribute('aria-label',hidden?'Sembunyikan password':'Tampilkan password');
+ field.type=field.type==='password'?'text':'password';
+ const visible=field.type==='text';
+ $('toggleHiosoPassword').setAttribute('aria-label',visible?'Sembunyikan password':'Tampilkan password');
 };
 
 // Uji koneksi HIOSO secara read-only.
