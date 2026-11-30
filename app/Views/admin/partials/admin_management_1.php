@@ -36,30 +36,49 @@
     <p class="customer-table-info" id="adminManagementInfo"></p>
 </div>
 
-<div class="card" id="editAdminCard" hidden>
-    <h2>Edit Akun Admin</h2>
-    <form id="editAdminForm">
-        <div class="field">
-            <label for="editAdminUsername">Username</label>
-            <input id="editAdminUsername" type="text" minlength="3" maxlength="80" required>
+<div class="wa-modal admin-edit-modal" id="editAdminCard" hidden>
+    <div class="wa-modal-backdrop" data-admin-edit-close></div>
+    <section class="wa-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="editAdminTitle">
+        <header class="wa-modal-header">
+            <div>
+                <h2 id="editAdminTitle">Edit Akun Admin</h2>
+                <p class="muted">Ubah username, nomor WhatsApp, role, atau password admin.</p>
+            </div>
+            <button type="button" class="wa-modal-close" id="closeAdminEdit" aria-label="Tutup">×</button>
+        </header>
+        <div class="wa-modal-body">
+            <form id="editAdminForm">
+                <div class="field">
+                    <label for="editAdminUsername">Username</label>
+                    <input id="editAdminUsername" type="text" minlength="3" maxlength="80" required>
+                </div>
+                <div class="field">
+                    <label for="editAdminPhone">Nomor WhatsApp</label>
+                    <input id="editAdminPhone" type="tel" inputmode="numeric" required>
+                    <small>Gunakan kode negara, misalnya 62 untuk Indonesia.</small>
+                </div>
+                <div class="field">
+                    <label for="editAdminRole">Role</label>
+                    <select id="editAdminRole" required>
+                        <option value="admin">Admin</option>
+                        <option value="superadmin">Superadmin</option>
+                    </select>
+                    <small>Superadmin memiliki akses penuh ke manajemen administrator.</small>
+                </div>
+                <div class="field">
+                    <label for="editAdminPassword">Password Baru (opsional)</label>
+                    <input id="editAdminPassword" type="password" minlength="8"
+                           autocomplete="new-password"
+                           placeholder="Kosongkan jika tidak ingin mengganti password">
+                </div>
+                <div class="actions">
+                    <button type="submit" id="saveAdminEdit">Simpan Perubahan</button>
+                    <button type="button" class="secondary" id="cancelAdminEdit">Batal</button>
+                </div>
+                <p class="message" id="editAdminMessage" aria-live="polite"></p>
+            </form>
         </div>
-        <div class="field">
-            <label for="editAdminPhone">Nomor WhatsApp</label>
-            <input id="editAdminPhone" type="tel" inputmode="numeric" required>
-            <small>Gunakan kode negara, misalnya 62 untuk Indonesia.</small>
-        </div>
-        <div class="field">
-            <label for="editAdminPassword">Password Baru (opsional)</label>
-            <input id="editAdminPassword" type="password" minlength="8"
-                   autocomplete="new-password"
-                   placeholder="Kosongkan jika tidak ingin mengganti password">
-        </div>
-        <div class="actions">
-            <button type="submit" id="saveAdminEdit">Simpan Perubahan</button>
-            <button type="button" class="secondary" id="cancelAdminEdit">Batal</button>
-        </div>
-        <p class="message" id="editAdminMessage"></p>
-    </form>
+    </section>
 </div>
 
 <div class="card">
