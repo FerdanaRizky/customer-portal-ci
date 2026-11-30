@@ -274,7 +274,7 @@ async function loadWaDevices(){
    if(String(device.id||'').startsWith('portal-') && !isSelected){
     const deleteButton=document.createElement('button');
     deleteButton.type='button';deleteButton.className='wa-action-icon wa-action-delete';
-    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='×';
+    deleteButton.title='Hapus perangkat';deleteButton.setAttribute('aria-label',deleteButton.title);deleteButton.textContent='▤';
     deleteButton.addEventListener('click',()=>hideWaDevice(device.id));
     wrap.appendChild(deleteButton);
    }
@@ -493,28 +493,35 @@ async function checkNewWaPairing(){
  }
 }
 
-async function createNewWaDevice(){
- if(selectedWaDeviceIsConnected()){
-  showWaAlreadyConnectedWarning();
-  return;
- }
+async function createNewWaDevice(phone=''){
+ phone=String(phone||'').trim();
  $('waModalTitle').textContent='Hubungkan WhatsApp';
- $('waModalSubtitle').textContent='Pindai QR Code menggunakan WhatsApp di ponsel Anda.';
+ $('waModalSubtitle').textContent=phone
+  ? 'Masukkan kode yang ditampilkan ke WhatsApp pada ponsel Anda.'
+  : 'Pindai QR Code menggunakan WhatsApp di ponsel Anda.';
  $('newWaDeviceMsg').classList.remove('wa-pair-warning');
+
  if(newWaPairDeviceId){
   openNewWaPairModal();
-  $('newWaDeviceMsg').textContent='Melanjutkan proses pairing pada sesi device yang sama.';
+  if(phone){
+   await showPhonePairing();
+   $('waPairPhone').value=phone;
+   await requestWaPairCode();
+  }else{
+   $('newWaDeviceMsg').textContent='Melanjutkan proses pairing pada sesi device yang sama.';
+  }
   return;
  }
- if(!confirm('Buat satu sesi WhatsApp khusus Customer Portal dan tampilkan QR? Device billing tidak akan diubah.'))return;
+ if(!confirm('Buat satu sesi WhatsApp khusus Customer Portal di GOWA? Device billing tidak akan diubah.'))return;
 
  openNewWaPairModal();
  $('createWaDevice').disabled=true;
+ $('waCreateDeviceAlt').disabled=true;
  $('newWaDeviceMsg').textContent='Membuat satu slot device baru di GOWA...';
  $('newWaQrPanel').hidden=true;
  $('waPairCodePanel').hidden=true;
  $('waPairPhoneField').hidden=true;
- newWaPairMode='qr';
+ newWaPairMode=phone?'phone':'qr';
  stopNewWaPairing();
  try{
   const created=await api('/api/admin/whatsapp/create',{
@@ -526,12 +533,18 @@ async function createNewWaDevice(){
   $('newWaDeviceId').textContent='Device ID: '+newWaPairDeviceId;
   $('newWaDeviceMsg').textContent=created.reused
    ? 'Melanjutkan sesi device Portal yang sudah ada. Tidak membuat sesi GOWA baru.'
-   : 'Satu sesi device Portal berhasil dibuat. QR dan pairing nomor akan menggunakan sesi yang sama.';
-  $('newWaQrImage').hidden=false;
-  $('refreshNewWaQr').hidden=false;
-  $('newWaQrPanel').hidden=false;
-  await requestNewWaQr();
-  newWaPairTimer=setInterval(checkNewWaPairing,5000);
+   : 'Satu sesi device Portal berhasil dibuat. Pairing menggunakan sesi yang sama.';
+  if(phone){
+   await showPhonePairing();
+   $('waPairPhone').value=phone;
+   await requestWaPairCode();
+  }else{
+   $('newWaQrImage').hidden=false;
+   $('refreshNewWaQr').hidden=false;
+   $('newWaQrPanel').hidden=false;
+   await requestNewWaQr();
+   newWaPairTimer=setInterval(checkNewWaPairing,5000);
+  }
   await loadWaDevices();
  }catch(e){
   $('newWaDeviceMsg').textContent=e.message;
@@ -539,9 +552,19 @@ async function createNewWaDevice(){
   await loadWaDevices();
  }finally{
   $('createWaDevice').disabled=false;
+  $('waCreateDeviceAlt').disabled=false;
  }
 }
 
+async function createWaDeviceFromForm(){
+ const phone=$('waNewDevicePhone').value.trim();
+ if(phone && !/^[+0-9()\\s.-]{8,24}$/.test(phone)){
+  $('waDevicesMsg').textContent='Format nomor WhatsApp tidak valid. Gunakan nomor dengan kode negara, contoh 6281234567890.';
+  $('waNewDevicePhone').focus();
+  return;
+ }
+ await createNewWaDevice(phone);
+}
 async function showPhonePairing(){
  if(selectedWaDeviceIsConnected()){
   showWaAlreadyConnectedWarning();
@@ -1107,9 +1130,16 @@ $('appLogSearch').addEventListener('keydown',e=>{
 
 $('refreshWaDevices').onclick=loadWaDevices;
 $('saveWaDevice').onclick=saveWaDevice;
-$('createWaDevice').onclick=createNewWaDevice;
-$('waCreateDeviceAlt').onclick=createNewWaDevice;
-$('waPairByPhone').onclick=async()=>{await createNewWaDevice();if(newWaPairDeviceId)await showPhonePairing();};
+$('createWaDevice').onclick=async()=>{
+ if(selectedWaDeviceIsConnected()){showWaAlreadyConnectedWarning();return;}
+ await createNewWaDevice();
+};
+$('waCreateDeviceAlt').onclick=createWaDeviceFromForm;
+$('waPairByPhone').onclick=async()=>{
+ if(selectedWaDeviceIsConnected()){showWaAlreadyConnectedWarning();return;}
+ await createNewWaDevice();
+ if(newWaPairDeviceId)await showPhonePairing();
+};
 $('showPhonePairing').onclick=showPhonePairing;
 $('requestWaPairCode').onclick=requestWaPairCode;
 $('backToWaQr').onclick=backToWaQr;
