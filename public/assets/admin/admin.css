@@ -1948,3 +1948,38 @@ html[data-theme="light"] .wa-pair-warning{
         top:calc(100% + 10px);
     }
 }
+
+
+/* Shared admin shell: header is owned by the global layout, not page content */
+.admin-main{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    min-width:0;
+    min-height:calc(100vh - 48px);
+    overflow:visible;
+}
+.admin-main > header.admin-topbar{
+    position:sticky;
+    top:0;
+    z-index:500;
+    flex:0 0 auto;
+    width:100%;
+    background:var(--bg);
+    isolation:isolate;
+}
+.admin-page-content{
+    display:block;
+    position:relative;
+    min-width:0;
+    width:100%;
+    flex:1 0 auto;
+}
+@media(max-width:760px){
+    .admin-main{min-height:0}
+    .admin-main > header.admin-topbar{
+        position:sticky;
+        top:0;
+        z-index:500;
+    }
+}
