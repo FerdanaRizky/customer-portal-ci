@@ -1200,8 +1200,33 @@ body.wa-modal-open {
  font-size:12px;
  white-space:nowrap;
 }
-#editAdminCard{
- scroll-margin-top:20px;
+.admin-edit-modal .wa-modal-dialog{
+ width:min(100%,560px);
+}
+.admin-edit-modal .wa-modal-body{
+ max-height:calc(90vh - 90px);
+ overflow-y:auto;
+}
+.admin-edit-modal .field{
+ margin:0 0 15px;
+}
+.admin-edit-modal select{
+ display:block;
+ width:100%;
+ min-width:0;
+ padding:12px;
+ background:var(--bg);
+ border:1px solid var(--border);
+ border-radius:9px;
+ color:var(--text);
+ color-scheme:dark;
+ outline:none;
+}
+.admin-edit-modal select:focus{
+ border-color:var(--accent);
+}
+body.wa-modal-open{
+ overflow:hidden;
 }
 
 
