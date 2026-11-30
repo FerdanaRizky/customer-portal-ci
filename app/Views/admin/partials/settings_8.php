@@ -26,10 +26,14 @@
             <div class="password-field" style="display:flex;gap:8px">
                 <input
                     id="hiosoPassword"
-                    type="password"
-                    autocomplete="new-password"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
                     placeholder="Kosongkan jika tidak ingin mengganti"
-                    style="flex:1;min-width:0"
+                    style="flex:1;min-width:0;-webkit-text-security:disc"
                 />
                 <button
                     type="button"
