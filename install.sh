@@ -33,8 +33,8 @@ for view_file in "${required_error_views[@]}"; do
   [[ -s "$APP_DIR/$view_file" ]] || missing_error_views+=("$view_file")
 done
 if (( ${#missing_error_views[@]} > 0 )); then
-  printf '[ERROR] Template error CodeIgniter tidak lengkap:\\n' >&2
-  printf ' - %s\\n' "${missing_error_views[@]}" >&2
+  printf '[ERROR] Template error CodeIgniter tidak lengkap:\n' >&2
+  printf ' - %s\n' "${missing_error_views[@]}" >&2
   die "File aplikasi tidak lengkap. Unduh ulang repository Customer Portal sebelum instalasi."
 fi
 [[ ! -e .env ]] || { warn "File .env sudah ada dan tidak akan ditimpa."; die "Jika instalasi sebelumnya gagal, periksa/cadangkan .env lalu jalankan ulang setelah memperbaiki konfigurasi."; }
