@@ -1,8 +1,7 @@
 <div class="card wa-config-card">
     <div class="wa-reference-heading">
         <div>
-            <h2>Pengaturan Gerbang WhatsApp Alternatif</h2>
-            <p class="muted">Konfigurasi koneksi WhatsApp Gateway untuk Customer Portal.</p>
+            <h2>Pengaturan Gerbang WhatsApp</h2>
         </div>
         <div class="wa-gateway-live">
             <span class="dot" id="waDot"></span>
@@ -43,7 +42,7 @@
                     <input id="gowaPassword" type="password" autocomplete="new-password">
                     <button type="button" id="toggleGowaPassword" class="secondary" aria-label="Tampilkan password" title="Tampilkan password">◉</button>
                 </div>
-                <small>Kata sandi Auth Dasar untuk server WhatsApp API (opsional)</small>
+                <small>Kata sandi server WhatsApp API</small>
             </div>
         </div>
     </div>
