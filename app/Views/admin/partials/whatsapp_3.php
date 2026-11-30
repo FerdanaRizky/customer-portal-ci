@@ -1,14 +1,3 @@
-<div class="card" id="waPairingCard" hidden>
-    <h2>Tambah Device WhatsApp Baru</h2>
-    <p class="muted">
-        Buat sesi WhatsApp khusus Customer Portal. Device baru akan memiliki
-        ID dengan awalan <strong>portal-</strong> dan tidak mengubah device billing.
-    </p>
-    <div class="actions">
-        <button id="createWaDevice" type="button">
-            Buat Device &amp; Tampilkan QR
-        </button>
-    </div>
 </div>
 
 <div class="wa-modal" id="newWaPairModal" hidden>
@@ -20,7 +9,7 @@
         <header class="wa-modal-header">
             <div>
                 <h2 id="waModalTitle">Hubungkan WhatsApp</h2>
-                <p class="muted">Pindai QR Code menggunakan WhatsApp di ponsel Anda.</p>
+                <p class="muted" id="waModalSubtitle">Pindai QR Code menggunakan WhatsApp di ponsel Anda.</p>
             </div>
             <button class="wa-modal-close" id="closeNewWaModal"
                     type="button" aria-label="Tutup popup">×</button>
