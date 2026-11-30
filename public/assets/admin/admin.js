@@ -1479,6 +1479,7 @@ async function init(){
   }else if(page==='app-logs'){
    await loadApplicationLogs();
   }else if(page==='whatsapp'){
+   await loadSettings();
    await loadWaDevices();
    startAutoWaRefresh();
   }else if(page==='health'){
