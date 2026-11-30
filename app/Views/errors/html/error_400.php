@@ -1,0 +1,2 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title><?= lang('Errors.badRequest') ?></title></head><body><main style="max-width:48rem;margin:5rem auto;padding:2rem;text-align:center;font-family:Arial,sans-serif"><h1>400</h1><p><?php if (ENVIRONMENT !== 'production') : ?><?= nl2br(esc($message)) ?><?php else : ?><?= lang('Errors.sorryBadRequest') ?><?php endif; ?></p></main></body></html>
