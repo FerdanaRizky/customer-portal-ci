@@ -1494,3 +1494,26 @@ html[data-theme="light"] .wa-pair-warning{
  .wa-device-table-wrap{padding:0 8px}
  .wa-device-note{line-height:1.5}
 }
+
+/* Inline phone number field for creating a dedicated GOWA device */
+.wa-create-device-fields{max-width:650px;margin-top:10px}
+.wa-create-device-fields>label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.wa-create-device-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.wa-create-device-controls input{
+ flex:1 1 260px;min-width:0;box-sizing:border-box;
+ padding:9px 11px;border:1px solid var(--border);border-radius:7px;
+ background:var(--bg);color:var(--text);font:inherit
+}
+.wa-create-device-controls input:focus{
+ outline:2px solid var(--accent);outline-offset:1px
+}
+.wa-create-device-fields small{display:block;margin-top:6px;font-size:11px}
+.wa-create-device-controls .wa-primary-action{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:37px;white-space:nowrap
+}
+.wa-action-icon.wa-action-delete{font-size:15px}
+@media(max-width:520px){
+ .wa-create-device-controls{align-items:stretch;flex-direction:column}
+ .wa-create-device-controls .wa-primary-action{width:100%}
+}
