@@ -3,6 +3,7 @@ const missingElement = new Proxy({}, { get: () => () => {}, set: () => true });
 const $ = id => document.getElementById(id) || missingElement;
 let csrfHash = null;
 let settingsCache = {};
+let waDevicesCache = [];
 
 async function getCsrfHash(){
  if(!csrfHash){
@@ -185,25 +186,11 @@ async function loadWaDevices(){
  try{
   const data=await api('/api/admin/whatsapp/devices');
   const devices=Array.isArray(data.devices)?data.devices:[];
+  waDevicesCache=devices;
   const selected=data.selectedDeviceId||'';
-  // Portal hanya mengizinkan satu sesi WhatsApp yang sudah login.
-  // Device billing dan device non-Portal tidak memengaruhi aturan ini.
-  const hasLoggedInPortalSession=!!data.hasLoggedInPortalSession;
-  $('waPairingCard').hidden=hasLoggedInPortalSession;
-  if(hasLoggedInPortalSession){
-   stopNewWaPairing();
-   $('newWaQrPanel').hidden=true;
-   $('newWaDeviceMsg').textContent='Sesi WhatsApp Customer Portal sudah aktif. Menu pairing tersedia kembali setelah sesi Portal di-logout atau dihapus dari GOWA.';
-
-   // Sesi sudah terhubung: tutup popup tanpa membatalkan atau menghapus sesi.
-   const pairingModal=$('newWaPairModal');
-   if(pairingModal && !pairingModal.hidden){
-    pairingModal.hidden=true;
-    document.body.classList.remove('wa-modal-open');
-    newWaPairDeviceId='';
-    newWaPairCompleted=false;
-   }
-  }
+  // Pairing tetap dapat dibuka; jika device pilihan sudah login,
+  // popup peringatan ditampilkan tanpa membuat sesi baru.
+  $('waPairingCard').hidden=false;
   select.replaceChildren();
   if(!devices.length){
    select.add(new Option('Tidak ada device ditemukan',''));
@@ -279,6 +266,28 @@ async function loadWaDevices(){
   $('waDevicesList').textContent='';
   msg.textContent=e.message;
  }
+}
+
+function selectedWaDeviceIsConnected(){
+ const selectedId=$('waDeviceSelect').value;
+ const selected=waDevicesCache.find(device=>String(device.id)===String(selectedId));
+ return !!selected && String(selected.state||'').toLowerCase()==='logged_in';
+}
+
+function showWaAlreadyConnectedWarning(){
+ stopNewWaPairing();
+ newWaPairDeviceId='';
+ newWaPairCompleted=false;
+ $('waModalTitle').textContent='Perangkat Sudah Terhubung';
+ $('waModalSubtitle').textContent='Tidak perlu melakukan pairing ulang.';
+ $('newWaDeviceMsg').textContent='Anda sudah terhubung. Perangkat WhatsApp yang dipilih berstatus logged_in. Gunakan perangkat yang sudah aktif untuk mengirim pesan.';
+ $('newWaQrPanel').hidden=true;
+ $('waPairCodePanel').hidden=true;
+ $('waPairPhoneField').hidden=true;
+ $('newWaQrImage').removeAttribute('src');
+ $('newWaQrImage').hidden=true;
+ $('refreshNewWaQr').hidden=true;
+ openNewWaPairModal();
 }
 
 let newWaPairDeviceId='';
@@ -449,6 +458,12 @@ async function checkNewWaPairing(){
 }
 
 async function createNewWaDevice(){
+ if(selectedWaDeviceIsConnected()){
+  showWaAlreadyConnectedWarning();
+  return;
+ }
+ $('waModalTitle').textContent='Hubungkan WhatsApp';
+ $('waModalSubtitle').textContent='Pindai QR Code menggunakan WhatsApp di ponsel Anda.';
  if(newWaPairDeviceId){
   openNewWaPairModal();
   $('newWaDeviceMsg').textContent='Melanjutkan proses pairing pada sesi device yang sama.';
@@ -491,6 +506,10 @@ async function createNewWaDevice(){
 }
 
 async function showPhonePairing(){
+ if(selectedWaDeviceIsConnected()){
+  showWaAlreadyConnectedWarning();
+  return;
+ }
  if(!newWaPairDeviceId){
   $('newWaDeviceMsg').textContent='Buat device terlebih dahulu dengan QR. Sesi yang sama akan digunakan untuk pairing nomor.';
   return;
@@ -606,6 +625,7 @@ async function refreshWa(){
   $('waStatusDevice').textContent=d.deviceId||'';
   $('waStatusUrl').textContent=d.baseURL||'';
   $('waState').textContent=d.loggedIn?'Terhubung':(d.connected?'GOWA aktif':'Tidak terhubung');
+  $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
   $('waMessage').textContent=d.message||'';
   $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
   $('waMsg').textContent=d.configured?'Pemeriksaan selesai.':'Konfigurasi belum lengkap.';
