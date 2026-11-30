@@ -193,7 +193,7 @@
         </p>
         <?php endif; ?>
 
-        <form id="loginForm">
+        <form id="loginForm" autocomplete="off">
             <div class="login-field">
                 <label for="username">Username</label>
                 <input
@@ -201,7 +201,7 @@
                     type="text"
                     placeholder="Masukkan username admin"
                     required
-                    autocomplete="username"
+                    autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
                 >
             </div>
 
@@ -212,7 +212,7 @@
                     type="password"
                     placeholder="Masukkan password admin"
                     required
-                    autocomplete="current-password"
+                    autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
                 >
             </div>
 
