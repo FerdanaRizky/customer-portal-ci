@@ -42,3 +42,36 @@
   </div>
  </div>
 </header>
+<script>
+(function(){
+ const menu=document.getElementById('adminAccountMenu');
+ const trigger=document.getElementById('adminAccountTrigger');
+ const dropdown=document.getElementById('adminAccountDropdown');
+ if(!menu||!trigger||!dropdown||trigger.dataset.menuReady==='1')return;
+ trigger.dataset.menuReady='1';
+
+ function closeMenu(){
+  dropdown.hidden=true;
+  trigger.setAttribute('aria-expanded','false');
+ }
+ trigger.addEventListener('click',function(event){
+  event.preventDefault();
+  event.stopPropagation();
+  const open=dropdown.hidden;
+  dropdown.hidden=!open;
+  trigger.setAttribute('aria-expanded',open?'true':'false');
+ });
+ dropdown.addEventListener('click',function(event){
+  event.stopPropagation();
+ });
+ document.addEventListener('click',function(event){
+  if(!menu.contains(event.target))closeMenu();
+ });
+ document.addEventListener('keydown',function(event){
+  if(event.key==='Escape'&&!dropdown.hidden){
+   closeMenu();
+   trigger.focus();
+  }
+ });
+})();
+</script>
