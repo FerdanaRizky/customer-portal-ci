@@ -1,7 +1,10 @@
 <div class="card">
     <div class="settings-card-heading">
         <h2>HIOSO OLT</h2>
-        <span id="hiosoConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+        <div class="connection-actions">
+            <span id="hiosoConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+            <button type="button" id="checkHiosoConnection" class="secondary connection-refresh" title="Uji koneksi HIOSO OLT" aria-label="Uji koneksi HIOSO OLT">↻</button>
+        </div>
     </div>
 
     <div class="field">
@@ -48,16 +51,9 @@
         Memeriksa konfigurasi...
     </p>
 
-    <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button type="button" id="saveHiosoSettings">
-            Simpan Pengaturan HIOSO
-        </button>
-
-        <button type="button" id="testHiosoConnection" class="secondary">
-            Uji Koneksi
-        </button>
-    </div>
+    <button type="button" id="saveHiosoSettings">
+        Simpan Pengaturan HIOSO
+    </button>
 
     <p class="message" id="hiosoSettingsMsg"></p>
-    <p class="message" id="hiosoConnectionMsg"></p>
 </div>
