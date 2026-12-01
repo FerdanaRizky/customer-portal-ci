@@ -65,3 +65,20 @@
 
     </nav>
 </aside>
+<script>
+(function () {
+    const toggle = document.getElementById('adminLogMenuToggle');
+    const group = document.getElementById('adminLogMenu');
+
+    if (!toggle || !group || toggle.dataset.logMenuReady === '1') return;
+    toggle.dataset.logMenuReady = '1';
+
+    toggle.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const expanded = group.classList.toggle('expanded');
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+})();
+</script>
