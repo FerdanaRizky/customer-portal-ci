@@ -1603,11 +1603,9 @@ function closeCreateAdmin(){
  }
 })();
 
-let adminAccountMenuInitialized=false;
-
 function setupAdminAccountMenu(admin){
  const username=String(admin?.username||'Administrator');
- const role=admin?.role==='superadmin'?'Superadmin':'Admin account';
+ const role=admin?.role==='superadmin'?'Superadmin':'Admin';
  const initials=username.trim().split(/\\s+/).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('')||'A';
  ['adminHeaderUsername','adminDropdownUsername'].forEach(id=>{
   const el=document.getElementById(id);
@@ -1621,33 +1619,6 @@ function setupAdminAccountMenu(admin){
   const el=document.getElementById(id);
   if(el)el.textContent=initials;
  });
-
- if(adminAccountMenuInitialized)return;
- const trigger=document.getElementById('adminAccountTrigger');
- const dropdown=document.getElementById('adminAccountDropdown');
- const menu=document.getElementById('adminAccountMenu');
- if(!trigger||!dropdown||!menu)return;
-
- const setOpen=open=>{
-  dropdown.hidden=!open;
-  trigger.setAttribute('aria-expanded',open?'true':'false');
- };
- trigger.addEventListener('click',event=>{
-  event.preventDefault();
-  event.stopPropagation();
-  setOpen(dropdown.hidden);
- });
- dropdown.addEventListener('click',event=>event.stopPropagation());
- document.addEventListener('click',event=>{
-  if(!menu.contains(event.target))setOpen(false);
- });
- document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!dropdown.hidden){
-   setOpen(false);
-   trigger.focus();
-  }
- });
- adminAccountMenuInitialized=true;
 }
 
 async function init(){
