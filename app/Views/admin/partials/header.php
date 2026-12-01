@@ -1,5 +1,12 @@
 <header class="admin-topbar admin-global-header">
  <button type="button" class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
+ <?php if (!empty($logoUrl)): ?>
+  <img
+   src="<?= esc(base_url(ltrim($logoUrl, '/')), 'attr') ?>"
+   alt="Logo <?= esc($appName ?? 'Customer Portal', 'attr') ?>"
+   class="admin-header-logo"
+  >
+ <?php endif; ?>
  <div class="admin-header-title">
   <h1>Customer Portal</h1>
   <small>Administrator Panel</small>
