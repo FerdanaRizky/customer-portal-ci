@@ -1817,6 +1817,118 @@ async function loadDashboardOverview(){
     }
 }
 
-$('dashboardOverviewRefresh').onclick = loadDashboardOverview;
+
+/* DASHBOARD ONU MONITORING */
+let dashboardOnuData = [];
+let dashboardOnuLoading = false;
+
+function dashboardOnuCell(row, value) {
+    const cell = document.createElement('td');
+    cell.textContent = value === null || value === undefined || value === '' ? '-' : String(value);
+    row.appendChild(cell);
+}
+
+function dashboardOnuPower(value) {
+    if (value === null || value === undefined || value === '') return '-';
+    const number = Number(value);
+    return Number.isFinite(number) ? number.toFixed(2) + ' dBm' : '-';
+}
+
+function renderDashboardOnuRows(filter) {
+    const rows = $('dashboardOnuRows');
+    const filtered = dashboardOnuData.filter(onu => filter === 'all' || onu.status === filter);
+    rows.replaceChildren();
+
+    if (!filtered.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 9;
+        cell.className = 'otp-empty';
+        cell.textContent = 'Tidak ada data ONU untuk kategori ini.';
+        row.appendChild(cell);
+        rows.appendChild(row);
+    } else {
+        filtered.forEach(onu => {
+            const row = document.createElement('tr');
+            dashboardOnuCell(row, onu.onuId);
+            dashboardOnuCell(row, onu.name);
+            dashboardOnuCell(row, onu.macAddress);
+            dashboardOnuCell(row, onu.pon);
+            const statusCell = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'otp-status ' + (onu.status === 'up' ? 'ok' : onu.status === 'down' ? 'fail' : '');
+            badge.textContent = onu.status === 'up' ? 'Online' : onu.status === 'down' ? 'Offline' : 'Tidak diketahui';
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+            dashboardOnuCell(row, onu.version);
+            dashboardOnuCell(row, onu.temperature === null ? '-' : Number(onu.temperature).toFixed(2));
+            dashboardOnuCell(row, dashboardOnuPower(onu.txPower));
+            dashboardOnuCell(row, dashboardOnuPower(onu.rxPower));
+            rows.appendChild(row);
+        });
+    }
+    $('dashboardOnuCount').textContent = filtered.length + ' dari ' + dashboardOnuData.length + ' perangkat ONU';
+}
+
+function openDashboardOnuModal(filter) {
+    const labels = {all:'Seluruh ONU',up:'ONU Online',down:'ONU Offline'};
+    $('dashboardOnuTitle').textContent = labels[filter] || labels.all;
+    $('dashboardOnuSubtitle').textContent = 'Data perangkat HIOSO OLT sesuai kategori yang dipilih.';
+    renderDashboardOnuRows(filter);
+    $('dashboardOnuModal').hidden = false;
+    document.body.classList.add('dashboard-onu-modal-open');
+    $('dashboardOnuClose').focus();
+}
+
+function closeDashboardOnuModal() {
+    $('dashboardOnuModal').hidden = true;
+    document.body.classList.remove('dashboard-onu-modal-open');
+}
+
+async function loadDashboardOnus() {
+    if (dashboardOnuLoading) return;
+    dashboardOnuLoading = true;
+    const button = $('dashboardOltRefresh');
+    const message = $('dashboardOltMessage');
+    button.disabled = true;
+    message.textContent = 'Mengambil data ONU dari HIOSO...';
+    try {
+        const result = await api('/api/admin/hioso/onus');
+        if (!result || result.success !== true) throw new Error(result?.message || 'Gagal mengambil data ONU.');
+        dashboardOnuData = Array.isArray(result.onus) ? result.onus : [];
+        const summary = result.summary || {};
+        const total = Number(summary.total ?? dashboardOnuData.length) || 0;
+        const online = Number(summary.online ?? dashboardOnuData.filter(x => x.status === 'up').length) || 0;
+        const offline = Number(summary.offline ?? dashboardOnuData.filter(x => x.status === 'down').length) || 0;
+        $('dashboardOltTotal').textContent = total;
+        $('dashboardOltOnline').textContent = online;
+        $('dashboardOltOffline').textContent = offline;
+        $('dashboardOltTotalBar').style.width = total ? '100%' : '0%';
+        $('dashboardOltOnlineBar').style.width = total ? (online / total * 100) + '%' : '0%';
+        $('dashboardOltOfflineBar').style.width = total ? (offline / total * 100) + '%' : '0%';
+        message.textContent = 'Data ONU berhasil diperbarui · ' + new Date().toLocaleString('id-ID');
+    } catch (error) {
+        message.textContent = 'Gagal memuat data ONU: ' + error.message;
+        $('dashboardOltTotal').textContent = '—';
+        $('dashboardOltOnline').textContent = '—';
+        $('dashboardOltOffline').textContent = '—';
+    } finally {
+        dashboardOnuLoading = false;
+        button.disabled = false;
+    }
+}
+
+$('dashboardOltRefresh').addEventListener('click', loadDashboardOnus);
+document.querySelectorAll('[data-onu-filter]').forEach(button => {
+    button.addEventListener('click', () => openDashboardOnuModal(button.dataset.onuFilter));
+});
+$('dashboardOnuClose').addEventListener('click', closeDashboardOnuModal);
+$('dashboardOnuModal').querySelectorAll('[data-close-onu-modal]').forEach(el => {
+    el.addEventListener('click', closeDashboardOnuModal);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('dashboardOnuModal').hidden) closeDashboardOnuModal();
+});
+
 
 
