@@ -1714,9 +1714,17 @@ async function loadDashboardOverview(){
     ];
 
     try {
+        const withTimeout = (promise, ms, label) => Promise.race([
+            promise,
+            new Promise((_, reject) => setTimeout(
+                () => reject(new Error(label + ' melebihi batas waktu pemeriksaan.')),
+                ms
+            ))
+        ]);
+
         const results = await Promise.allSettled([
-            api('/api/admin/health'),
-            api('/api/admin/monitoring/metrics')
+            withTimeout(api('/api/admin/health'), 12000, 'Pemeriksaan layanan'),
+            withTimeout(api('/api/admin/monitoring/metrics'), 8000, 'Monitoring server')
         ]);
 
         const healthResult = results[0];
