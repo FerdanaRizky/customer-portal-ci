@@ -407,6 +407,12 @@ async function closeNewWaPairModal(){
  const modal=document.getElementById('newWaPairModal');
  if(!modal)return;
 
+ // Pindahkan popup ke body agar tidak terpotong oleh header sticky
+ // atau stacking context dari layout halaman.
+ if(modal.parentElement!==document.body){
+  document.body.appendChild(modal);
+ }
+
  document.getElementById('closeNewWaModal')?.addEventListener(
   'click',closeNewWaPairModal
  );
