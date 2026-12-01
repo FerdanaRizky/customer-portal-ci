@@ -935,6 +935,7 @@ html[data-theme="light"] .monitor-log-level.warning {
     z-index: 1;
     width: min(100%, 510px);
     max-height: min(90vh, 850px);
+    max-height: min(90dvh, 850px);
     overflow-y: auto;
     background: var(--surface);
     color: var(--text);
@@ -1100,6 +1101,8 @@ body.wa-modal-open {
 
     .wa-modal-dialog {
         max-height: 94vh;
+        max-height: 94dvh;
+        overflow-y: auto;
         border-radius: 16px;
     }
 
