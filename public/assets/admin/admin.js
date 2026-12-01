@@ -1656,6 +1656,20 @@ function closeCreateAdmin(){
  if(refresh){
   refresh.addEventListener('click',loadAdminManagement);
  }
+
+ // Tutup popup tambah/edit admin dengan tombol Escape.
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const createModal=$('createAdminCard');
+  const editModal=$('editAdminCard');
+  if(createModal && !createModal.hidden){
+   event.preventDefault();
+   closeCreateAdmin();
+  }else if(editModal && !editModal.hidden){
+   event.preventDefault();
+   closeAdminEdit();
+  }
+ },true);
 })();
 
 function setupAdminAccountMenu(admin){
