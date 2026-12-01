@@ -913,18 +913,21 @@ html[data-theme="light"] .monitor-log-level.warning {
 .wa-modal {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    z-index: 6000;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
 }
 
+/* Samakan lapisan popup semua menu dengan popup dashboard ONU:
+   seluruh halaman termasuk header diredupkan dan diburamkan. */
 .wa-modal-backdrop {
     position: absolute;
     inset: 0;
     background: rgba(2, 8, 20, .76);
-    backdrop-filter: blur(5px);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
 }
 
 .wa-modal-dialog {
