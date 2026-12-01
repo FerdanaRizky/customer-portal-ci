@@ -741,9 +741,9 @@ $('saveSettings').onclick=async()=>{
    method:'PUT',
    body:JSON.stringify(payload)
   });
-  $('settingsMsg').textContent='Pengaturan umum berhasil disimpan.';
+  showAdminToast('Pengaturan berhasil disimpan.','success');
  }catch(e){
-  $('settingsMsg').textContent=e.message;
+  showAdminToast('Gagal menyimpan pengaturan: '+e.message,'error');
  }finally{
   button.disabled=false;
  }
@@ -765,10 +765,10 @@ $('saveGenieacsSettings').onclick=async()=>{
    })
   });
 
-  $('genieacsSettingsMsg').textContent='Pengaturan GenieACS berhasil disimpan.';
+  showAdminToast('Pengaturan GenieACS berhasil disimpan.','success');
   await loadSettings();
  }catch(e){
-  $('genieacsSettingsMsg').textContent=e.message;
+  showAdminToast('Gagal menyimpan pengaturan GenieACS: '+e.message,'error');
  }finally{
   button.disabled=false;
  }
@@ -827,10 +827,10 @@ $('saveHiosoSettings').onclick=async()=>{
    })
   });
 
-  $('hiosoSettingsMsg').textContent='Pengaturan HIOSO berhasil disimpan.';
+  showAdminToast('Pengaturan HIOSO berhasil disimpan.','success');
   await loadSettings();
  }catch(e){
-  $('hiosoSettingsMsg').textContent=e.message;
+  showAdminToast('Gagal menyimpan pengaturan HIOSO: '+e.message,'error');
  }finally{
   button.disabled=false;
  }
@@ -883,15 +883,15 @@ if($('hiosoConnectionStatus'))checkHiosoConnection();
 
 $('uploadLogo').onclick=async()=>{
  const file=$('logoFile').files[0];
- if(!file){$('logoMsg').textContent='Pilih file logo terlebih dahulu.';return;}
- if(file.size>2*1024*1024){$('logoMsg').textContent='Ukuran maksimal 2 MB.';return;}
+ if(!file){showAdminToast('Pilih file logo terlebih dahulu.','error');return;}
+ if(file.size>2*1024*1024){showAdminToast('Ukuran maksimal logo 2 MB.','error');return;}
  const form=new FormData();form.append('logo',file);
  $('uploadLogo').disabled=true;
  try{
   const d=await api('/api/admin/logo',{method:'POST',body:form});
   setLogo(d.logoUrl);$('logoFile').value='';
-  $('logoMsg').textContent='Logo berhasil diperbarui.';
- }catch(e){$('logoMsg').textContent=e.message;}
+  showAdminToast('Logo berhasil diperbarui.','success');
+ }catch(e){showAdminToast('Gagal mengunggah logo: '+e.message,'error');}
  finally{$('uploadLogo').disabled=false;}
 };
 
@@ -899,8 +899,8 @@ $('deleteLogo').onclick=async()=>{
  if(!confirm('Yakin ingin menghapus logo aplikasi?'))return;
  try{
   await api('/api/admin/logo',{method:'DELETE'});
-  setLogo('');$('logoMsg').textContent='Logo berhasil dihapus.';
- }catch(e){$('logoMsg').textContent=e.message;}
+  setLogo('');showAdminToast('Logo berhasil dihapus.','success');
+ }catch(e){showAdminToast('Gagal menghapus logo: '+e.message,'error');}
 };
 
 $('saveCredentials').onclick=async()=>{
