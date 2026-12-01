@@ -512,7 +512,7 @@ async function createNewWaDevice(phone=''){
   }
   return;
  }
- if(!confirm('Buat satu sesi WhatsApp khusus Customer Portal di GOWA? Device billing tidak akan diubah.'))return;
+
 
  openNewWaPairModal();
  $('createWaDevice').disabled=true;
