@@ -1688,7 +1688,6 @@ async function init(){
  }
 }
 
-setupAdminAccountMenu({});
 init().catch(()=>{});
 
 /* ADMIN THEME SWITCH */
