@@ -4,12 +4,15 @@
             <h2>Pengaturan Gerbang WhatsApp</h2>
         </div>
         <div class="wa-gateway-live">
-            <span class="dot" id="waDot"></span>
-            <div>
+            <span class="wa-gateway-status-pill is-checking" id="waStatusPill">
+                <span class="dot" id="waDot"></span>
                 <strong id="waState">Belum diperiksa</strong>
-                <small id="waMessage">Memeriksa koneksi Gateway...</small>
-            </div>
-            <button class="secondary" id="checkWa" type="button"><span aria-hidden="true">↻</span> Periksa Status</button>
+            </span>
+            <small id="waMessage" hidden>Memeriksa koneksi Gateway...</small>
+            <button class="secondary wa-gateway-refresh" id="checkWa" type="button"
+                    title="Periksa koneksi Gateway WhatsApp" aria-label="Periksa koneksi Gateway WhatsApp">
+                <span aria-hidden="true">↻</span>
+            </button>
         </div>
     </div>
 
