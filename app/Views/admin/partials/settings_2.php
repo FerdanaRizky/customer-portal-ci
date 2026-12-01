@@ -1,5 +1,8 @@
 <div class="card">
-<h2>GenieACS</h2>
+<div class="settings-card-heading">
+    <h2>GenieACS</h2>
+    <span id="genieacsConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+</div>
 
 <div class="field">
     <label>URL GenieACS</label>
