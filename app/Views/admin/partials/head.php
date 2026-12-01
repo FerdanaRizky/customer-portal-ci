@@ -15,7 +15,7 @@
     }
 })();
 </script>
-<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261201-onu-table5' ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261201-mobile-responsive1' ?>">
 </head>
 <body data-admin-page="<?= esc($pageKey ?? '') ?>">
 <main class="wrap">
