@@ -1555,6 +1555,24 @@ async function saveAdminEdit(event){
  }
 }
 
+
+function showAdminToast(message,type='success'){
+ let toast=document.getElementById('adminActionToast');
+ if(!toast){
+  toast=document.createElement('div');
+  toast.id='adminActionToast';
+  toast.className='admin-action-toast';
+  toast.setAttribute('role','status');
+  toast.setAttribute('aria-live','polite');
+  document.body.appendChild(toast);
+ }
+ toast.textContent=message;
+ toast.className='admin-action-toast '+(type==='error'?'is-error':'is-success');
+ toast.classList.add('is-visible');
+ clearTimeout(showAdminToast.timer);
+ showAdminToast.timer=setTimeout(()=>toast.classList.remove('is-visible'),2600);
+}
+
 async function toggleAdminStatus(admin){
  if(admin.role!=='admin')return;
 
@@ -1568,10 +1586,10 @@ async function toggleAdminStatus(admin){
    method:'PUT',
    body:JSON.stringify({is_active:!currentlyActive})
   });
-  alert(result.message||'Status akun berhasil diperbarui.');
+  showAdminToast(result.message||'Status akun berhasil diperbarui.','success');
   await loadAdminManagement();
  }catch(error){
-  alert('Gagal mengubah status akun: '+error.message);
+  showAdminToast('Gagal mengubah status akun: '+error.message,'error');
  }
 }
 
