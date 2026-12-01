@@ -686,12 +686,14 @@ async function refreshWa(){
  $('checkWa').disabled=true;
  $('waMessage').textContent='Memeriksa koneksi...';
  $('waDot').className='dot';
+ $('waStatusPill').className='wa-gateway-status-pill is-checking';
  try{
   const d=await api('/api/admin/whatsapp/status');
   $('waStatusDevice').textContent=d.deviceId||'';
   $('waStatusUrl').textContent=d.baseURL||'';
   $('waState').textContent=d.loggedIn?'Terhubung':(d.connected?'GOWA aktif':'Tidak terhubung');
   $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
+  $('waStatusPill').className='wa-gateway-status-pill '+(d.loggedIn?'is-connected':'is-disconnected');
   $('waMessage').textContent=d.message||'';
   $('waDot').className='dot '+(d.loggedIn?'ok':'bad');
   $('waMsg').textContent=d.configured?'Pemeriksaan selesai.':'Konfigurasi belum lengkap.';
@@ -699,6 +701,7 @@ async function refreshWa(){
   $('waState').textContent='Gagal memeriksa';
   $('waMessage').textContent=e.message;
   $('waDot').className='dot bad';
+  $('waStatusPill').className='wa-gateway-status-pill is-disconnected';
   $('waMsg').textContent=e.message;
  }finally{
   waRefreshInFlight=false;
