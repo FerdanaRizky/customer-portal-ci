@@ -2307,3 +2307,200 @@ body.dashboard-onu-modal-open{overflow:hidden}
 @media(max-width:1100px){
     .dashboard-onu-dialog table.dashboard-onu-table{min-width:1180px!important}
 }
+
+
+/* =====================================================
+   RESPONSIVE MOBILE FIX - shared admin pages
+   Mencegah header, card, form, tombol dan tabel bertumpuk.
+===================================================== */
+@media (max-width:760px){
+    html,body{width:100%;max-width:100%;overflow-x:hidden}
+    .wrap{
+        width:100%!important;
+        max-width:100%!important;
+        padding:10px!important;
+        margin:0!important;
+        box-sizing:border-box!important;
+    }
+    .admin-shell{
+        display:block!important;
+        width:100%!important;
+        min-width:0!important;
+        max-width:100%!important;
+        margin:0!important;
+        padding:0!important;
+    }
+    .admin-main,.admin-content,.admin-page-content{
+        width:100%!important;
+        min-width:0!important;
+        max-width:100%!important;
+        box-sizing:border-box!important;
+    }
+    .admin-global-header{
+        display:flex!important;
+        flex-wrap:wrap!important;
+        align-items:center!important;
+        gap:8px!important;
+        width:100%!important;
+        min-width:0!important;
+        max-width:100%!important;
+        padding:8px 0!important;
+        margin:0 0 12px!important;
+        box-sizing:border-box!important;
+    }
+    .admin-global-header .admin-header-logo{
+        max-width:76px!important;
+        max-height:38px!important;
+        width:auto!important;
+        flex:0 1 auto!important;
+    }
+    .admin-global-header .admin-header-title{
+        flex:1 1 90px!important;
+        min-width:0!important;
+    }
+    .admin-global-header .admin-header-title h1{
+        font-size:clamp(15px,4vw,18px)!important;
+        line-height:1.2!important;
+        overflow-wrap:anywhere;
+        margin:0!important;
+    }
+    .admin-global-header .admin-header-title small{
+        font-size:10px!important;
+        line-height:1.2!important;
+    }
+    .admin-global-header .admin-header-actions{
+        display:flex!important;
+        flex:0 0 auto!important;
+        align-items:center!important;
+        gap:6px!important;
+        margin-left:auto!important;
+        min-width:0!important;
+    }
+    .admin-global-header .admin-account-trigger{
+        max-width:148px!important;
+        min-width:0!important;
+    }
+    .admin-global-header .admin-account-trigger-copy{
+        min-width:0!important;
+        max-width:76px!important;
+    }
+    .admin-global-header .admin-account-trigger-copy strong{
+        display:block;
+        max-width:76px!important;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+    }
+    .admin-sidebar{
+        box-sizing:border-box!important;
+        max-width:85vw!important;
+        z-index:4000!important;
+    }
+    .admin-page-content{
+        overflow-x:clip!important;
+    }
+    .admin-page-content .card,
+    .admin-page-content section,
+    .admin-page-content .panel,
+    .admin-page-content .settings-card{
+        max-width:100%!important;
+        min-width:0!important;
+        box-sizing:border-box!important;
+    }
+    .admin-page-content .row,
+    .admin-page-content .grid,
+    .admin-page-content .monitor-grid,
+    .admin-page-content .customer-summary,
+    .admin-page-content .wa-config-grid{
+        grid-template-columns:minmax(0,1fr)!important;
+    }
+    .admin-page-content .field,
+    .admin-page-content .form-group,
+    .admin-page-content label{
+        min-width:0!important;
+        max-width:100%!important;
+    }
+    .admin-page-content input:not([type=checkbox]):not([type=radio]),
+    .admin-page-content select,
+    .admin-page-content textarea{
+        width:100%!important;
+        max-width:100%!important;
+        min-width:0!important;
+        box-sizing:border-box!important;
+    }
+    .admin-page-content button,
+    .admin-page-content .btn{
+        max-width:100%;
+        white-space:normal;
+        overflow-wrap:anywhere;
+    }
+    .admin-page-content .actions,
+    .admin-page-content .toolbar,
+    .admin-page-content .customer-heading,
+    .admin-page-content .wa-section-heading,
+    .admin-page-content .settings-card-heading{
+        display:flex!important;
+        flex-wrap:wrap!important;
+        align-items:flex-start!important;
+        gap:8px!important;
+        min-width:0!important;
+    }
+    .admin-page-content .otp-table-wrap,
+    .admin-page-content .customer-table-wrap,
+    .admin-page-content .wa-device-table-wrap,
+    .admin-page-content .dashboard-onu-table-wrap{
+        display:block!important;
+        width:100%!important;
+        max-width:100%!important;
+        overflow-x:auto!important;
+        -webkit-overflow-scrolling:touch;
+    }
+    .admin-page-content table{
+        max-width:none;
+    }
+    .dashboard-onu-modal{
+        padding:6px!important;
+        align-items:center!important;
+    }
+    .dashboard-onu-dialog{
+        width:100%!important;
+        max-width:100%!important;
+        max-height:94dvh!important;
+        padding:10px!important;
+        box-sizing:border-box!important;
+    }
+    .dashboard-onu-dialog .dashboard-onu-table-wrap{
+        max-height:calc(94dvh - 150px)!important;
+    }
+    .dashboard-onu-dialog table.dashboard-onu-table{
+        min-width:1180px!important;
+        width:1180px!important;
+    }
+}
+@media (max-width:420px){
+    .wrap{padding:8px!important}
+    .admin-global-header{gap:6px!important}
+    .admin-global-header .admin-header-logo{max-width:58px!important;max-height:32px!important}
+    .admin-global-header .admin-header-title h1{font-size:14px!important}
+    .admin-global-header .admin-header-title small{display:none}
+    .admin-global-header .admin-header-actions{gap:4px!important}
+    .admin-global-header .theme-toggle{width:34px!important;height:36px!important;min-width:34px!important}
+    .admin-global-header .admin-account-trigger{
+        padding:4px!important;
+        gap:5px!important;
+        max-width:112px!important;
+    }
+    .admin-global-header .admin-account-trigger .admin-account-avatar{
+        width:30px!important;height:30px!important;flex:0 0 30px!important;
+    }
+    .admin-global-header .admin-account-trigger-copy{max-width:54px!important}
+    .admin-global-header .admin-account-trigger-copy strong{max-width:54px!important;font-size:11px!important}
+    .admin-global-header .admin-account-trigger-copy small,
+    .admin-global-header .admin-account-trigger-copy .admin-account-online{font-size:9px!important}
+    .admin-global-header .admin-account-chevron{display:none}
+    .admin-page-content h1{font-size:20px}
+    .admin-page-content h2{font-size:17px}
+    .admin-page-content .card{padding:12px!important}
+    .admin-page-content .actions button,
+    .admin-page-content .toolbar button{flex:1 1 auto}
+}
