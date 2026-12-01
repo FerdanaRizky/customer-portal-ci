@@ -2549,27 +2549,27 @@ body.dashboard-onu-modal-open{overflow:hidden}
  display:inline-flex;
  align-items:center;
  justify-content:center;
- width:42px;
- min-width:42px;
- height:40px;
+ width:34px;
+ min-width:34px;
+ height:34px;
  padding:0;
- font-size:22px;
+ font-size:18px;
  line-height:1;
 }
 .admin-management-actions .admin-icon-button{
- width:38px;
- min-width:38px;
- height:36px;
- font-size:20px;
+ width:32px;
+ min-width:32px;
+ height:32px;
+ font-size:16px;
 }
 .admin-status-switch{
  position:relative;
  display:inline-flex;
  align-items:center;
- width:48px;
- min-width:48px;
- height:27px;
- padding:3px;
+ width:38px;
+ min-width:38px;
+ height:22px;
+ padding:2px;
  border:1px solid transparent;
  border-radius:999px;
  cursor:pointer;
@@ -2579,13 +2579,13 @@ body.dashboard-onu-modal-open{overflow:hidden}
 .admin-status-switch.is-off{background:#64748b;border-color:#64748b}
 .admin-status-switch-thumb{
  display:block;
- width:19px;
- height:19px;
+ width:16px;
+ height:16px;
  border-radius:50%;
  background:#fff;
  box-shadow:0 1px 3px rgba(0,0,0,.25);
  transition:transform .18s ease;
 }
-.admin-status-switch.is-on .admin-status-switch-thumb{transform:translateX(21px)}
+.admin-status-switch.is-on .admin-status-switch-thumb{transform:translateX(16px)}
 .admin-status-switch.is-off .admin-status-switch-thumb{transform:translateX(0)}
 .admin-management-actions{align-items:center;min-width:0}
