@@ -1420,14 +1420,20 @@ async function loadAdminManagement(){
 
     const editButton=document.createElement('button');
     editButton.type='button';
-    editButton.className='secondary';
-    editButton.textContent='Edit';
+    editButton.className='secondary admin-icon-button';
+    editButton.title='Edit admin';
+    editButton.setAttribute('aria-label','Edit admin');
+    editButton.innerHTML='<span aria-hidden="true">✎</span>';
     editButton.addEventListener('click',()=>openAdminEdit(admin));
 
+    const isActive=Number(admin.is_active)===1;
     const statusButton=document.createElement('button');
     statusButton.type='button';
-    statusButton.className=Number(admin.is_active)===1?'danger':'secondary';
-    statusButton.textContent=Number(admin.is_active)===1?'Nonaktifkan':'Aktifkan';
+    statusButton.className='admin-status-switch '+(isActive?'is-on':'is-off');
+    statusButton.title=isActive?'Nonaktifkan admin':'Aktifkan admin';
+    statusButton.setAttribute('aria-label',statusButton.title);
+    statusButton.setAttribute('aria-pressed',isActive?'true':'false');
+    statusButton.innerHTML='<span class="admin-status-switch-thumb"></span>';
     statusButton.addEventListener('click',()=>toggleAdminStatus(admin));
 
      actionWrap.append(editButton,statusButton);
