@@ -2221,3 +2221,54 @@ body.dashboard-onu-modal-open{overflow:hidden}
 }
 .dashboard-onu-dialog .dashboard-onu-table th:nth-child(4),
 .dashboard-onu-dialog .dashboard-onu-table td:nth-child(4){text-align:center!important}
+
+
+/* Final popup layout: gunakan seluruh lebar area, tanpa ruang kosong di kanan */
+.dashboard-onu-dialog .dashboard-onu-table-wrap{
+    width:100%!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+    overflow-x:auto!important;
+    overflow-y:auto!important;
+    padding:0!important;
+}
+.dashboard-onu-dialog table.dashboard-onu-table{
+    width:100%!important;
+    min-width:100%!important;
+    max-width:100%!important;
+    table-layout:fixed!important;
+}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(1){width:9%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(2){width:21%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(3){width:18%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(4){width:8%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(5){width:8%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(6){width:7%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(7){width:7%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(8){width:12%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(9){width:10%!important}
+.dashboard-onu-dialog .dashboard-onu-table th,
+.dashboard-onu-dialog .dashboard-onu-table td{
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+}
+.dashboard-onu-dialog .dashboard-onu-table th:nth-child(1),
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(1),
+.dashboard-onu-dialog .dashboard-onu-table th:nth-child(3),
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(3),
+.dashboard-onu-dialog .dashboard-onu-table th:nth-child(4),
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(4){
+    white-space:nowrap!important;
+}
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(2){
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    text-overflow:clip!important;
+}
+@media(max-width:1100px){
+    .dashboard-onu-dialog table.dashboard-onu-table{
+        min-width:1180px!important;
+        max-width:none!important;
+    }
+}
