@@ -2541,3 +2541,51 @@ body.dashboard-onu-modal-open{overflow:hidden}
     .wa-gateway-status-pill{min-height:40px;padding:0 13px}
     .wa-gateway-refresh{width:40px;height:40px;min-width:40px}
 }
+
+
+/* Compact icon controls for admin management */
+.admin-management-heading-actions .admin-icon-button,
+.admin-management-actions .admin-icon-button{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:42px;
+ min-width:42px;
+ height:40px;
+ padding:0;
+ font-size:22px;
+ line-height:1;
+}
+.admin-management-actions .admin-icon-button{
+ width:38px;
+ min-width:38px;
+ height:36px;
+ font-size:20px;
+}
+.admin-status-switch{
+ position:relative;
+ display:inline-flex;
+ align-items:center;
+ width:48px;
+ min-width:48px;
+ height:27px;
+ padding:3px;
+ border:1px solid transparent;
+ border-radius:999px;
+ cursor:pointer;
+ transition:background .18s ease,border-color .18s ease;
+}
+.admin-status-switch.is-on{background:#16a36a;border-color:#16a36a}
+.admin-status-switch.is-off{background:#64748b;border-color:#64748b}
+.admin-status-switch-thumb{
+ display:block;
+ width:19px;
+ height:19px;
+ border-radius:50%;
+ background:#fff;
+ box-shadow:0 1px 3px rgba(0,0,0,.25);
+ transition:transform .18s ease;
+}
+.admin-status-switch.is-on .admin-status-switch-thumb{transform:translateX(21px)}
+.admin-status-switch.is-off .admin-status-switch-thumb{transform:translateX(0)}
+.admin-management-actions{align-items:center;min-width:0}
