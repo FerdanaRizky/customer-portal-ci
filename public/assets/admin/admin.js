@@ -1827,15 +1827,4 @@ async function loadDashboardOverview(){
 
 $('dashboardOverviewRefresh').onclick = loadDashboardOverview;
 
-/* ADMIN SIDEBAR LOG SUBMENU */
-(function initAdminLogSubmenu(){
-    const group = document.getElementById('adminLogMenu');
-    const toggle = document.getElementById('adminLogMenuToggle');
 
-    if(!group || !toggle) return;
-
-    toggle.addEventListener('click', function(){
-        const expanded = group.classList.toggle('expanded');
-        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    });
-})();
