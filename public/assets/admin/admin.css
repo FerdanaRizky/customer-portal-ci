@@ -2272,3 +2272,38 @@ body.dashboard-onu-modal-open{overflow:hidden}
         max-width:none!important;
     }
 }
+
+
+/* Rapikan khusus kolom ONU ID dan MAC Address pada popup ONU */
+.dashboard-onu-dialog table.dashboard-onu-table{
+    width:100%!important;
+    table-layout:fixed!important;
+}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(1){width:12%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(2){width:19%!important}
+.dashboard-onu-dialog .dashboard-onu-table col:nth-child(3){width:20%!important}
+.dashboard-onu-dialog .dashboard-onu-table th:nth-child(1),
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(1){
+    width:12%!important;
+    min-width:120px!important;
+    text-align:left!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    font-variant-numeric:tabular-nums;
+}
+.dashboard-onu-dialog .dashboard-onu-table th:nth-child(3),
+.dashboard-onu-dialog .dashboard-onu-table td:nth-child(3){
+    width:20%!important;
+    min-width:190px!important;
+    text-align:left!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;
+    font-size:12px!important;
+    letter-spacing:.01em;
+}
+@media(max-width:1100px){
+    .dashboard-onu-dialog table.dashboard-onu-table{min-width:1180px!important}
+}
