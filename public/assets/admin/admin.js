@@ -1617,6 +1617,15 @@ function closeCreateAdmin(){
 }
 
 (function initAdminManagement(){
+ // Tempatkan popup Manajemen Admin langsung di body agar berada di atas
+ // header sticky dan tidak terpengaruh stacking context layout halaman.
+ ['createAdminCard','editAdminCard'].forEach(id=>{
+  const modal=$(id);
+  if(modal && modal.parentElement!==document.body){
+   document.body.appendChild(modal);
+  }
+ });
+
  const form=$('createAdminForm');
  const refresh=$('refreshAdminManagement');
  $('openCreateAdmin')?.addEventListener('click',openCreateAdmin);
