@@ -1,4 +1,4 @@
-<header class="admin-topbar">
+<header class="admin-topbar admin-global-header">
  <button type="button" class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
  <div class="admin-header-title">
   <h1>Customer Portal</h1>
