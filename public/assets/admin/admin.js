@@ -1918,17 +1918,19 @@ async function loadDashboardOnus() {
     }
 }
 
-$('dashboardOltRefresh').addEventListener('click', loadDashboardOnus);
-document.querySelectorAll('[data-onu-filter]').forEach(button => {
-    button.addEventListener('click', () => openDashboardOnuModal(button.dataset.onuFilter));
-});
-$('dashboardOnuClose').addEventListener('click', closeDashboardOnuModal);
-$('dashboardOnuModal').querySelectorAll('[data-close-onu-modal]').forEach(el => {
-    el.addEventListener('click', closeDashboardOnuModal);
-});
-document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('dashboardOnuModal').hidden) closeDashboardOnuModal();
-});
+if ($('dashboardOltRefresh')) {
+    $('dashboardOltRefresh').addEventListener('click', loadDashboardOnus);
+    document.querySelectorAll('[data-onu-filter]').forEach(button => {
+        button.addEventListener('click', () => openDashboardOnuModal(button.dataset.onuFilter));
+    });
+    $('dashboardOnuClose').addEventListener('click', closeDashboardOnuModal);
+    $('dashboardOnuModal').querySelectorAll('[data-close-onu-modal]').forEach(el => {
+        el.addEventListener('click', closeDashboardOnuModal);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !$('dashboardOnuModal').hidden) closeDashboardOnuModal();
+    });
+}
 
 
 
