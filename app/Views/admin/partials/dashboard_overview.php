@@ -11,7 +11,7 @@
   <div class="dashboard-onu-backdrop" data-close-onu-modal></div>
   <section class="dashboard-onu-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboardOnuTitle">
     <div class="dashboard-onu-dialog-heading"><div><h2 id="dashboardOnuTitle">Data ONU</h2><p class="muted" id="dashboardOnuSubtitle">Daftar perangkat ONU</p></div><button type="button" class="secondary dashboard-onu-close" id="dashboardOnuClose" aria-label="Tutup">×</button></div>
-    <div class="dashboard-onu-table-wrap"><table class="data-table dashboard-onu-table"><thead><tr><th>ONU ID</th><th>Nama</th><th>MAC Address</th><th>Port PON</th><th>Status</th><th>Versi</th><th>Suhu</th><th>TX Power</th><th>RX Power</th></tr></thead><tbody id="dashboardOnuRows"><tr><td colspan="9" class="otp-empty">Memuat data...</td></tr></tbody></table></div>
+    <div class="dashboard-onu-table-wrap"><table class="data-table dashboard-onu-table"><colgroup><col class="onu-col-id"><col class="onu-col-name"><col class="onu-col-mac"><col class="onu-col-pon"><col class="onu-col-status"><col class="onu-col-version"><col class="onu-col-temp"><col class="onu-col-tx"><col class="onu-col-rx"></colgroup><thead><tr><th>ONU ID</th><th>Nama</th><th>MAC Address</th><th>Port PON</th><th>Status</th><th>Versi</th><th>Suhu</th><th>TX Power</th><th>RX Power</th></tr></thead><tbody id="dashboardOnuRows"><tr><td colspan="9" class="otp-empty">Memuat data...</td></tr></tbody></table></div>
     <p class="message" id="dashboardOnuCount"></p>
   </section>
 </div>
