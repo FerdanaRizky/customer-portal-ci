@@ -2064,3 +2064,30 @@ html[data-theme="light"] .wa-pair-warning{
 @media(max-width:420px){
     .admin-global-header .admin-header-logo{max-width:82px;max-height:36px}
 }
+
+
+/* Dashboard: diagram ringkasan ONU HIOSO */
+.dashboard-olt-chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.dashboard-olt-stat{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;padding:22px;text-align:left;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.dashboard-olt-stat:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface2)}
+.dashboard-olt-stat-label{color:var(--muted);font-size:14px}
+.dashboard-olt-stat strong{font-size:32px;line-height:1.15}
+.dashboard-olt-stat small{color:var(--muted);font-size:12px}
+.dashboard-olt-stat.online strong{color:#22c55e}
+.dashboard-olt-stat.offline strong{color:#ef5350}
+.dashboard-olt-bar{display:block;width:100%;height:9px;overflow:hidden;border-radius:20px;background:var(--surface2)}
+.dashboard-olt-bar i{display:block;width:0;height:100%;border-radius:20px;background:var(--accent);transition:width .3s ease}
+.dashboard-olt-stat.online .dashboard-olt-bar i{background:#22c55e}
+.dashboard-olt-stat.offline .dashboard-olt-bar i{background:#ef5350}
+.dashboard-onu-modal[hidden]{display:none!important}
+.dashboard-onu-modal{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px}
+.dashboard-onu-backdrop{position:absolute;inset:0;background:rgba(2,8,20,.76);backdrop-filter:blur(3px)}
+.dashboard-onu-dialog{position:relative;z-index:1;display:flex;flex-direction:column;gap:14px;width:min(1200px,96vw);max-height:86vh;padding:22px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.4)}
+.dashboard-onu-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dashboard-onu-dialog-heading h2{margin:0 0 5px}
+.dashboard-onu-dialog-heading p{margin:0}
+.dashboard-onu-close{font-size:24px;line-height:1;min-width:42px}
+.dashboard-onu-table-wrap{overflow:auto;min-height:100px}
+.dashboard-onu-table{min-width:900px;width:100%}
+body.dashboard-onu-modal-open{overflow:hidden}
+@media(max-width:760px){.dashboard-olt-chart{grid-template-columns:1fr;gap:10px}.dashboard-olt-stat{padding:16px}.dashboard-olt-stat strong{font-size:27px}.dashboard-onu-modal{padding:8px}.dashboard-onu-dialog{width:100%;max-height:92vh;padding:14px}}
