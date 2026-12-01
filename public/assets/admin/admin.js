@@ -1918,6 +1918,11 @@ async function loadDashboardOnus() {
     }
 }
 
+// Let modal escape the admin shell stacking context so it can cover the sticky header.
+if ($('dashboardOnuModal') && $('dashboardOnuModal').parentElement !== document.body) {
+    document.body.appendChild($('dashboardOnuModal'));
+}
+
 if ($('dashboardOltRefresh')) {
     $('dashboardOltRefresh').addEventListener('click', loadDashboardOnus);
     document.querySelectorAll('[data-onu-filter]').forEach(button => {
