@@ -1575,7 +1575,7 @@ function closeCreateAdmin(){
  const refresh=$('refreshAdminManagement');
  $('openCreateAdmin')?.addEventListener('click',openCreateAdmin);
  $('closeCreateAdmin')?.addEventListener('click',closeCreateAdmin);
- $('createAdminCard')?.querySelectorAll('[data-create-admin-close]').forEach(el=>{
+ Array.from($('createAdminCard')?.querySelectorAll?.('[data-create-admin-close]') || []).forEach(el=>{
   el.addEventListener('click',closeCreateAdmin);
  });
 
@@ -1594,7 +1594,7 @@ function closeCreateAdmin(){
   cancelEdit.addEventListener('click',closeAdminEdit);
  }
  $('closeAdminEdit')?.addEventListener('click',closeAdminEdit);
- $('editAdminCard')?.querySelectorAll('[data-admin-edit-close]').forEach(el=>{
+ Array.from($('editAdminCard')?.querySelectorAll?.('[data-admin-edit-close]') || []).forEach(el=>{
   el.addEventListener('click',closeAdminEdit);
  });
 
