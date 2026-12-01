@@ -5,11 +5,11 @@
             <p>Kelola akun administrator Customer Portal.</p>
         </div>
         <div class="admin-management-heading-actions">
-            <button type="button" id="openCreateAdmin">
-                + Tambah Admin
+            <button type="button" id="openCreateAdmin" class="admin-icon-button" title="Tambah Admin" aria-label="Tambah Admin">
+                <span aria-hidden="true">＋</span>
             </button>
-            <button type="button" class="secondary" id="refreshAdminManagement">
-                Muat Ulang
+            <button type="button" class="secondary admin-icon-button" id="refreshAdminManagement" title="Muat Ulang" aria-label="Muat Ulang">
+                <span aria-hidden="true">↻</span>
             </button>
         </div>
     </div>
