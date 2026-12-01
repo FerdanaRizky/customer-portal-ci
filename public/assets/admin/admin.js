@@ -1641,7 +1641,7 @@ async function init(){
   currentAdminId=Number(d.admin?.id||0);
   const page=document.body.dataset.adminPage || 'dashboard';
   if(page==='dashboard'){
-   await loadDashboardOverview();
+   await loadDashboardOnus();
   }else if(page==='customers'){
    await loadCustomers();
   }else if(page==='otp-logs'){
