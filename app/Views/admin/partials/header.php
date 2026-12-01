@@ -15,7 +15,7 @@
     <span class="admin-account-avatar" id="adminHeaderAvatar">A</span>
     <span class="admin-account-trigger-copy">
      <strong id="adminHeaderUsername"><?= esc($adminUsername ?? "Administrator") ?></strong>
-     <small id="adminHeaderRole">Admin account</small>
+     <small id="adminHeaderRole"><?= ($adminRole ?? "admin") === "superadmin" ? "Superadmin" : "Admin" ?></small>
      <span class="admin-account-online"><i></i> Online</span>
     </span>
     <span class="admin-account-chevron" aria-hidden="true">⌄</span>
@@ -25,7 +25,7 @@
      <span class="admin-account-avatar admin-account-avatar-large" id="adminDropdownAvatar">A</span>
      <span>
       <strong id="adminDropdownUsername"><?= esc($adminUsername ?? "Administrator") ?></strong>
-      <small><span id="adminDropdownRole">Admin account</span> · <span class="admin-account-online"><i></i> Online</span></small>
+      <small><span id="adminDropdownRole"><?= ($adminRole ?? "admin") === "superadmin" ? "Superadmin" : "Admin" ?></span> · <span class="admin-account-online"><i></i> Online</span></small>
      </span>
     </div>
     <a class="admin-account-item" href="/admin/akun">
