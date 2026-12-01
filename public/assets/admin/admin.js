@@ -1975,8 +1975,9 @@ async function loadDashboardOnus() {
 }
 
 // Let modal escape the admin shell stacking context so it can cover the sticky header.
-if ($('dashboardOnuModal') && $('dashboardOnuModal').parentElement !== document.body) {
-    document.body.appendChild($('dashboardOnuModal'));
+const dashboardOnuModalElement = document.getElementById('dashboardOnuModal');
+if (dashboardOnuModalElement && dashboardOnuModalElement.parentElement !== document.body) {
+    document.body.appendChild(dashboardOnuModalElement);
 }
 
 if ($('dashboardOltRefresh')) {
