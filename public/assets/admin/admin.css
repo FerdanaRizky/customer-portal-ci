@@ -1983,3 +1983,45 @@ html[data-theme="light"] .wa-pair-warning{
         z-index:500;
     }
 }
+
+
+/* Global admin header: independent from sidebar and page content */
+.admin-global-header{
+    position:sticky;
+    top:0;
+    z-index:3000;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    width:100%;
+    min-height:82px;
+    margin:0 0 22px;
+    padding:12px 4px;
+    border-bottom:1px solid var(--border);
+    background:var(--bg);
+    isolation:isolate;
+}
+.admin-global-header .admin-header-title{flex:1;min-width:0}
+.admin-global-header .admin-header-actions{
+    position:relative;
+    z-index:3001;
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.admin-global-header .admin-account-menu{position:relative;z-index:3002}
+.admin-global-header .admin-account-dropdown{z-index:3003}
+.admin-shell{position:relative;z-index:1}
+.admin-sidebar{top:104px}
+@media(max-width:760px){
+    .admin-global-header{
+        min-height:62px;
+        margin-bottom:14px;
+        padding:9px 0;
+        gap:10px;
+    }
+    .admin-global-header .admin-header-title h1{font-size:18px}
+    .admin-global-header .admin-header-actions{gap:7px}
+    .admin-sidebar{top:76px}
+}
