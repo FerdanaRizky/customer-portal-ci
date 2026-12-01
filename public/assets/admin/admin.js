@@ -152,7 +152,7 @@ async function loadSettings(){
   $('appName').value=d.appName||'';
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
- $('gowaBaseUrl').value=d.gowaBaseUrl||'';
+ if($('gowaBaseUrl')) $('gowaBaseUrl').value=d.gowaBaseUrl||'';
  $('hiosoUrl').value=d.hiosoUrl||'http://pesonawifi.my.id:45126';
  $('hiosoUsername').value='';
  $('hiosoPassword').value='';
@@ -160,22 +160,22 @@ async function loadSettings(){
   d.hiosoUsernameConfigured && d.hiosoPasswordConfigured
    ? 'Username dan password HIOSO sudah tersimpan.'
    : 'Kredensial HIOSO belum lengkap.';
- $('gowaDeviceId').textContent=d.gowaDeviceId||'-';
+ if($('gowaDeviceId')) $('gowaDeviceId').textContent=d.gowaDeviceId||'-';
  $('forceHttps').checked=!!d.forceHttps;
 
  $('genieacsUsername').value=d.genieacsUsername||'';
  $('genieacsPassword').value=d.genieacsPassword||'';
- $('gowaUsername').value=d.gowaUsername||'';
- $('gowaPassword').value=d.gowaPassword||'';
+ if($('gowaUsername')) $('gowaUsername').value=d.gowaUsername||'';
+ if($('gowaPassword')) $('gowaPassword').value=d.gowaPassword||'';
 
  $('genieacsPassword').type='password';
- $('gowaPassword').type='password';
+ if($('gowaPassword')) $('gowaPassword').type='password';
  document.querySelectorAll('#ssidChecks input').forEach(c=>{
   c.checked=(d.ssidIndexes||[]).map(Number).includes(Number(c.value));
  });
  setLogo(d.logoUrl||'');
- $('waStatusDevice').textContent=d.gowaDeviceId||'';
- $('waStatusUrl').textContent=d.gowaBaseUrl||'';
+ if($('waStatusDevice')) $('waStatusDevice').textContent=d.gowaDeviceId||'';
+ if($('waStatusUrl')) $('waStatusUrl').textContent=d.gowaBaseUrl||'';
 }
 
 async function loadWaDevices(){
