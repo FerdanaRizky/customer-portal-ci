@@ -840,60 +840,43 @@ $('toggleHiosoPassword').onclick=()=>{
  $('toggleHiosoPassword').setAttribute('aria-label',visible?'Sembunyikan password':'Tampilkan password');
 };
 
-// Periksa status koneksi GenieACS dan HIOSO pada halaman Pengaturan.
-async function refreshSettingsConnectionStatus(){
- const genieBadge=$('genieacsConnectionStatus');
- const hiosoBadge=$('hiosoConnectionStatus');
- const setBadge=(el,state,label)=>{
-  if(!el)return;
-  el.className='connection-pill '+state;
-  el.replaceChildren();
-  const dot=document.createElement('span');
-  dot.className='connection-dot';
-  el.append(dot,document.createTextNode(label));
- };
- if(genieBadge){
-  setBadge(genieBadge,'is-checking','Memeriksa...');
-  try{
-   const health=await api('/api/admin/health');
-   const connected=health.checks?.genieacs?.status==='healthy';
-   setBadge(genieBadge,connected?'is-connected':'is-disconnected',connected?'Terhubung':'Terputus');
-  }catch(error){setBadge(genieBadge,'is-disconnected','Terputus');}
- }
- if(hiosoBadge){
-  setBadge(hiosoBadge,'is-checking','Memeriksa...');
-  try{
-   const result=await api('/api/admin/hioso/test',{method:'POST'});
-   setBadge(hiosoBadge,result.success?'is-connected':'is-disconnected',result.success?'Terhubung':'Terputus');
-  }catch(error){setBadge(hiosoBadge,'is-disconnected','Terputus');}
- }
+// Pemeriksaan koneksi manual dari sisi kanan status pada setiap kartu.
+function setSettingsConnectionBadge(id,state,label){
+ const el=$(id);
+ if(!el)return;
+ el.className='connection-pill '+state;
+ el.replaceChildren();
+ const dot=document.createElement('span');
+ dot.className='connection-dot';
+ el.append(dot,document.createTextNode(label));
 }
-if($('genieacsConnectionStatus')||$('hiosoConnectionStatus')) refreshSettingsConnectionStatus();
-
-// Uji koneksi HIOSO secara read-only.
-$('testHiosoConnection').onclick=async()=>{
- const button=$('testHiosoConnection');
- const message=$('hiosoConnectionMsg');
-
- button.disabled=true;
- message.textContent='Menghubungkan ke HIOSO OLT...';
-
+async function checkGenieacsConnection(){
+ const button=$('checkGenieacsConnection');
+ if(button)button.disabled=true;
+ setSettingsConnectionBadge('genieacsConnectionStatus','is-checking','Memeriksa...');
  try{
-  const result=await api('/api/admin/hioso/test',{
-   method:'POST'
-  });
-
-  if(result.success){
-   message.textContent='Terhubung ke HIOSO OLT. HTTP '+result.status+'.';
-  }else{
-   message.textContent='Koneksi gagal: '+(result.message||'Autentikasi atau koneksi OLT gagal.');
-  }
- }catch(e){
-  message.textContent='Koneksi gagal: '+e.message;
- }finally{
-  button.disabled=false;
- }
-};
+  const health=await api('/api/admin/health');
+  const connected=health.checks?.genieacs?.status==='healthy';
+  setSettingsConnectionBadge('genieacsConnectionStatus',connected?'is-connected':'is-disconnected',connected?'Terhubung':'Terputus');
+ }catch(error){
+  setSettingsConnectionBadge('genieacsConnectionStatus','is-disconnected','Terputus');
+ }finally{if(button)button.disabled=false;}
+}
+async function checkHiosoConnection(){
+ const button=$('checkHiosoConnection');
+ if(button)button.disabled=true;
+ setSettingsConnectionBadge('hiosoConnectionStatus','is-checking','Memeriksa...');
+ try{
+  const result=await api('/api/admin/hioso/test',{method:'POST'});
+  setSettingsConnectionBadge('hiosoConnectionStatus',result.success?'is-connected':'is-disconnected',result.success?'Terhubung':'Terputus');
+ }catch(error){
+  setSettingsConnectionBadge('hiosoConnectionStatus','is-disconnected','Terputus');
+ }finally{if(button)button.disabled=false;}
+}
+$('checkGenieacsConnection')?.addEventListener('click',checkGenieacsConnection);
+$('checkHiosoConnection')?.addEventListener('click',checkHiosoConnection);
+if($('genieacsConnectionStatus'))checkGenieacsConnection();
+if($('hiosoConnectionStatus'))checkHiosoConnection();
 
 $('uploadLogo').onclick=async()=>{
  const file=$('logoFile').files[0];
