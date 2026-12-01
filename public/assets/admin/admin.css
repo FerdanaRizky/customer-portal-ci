@@ -1208,10 +1208,31 @@ body.wa-modal-open {
 }
 .admin-edit-modal .wa-modal-dialog{
  width:min(100%,560px);
+ max-height:calc(100vh - 32px);
+ max-height:calc(100dvh - 32px);
+ display:flex;
+ flex-direction:column;
+ min-height:0;
+ overflow:hidden;
 }
+.admin-edit-modal{
+ position:fixed;
+ inset:0;
+ z-index:7000;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+ box-sizing:border-box;
+}
+.admin-edit-modal[hidden]{display:none!important}
+.admin-edit-modal .wa-modal-header{flex:0 0 auto}
 .admin-edit-modal .wa-modal-body{
- max-height:calc(90vh - 90px);
+ min-height:0;
+ max-height:calc(100vh - 150px);
+ max-height:calc(100dvh - 150px);
  overflow-y:auto;
+ overscroll-behavior:contain;
 }
 .admin-edit-modal .field{
  margin:0 0 15px;
