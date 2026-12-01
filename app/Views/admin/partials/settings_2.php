@@ -1,7 +1,10 @@
 <div class="card">
 <div class="settings-card-heading">
     <h2>GenieACS</h2>
-    <span id="genieacsConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+    <div class="connection-actions">
+        <span id="genieacsConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+        <button type="button" id="checkGenieacsConnection" class="secondary connection-refresh" title="Uji koneksi GenieACS" aria-label="Uji koneksi GenieACS">↻</button>
+    </div>
 </div>
 
 <div class="field">
