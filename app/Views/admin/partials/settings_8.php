@@ -1,5 +1,8 @@
 <div class="card">
-    <h2>HIOSO OLT</h2>
+    <div class="settings-card-heading">
+        <h2>HIOSO OLT</h2>
+        <span id="hiosoConnectionStatus" class="connection-pill is-checking"><span class="connection-dot"></span>Memeriksa...</span>
+    </div>
 
     <div class="field">
         <label>URL HIOSO OLT</label>
