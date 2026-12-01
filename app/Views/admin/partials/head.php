@@ -15,7 +15,7 @@
     }
 })();
 </script>
-<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261201-mobile-responsive1' ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261202-wa-modal-fix' ?>">
 </head>
 <body data-admin-page="<?= esc($pageKey ?? '') ?>">
 <main class="wrap">
