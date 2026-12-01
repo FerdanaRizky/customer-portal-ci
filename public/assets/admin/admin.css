@@ -2025,3 +2025,16 @@ html[data-theme="light"] .wa-pair-warning{
     .admin-global-header .admin-header-actions{gap:7px}
     .admin-sidebar{top:76px}
 }
+
+
+/* Status koneksi pada kartu pengaturan GenieACS dan HIOSO */
+.settings-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-card-heading h2{margin:0}
+.connection-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid var(--border);background:var(--surface)}
+.connection-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:var(--muted)}
+.connection-pill.is-connected{color:var(--success);border-color:var(--success)}
+.connection-pill.is-connected .connection-dot{background:var(--success)}
+.connection-pill.is-disconnected{color:var(--danger);border-color:var(--danger)}
+.connection-pill.is-disconnected .connection-dot{background:var(--danger)}
+.connection-pill.is-checking{color:var(--muted)}
+@media(max-width:600px){.settings-card-heading{align-items:flex-start;flex-wrap:wrap}}
