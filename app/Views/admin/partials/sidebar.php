@@ -1,17 +1,4 @@
 <aside class="admin-sidebar" id="adminSidebar">
-    <div class="sidebar-brand">
-    <?php if (!empty($logoUrl)): ?>
-        <img
-            src="<?= esc(base_url(ltrim($logoUrl, '/')), 'attr') ?>"
-            alt="Logo <?= esc($appName ?? 'Customer Portal', 'attr') ?>"
-            class="sidebar-brand-logo"
-        >
-    <?php endif; ?>
-
-    <strong><?= esc($appName ?? 'Customer Portal') ?></strong>
-    <small>Administrator Panel</small>
-    </div>
-
     <nav class="tabs" aria-label="Menu Admin">
 
         <a class="tab <?= ($activeMenu ?? '') === 'dashboard' ? 'active' : '' ?>"
