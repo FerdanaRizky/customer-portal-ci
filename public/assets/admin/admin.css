@@ -2728,7 +2728,7 @@ body.dashboard-onu-modal-open{overflow:hidden}
 .customer-signal-dialog{position:relative;z-index:1;display:flex;flex-direction:column;width:min(1050px,96vw);max-height:min(82vh,760px);background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
 .customer-signal-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
 .customer-signal-modal-head h2{margin:0}
-.customer-signal-close{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:23px;cursor:pointer}
+.customer-signal-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;min-width:34px;padding:0;margin:0;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-family:Arial,sans-serif;font-size:20px;font-weight:600;line-height:1;text-align:center;cursor:pointer;box-sizing:border-box}
 .customer-signal-modal-body{padding:16px 20px;overflow:auto;min-height:0}
 .customer-signal-modal-count{color:var(--muted);font-size:12px;margin-bottom:10px}
 .customer-signal-modal-table-wrap{width:100%;overflow:auto}
