@@ -1178,73 +1178,54 @@ $('refreshNewWaQr').onclick=requestNewWaQr;
 let customerCache=[];
 let customerPage=1;
 let customerHasMore=false;
-const customerPerPage=25;
+let customerPerPage=10;
 
 function renderCustomers(){
  const result=$('customerResult');
  const query=$('customerSearch').value.trim().toLowerCase();
-
  const filtered=customerCache.filter(item=>{
-  const searchable=[
-   item.phone,
-   item.id,
-   item.manufacturer,
-   item.model,
-   item.serialNumber
-  ].join(' ').toLowerCase();
-
+  const searchable=[item.phone,item.id,item.manufacturer,item.model,item.serialNumber].join(' ').toLowerCase();
   return searchable.includes(query);
  });
-
- $('customerCount').textContent=customerCache.length;
- $('customerLoadStatus').textContent='Halaman '+customerPage;
-
+ $('customerFooterInfo').textContent='Showing '+filtered.length+' perangkat pada halaman ini';
  if(!filtered.length){
-  result.innerHTML='<div class="customer-empty">'+
-   (query?'Tidak ada perangkat yang cocok pada halaman ini.':
-   'Belum ada perangkat pada halaman ini.')+
-   '</div>';
+  result.innerHTML='<div class="customer-empty">'+(query?'Tidak ada perangkat yang cocok pada halaman ini.':'Belum ada perangkat pada halaman ini.')+'</div>';
  }else{
   const rows=filtered.map(item=>{
    let lastInform='-';
    if(item.lastInform){
     const date=new Date(item.lastInform);
-    if(!Number.isNaN(date.getTime())){
-     lastInform=date.toLocaleString('id-ID');
-    }
+    if(!Number.isNaN(date.getTime())) lastInform=date.toLocaleString('id-ID');
    }
-
+   const tag=item.phone
+    ? '<span class="customer-tag">'+escapeOtpHtml(item.phone)+'</span>'
+    : '<span class="customer-na">N/A</span>';
    return '<tr>'+
-    '<td><strong>'+escapeOtpHtml(item.phone||'-')+'</strong></td>'+
-    '<td class="customer-device">'+escapeOtpHtml(item.id||'-')+'</td>'+
-    '<td>'+escapeOtpHtml(item.manufacturer||'-')+'</td>'+
-    '<td>'+escapeOtpHtml(item.model||'-')+'</td>'+
-    '<td>'+escapeOtpHtml(item.serialNumber||'-')+'</td>'+
+    '<td>'+tag+'</td>'+
+    '<td><strong>'+escapeOtpHtml(item.model||'-')+'</strong></td>'+
+    '<td>'+escapeOtpHtml(item.odp||'-')+'</td>'+
+    '<td><span class="customer-power customer-na">—</span></td>'+
+    '<td><span class="customer-device-status unavailable">—</span></td>'+
+    '<td>'+escapeOtpHtml(item.pppoe||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.ssid||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.device||'-')+'</td>'+
+    '<td><span class="customer-bridge unavailable">—</span></td>'+
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
+    '<td><div class="customer-row-actions">'+
+     '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
+     '<button type="button" class="customer-action view" title="Lihat" aria-label="Lihat" disabled>⌕</button>'+
+     '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
+    '</div></td>'+
    '</tr>';
   }).join('');
-
-  result.innerHTML=
-   '<div class="customer-table-info">Menampilkan '+
-   filtered.length+' dari '+customerCache.length+
-   ' perangkat pada halaman ini. Pencarian berlaku pada halaman aktif.</div>'+
-   '<div class="customer-table-wrap">'+
-    '<table class="customer-table">'+
-     '<thead><tr>'+
-      '<th>Nomor WhatsApp</th><th>Device ID</th>'+
-      '<th>Manufacturer</th><th>Model</th>'+
-      '<th>Serial Number</th><th>Last Inform</th>'+
-     '</tr></thead>'+
-     '<tbody>'+rows+'</tbody>'+
-    '</table>'+
-   '</div>';
+  result.innerHTML='<div class="customer-table-wrap"><table class="customer-table customer-ont-table">'+
+   '<thead><tr><th>Tags</th><th>ProductClass</th><th>ODP</th><th>RxPower</th><th>Status</th><th>PPPoE</th><th>SSID</th><th>Device</th><th>WanBridge</th><th>Last Inform</th><th>Actions ⚙</th></tr></thead>'+
+   '<tbody>'+rows+'</tbody></table></div>';
  }
-
  $('customerPrev').disabled=customerPage<=1;
  $('customerNext').disabled=!customerHasMore;
- $('customerPageInfo').textContent='Halaman '+customerPage;
+ $('customerPageInfo').textContent=String(customerPage);
 }
-
 async function loadCustomers(page=1){
  const result=$('customerResult');
  const button=$('customers');
@@ -1286,6 +1267,7 @@ $('customers').onclick=()=>loadCustomers(customerPage);
 $('customerSearch').addEventListener('input',renderCustomers);
 $('customerPrev').onclick=()=>loadCustomers(customerPage-1);
 $('customerNext').onclick=()=>loadCustomers(customerPage+1);
+$('customerPageSize')?.addEventListener('change',event=>{customerPerPage=Math.max(10,Math.min(100,Number(event.target.value)||10));loadCustomers(1);});
 $('logs').onclick=async()=>{
  try{$('logsResult').textContent=JSON.stringify(await api('/api/admin/logs'),null,2);}
  catch(e){$('logsResult').textContent=e.message;}
