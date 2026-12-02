@@ -1176,6 +1176,7 @@ $('backToWaQr').onclick=backToWaQr;
 $('copyWaPairCode').onclick=()=>GenUI.copy($('waPairCodeValue').textContent);
 $('refreshNewWaQr').onclick=requestNewWaQr;
 let customerCache=[];
+let customerSummary={excellent:0,fair:0,poor:0,offline:0};
 let customerPage=1;
 let customerHasMore=false;
 let customerPerPage=10;
@@ -1184,10 +1185,17 @@ function renderCustomers(){
  const result=$('customerResult');
  const query=$('customerSearch').value.trim().toLowerCase();
  const filtered=customerCache.filter(item=>{
-  const searchable=[item.phone,item.id,item.manufacturer,item.model,item.serialNumber].join(' ').toLowerCase();
+  const searchable=[item.phone,item.id,item.manufacturer,item.model,item.serialNumber,item.pppoe,item.device].join(' ').toLowerCase();
   return searchable.includes(query);
  });
+
+ const summary=customerSummary||{excellent:0,fair:0,poor:0,offline:0};
+ $('customerExcellentCount').textContent=summary.excellent??0;
+ $('customerFairCount').textContent=summary.fair??0;
+ $('customerPoorCount').textContent=summary.poor??0;
+ $('customerOfflineCount').textContent=summary.offline??0;
  $('customerFooterInfo').textContent='Showing '+filtered.length+' perangkat pada halaman ini';
+
  if(!filtered.length){
   result.innerHTML='<div class="customer-empty">'+(query?'Tidak ada perangkat yang cocok pada halaman ini.':'Belum ada perangkat pada halaman ini.')+'</div>';
  }else{
@@ -1197,6 +1205,11 @@ function renderCustomers(){
     const date=new Date(item.lastInform);
     if(!Number.isNaN(date.getTime())) lastInform=date.toLocaleString('id-ID');
    }
+   const rx=Number.isFinite(Number(item.rxPower)) && item.rxPower!==null
+    ? Number(item.rxPower) : null;
+   const signalClass=rx===null?'unavailable':(rx>=-23?'excellent':(rx>=-26?'fair':'poor'));
+   const signalText=rx===null?'—':escapeOtpHtml(rx+' dBm');
+   const status=String(item.status||'offline').toLowerCase()==='online';
    const tag=item.phone
     ? '<span class="customer-tag">'+escapeOtpHtml(item.phone)+'</span>'
     : '<span class="customer-na">N/A</span>';
@@ -1204,11 +1217,11 @@ function renderCustomers(){
     '<td>'+tag+'</td>'+
     '<td><strong>'+escapeOtpHtml(item.model||'-')+'</strong></td>'+
     '<td>'+escapeOtpHtml(item.odp||'-')+'</td>'+
-    '<td><span class="customer-power customer-na">—</span></td>'+
-    '<td><span class="customer-device-status unavailable">—</span></td>'+
+    '<td><span class="customer-power '+signalClass+'">'+signalText+'</span></td>'+
+    '<td><span class="customer-device-status '+(status?'online':'offline')+'">'+(status?'online':'offline')+'</span></td>'+
     '<td>'+escapeOtpHtml(item.pppoe||'-')+'</td>'+
     '<td>'+escapeOtpHtml(item.ssid||'-')+'</td>'+
-    '<td>'+escapeOtpHtml(item.device||'-')+'</td>'+
+    '<td>'+escapeOtpHtml(item.device??'-')+'</td>'+
     '<td><span class="customer-bridge unavailable">—</span></td>'+
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
@@ -1246,10 +1259,12 @@ async function loadCustomers(page=1){
   }
 
   customerCache=data.devices;
+  customerSummary=data.summary||{excellent:0,fair:0,poor:0,offline:0};
   customerHasMore=!!data.hasMore;
   renderCustomers();
  }catch(e){
   customerCache=[];
+  customerSummary={excellent:0,fair:0,poor:0,offline:0};
   customerHasMore=false;
   $('customerCount').textContent='0';
   $('customerLoadStatus').textContent='Gagal dimuat';
