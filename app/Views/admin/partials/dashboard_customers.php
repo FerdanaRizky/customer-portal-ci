@@ -1,9 +1,9 @@
 <section class="customer-page">
  <div class="customer-signal-grid">
-  <article class="customer-signal-card signal-excellent"><div><span>Excellent Signal</span><strong>—</strong></div><span class="signal-icon">↑</span></article>
-  <article class="customer-signal-card signal-fair"><div><span>Fair Signal</span><strong>—</strong></div><span class="signal-icon">⚠</span></article>
-  <article class="customer-signal-card signal-poor"><div><span>Poor Signal</span><strong>—</strong></div><span class="signal-icon">⚠</span></article>
-  <article class="customer-signal-card signal-offline"><div><span>Offline</span><strong>—</strong></div><span class="signal-icon">⊗</span></article>
+  <article class="customer-signal-card signal-excellent"><div><span>Excellent Signal</span><strong id="customerExcellentCount">0</strong></div><span class="signal-icon">↑</span></article>
+  <article class="customer-signal-card signal-fair"><div><span>Fair Signal</span><strong id="customerFairCount">0</strong></div><span class="signal-icon">⚠</span></article>
+  <article class="customer-signal-card signal-poor"><div><span>Poor Signal</span><strong id="customerPoorCount">0</strong></div><span class="signal-icon">⚠</span></article>
+  <article class="customer-signal-card signal-offline"><div><span>Offline</span><strong id="customerOfflineCount">0</strong></div><span class="signal-icon">⊗</span></article>
  </div>
  <section class="customer-ont-panel">
   <div class="customer-ont-heading">
