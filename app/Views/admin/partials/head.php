@@ -16,7 +16,7 @@
     }
 })();
 </script>
-<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261203-customer-genieacs-fields' ?>">
+<link rel="stylesheet" href="<?= base_url('assets/admin/admin.css') . '?v=20261203-customer-interactive-summary' ?>">
 </head>
 <body data-admin-page="<?= esc($pageKey ?? '') ?>">
 <main class="wrap">
