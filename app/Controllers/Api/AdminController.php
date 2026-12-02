@@ -1375,7 +1375,7 @@ class AdminController extends BaseController
                 'perPage' => $perPage,
                 'hasMore' => count($devices) === $perPage,
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Admin GenieACS device listing failed: {error}', [
                 'error' => $e->getMessage(),
             ]);
