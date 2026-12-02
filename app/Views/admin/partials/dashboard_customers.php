@@ -1,9 +1,9 @@
 <section class="customer-page">
  <div class="customer-signal-grid">
-  <article class="customer-signal-card signal-excellent"><div><span>Excellent Signal</span><strong id="customerExcellentCount">0</strong></div><span class="signal-icon">↑</span></article>
-  <article class="customer-signal-card signal-fair"><div><span>Fair Signal</span><strong id="customerFairCount">0</strong></div><span class="signal-icon">⚠</span></article>
-  <article class="customer-signal-card signal-poor"><div><span>Poor Signal</span><strong id="customerPoorCount">0</strong></div><span class="signal-icon">⚠</span></article>
-  <article class="customer-signal-card signal-offline"><div><span>Offline</span><strong id="customerOfflineCount">0</strong></div><span class="signal-icon">⊗</span></article>
+  <button type="button" class="customer-signal-card signal-excellent" data-signal-filter="excellent" aria-label="Lihat perangkat Excellent Signal"><div><span>Excellent Signal</span><strong id="customerExcellentCount">0</strong></div><span class="signal-icon">↑</span></button>
+  <button type="button" class="customer-signal-card signal-fair" data-signal-filter="fair" aria-label="Lihat perangkat Fair Signal"><div><span>Fair Signal</span><strong id="customerFairCount">0</strong></div><span class="signal-icon">⚠</span></button>
+  <button type="button" class="customer-signal-card signal-poor" data-signal-filter="poor" aria-label="Lihat perangkat Poor Signal"><div><span>Poor Signal</span><strong id="customerPoorCount">0</strong></div><span class="signal-icon">⚠</span></button>
+  <button type="button" class="customer-signal-card signal-offline" data-signal-filter="offline" aria-label="Lihat perangkat Offline"><div><span>Offline</span><strong id="customerOfflineCount">0</strong></div><span class="signal-icon">⊗</span></button>
  </div>
  <section class="customer-ont-panel">
   <div class="customer-ont-heading">
@@ -31,4 +31,11 @@
    </div>
   </div>
  </section>
+<div class="customer-signal-modal" id="customerSignalModal" hidden aria-hidden="true">
+ <div class="customer-signal-backdrop" data-signal-close></div>
+ <section class="customer-signal-dialog" role="dialog" aria-modal="true" aria-labelledby="customerSignalModalTitle">
+  <header class="customer-signal-modal-head"><h2 id="customerSignalModalTitle">Daftar Perangkat</h2><button type="button" class="customer-signal-close" data-signal-close aria-label="Tutup">×</button></header>
+  <div class="customer-signal-modal-body" id="customerSignalModalBody"></div>
+ </section>
+</div>
 </section>
