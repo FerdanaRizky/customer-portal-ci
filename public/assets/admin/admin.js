@@ -1180,6 +1180,7 @@ let customerSummary={excellent:0,fair:0,poor:0,offline:0};
 let customerPage=1;
 let customerHasMore=false;
 let customerPerPage=10;
+let customerAllCache=[];
 
 function renderCustomers(){
  const result=$('customerResult');
@@ -1246,7 +1247,7 @@ function openCustomerSignalModal(type){
  const body=$('customerSignalModalBody');
  const title=$('customerSignalModalTitle');
  if(!modal||!body||!title)return;
- const rows=customerCache.filter(item=>{
+ const rows=customerAllCache.filter(item=>{
   const online=String(item.status||'offline').toLowerCase()==='online';
   const rx=item.rxPower===null||item.rxPower===undefined||item.rxPower===''?null:Number(item.rxPower);
   if(type==='offline')return !online;
@@ -1297,11 +1298,13 @@ async function loadCustomers(page=1){
   }
 
   customerCache=data.devices;
+  customerAllCache=Array.isArray(data.signalDevices)?data.signalDevices:data.devices;
   customerSummary=data.summary||{excellent:0,fair:0,poor:0,offline:0};
   customerHasMore=!!data.hasMore;
   renderCustomers();
  }catch(e){
   customerCache=[];
+  customerAllCache=[];
   customerSummary={excellent:0,fair:0,poor:0,offline:0};
   customerHasMore=false;
   $('customerCount').textContent='0';
