@@ -2690,3 +2690,11 @@ body.dashboard-onu-modal-open{overflow:hidden}
  .customer-footer .customer-pagination{width:100%;justify-content:flex-end}
  .customer-search-new .customer-refresh{width:38px;min-width:38px;flex-basis:38px}
 }
+
+/* GenieACS values and optical signal status */
+.customer-power.excellent{background:#dcfce7;color:#15803d}
+.customer-power.fair{background:#fef3c7;color:#a16207}
+.customer-power.poor{background:#fee2e2;color:#b91c1c}
+.customer-power.unavailable{background:var(--surface2);color:var(--muted)}
+.customer-device-status.online{background:#dcfce7;color:#15803d}
+.customer-device-status.offline{background:#fee2e2;color:#b91c1c}
