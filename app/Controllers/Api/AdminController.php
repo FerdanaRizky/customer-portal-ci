@@ -1292,19 +1292,11 @@ class AdminController extends BaseController
         $skip = ($page - 1) * $perPage;
 
         try {
-            $query = (new GenieAcsClient())->request(
-                'GET',
-                'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.*,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices&limit=' .
-                $perPage . '&skip=' . $skip
-            );
-
-            $devices = [];
-            $signalSummary = [
-                'excellent' => 0,
-                'fair' => 0,
-                'poor' => 0,
-                'offline' => 0,
-            ];
+            $client = new GenieAcsClient();
+            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.*,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
+            $batchSize = 500;
+            $allDevices = [];
+            $offset = 0;
             $now = time();
 
             $readValue = static function ($source, string $key, $fallback = null) {
@@ -1320,62 +1312,86 @@ class AdminController extends BaseController
                 return $item ?? $fallback;
             };
 
-            foreach ($query as $device) {
-                if (!is_array($device)) {
-                    continue;
-                }
+            // Ambil seluruh perangkat secara bertahap agar ringkasan tidak
+            // hanya menghitung perangkat pada halaman tabel yang sedang dibuka.
+            do {
+                $batch = $client->request(
+                    'GET',
+                    'devices/?projection=' . $projection .
+                    '&limit=' . $batchSize . '&skip=' . $offset
+                );
 
-                $deviceInfo = $device['InternetGatewayDevice']['DeviceInfo'] ?? [];
-                $deviceIdInfo = $device['_deviceId'] ?? [];
-                $virtual = $device['VirtualParameters'] ?? [];
-
-                $phone = null;
-                foreach (($device['_tags'] ?? []) as $tag) {
-                    if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
-                        $phone = $matches[1];
-                        break;
+                foreach ($batch as $device) {
+                    if (!is_array($device)) {
+                        continue;
                     }
+
+                    $deviceInfo = $device['InternetGatewayDevice']['DeviceInfo'] ?? [];
+                    $deviceIdInfo = $device['_deviceId'] ?? [];
+                    $virtual = $device['VirtualParameters'] ?? [];
+
+                    $phone = null;
+                    foreach (($device['_tags'] ?? []) as $tag) {
+                        if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
+                            $phone = $matches[1];
+                            break;
+                        }
+                    }
+
+                    $rxPowerRaw = $readValue($virtual, 'RXPower');
+                    $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
+                    $lastInform = $device['_lastInform'] ?? null;
+                    $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
+                    $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= 300;
+
+                    $allDevices[] = [
+                        'id' => (string) ($device['_id'] ?? ''),
+                        'phone' => $phone,
+                        'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
+                        'model' => $deviceIdInfo['_ProductClass'] ?? $readValue($deviceInfo, 'ModelName'),
+                        'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
+                        'rxPower' => $rxPower,
+                        'status' => $isOnline ? 'online' : 'offline',
+                        'pppoe' => $readValue($virtual, 'pppoeUsername2'),
+                        'device' => $readValue($virtual, 'activedevices'),
+                        'lastInform' => $lastInform,
+                    ];
                 }
 
-                $rxPowerRaw = $readValue($virtual, 'RXPower');
-                $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
-                $lastInform = $device['_lastInform'] ?? null;
-                $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
-                $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= 300;
+                $received = count($batch);
+                $offset += $received;
+            } while ($received === $batchSize);
 
-                if (!$isOnline) {
+            $signalSummary = [
+                'excellent' => 0,
+                'fair' => 0,
+                'poor' => 0,
+                'offline' => 0,
+            ];
+
+            foreach ($allDevices as $device) {
+                if ($device['status'] === 'offline') {
                     $signalSummary['offline']++;
-                } elseif ($rxPower !== null && $rxPower >= -23) {
+                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= -23) {
                     $signalSummary['excellent']++;
-                } elseif ($rxPower !== null && $rxPower >= -26) {
+                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= -26) {
                     $signalSummary['fair']++;
-                } elseif ($rxPower !== null) {
+                } elseif ($device['rxPower'] !== null) {
                     $signalSummary['poor']++;
                 }
-
-                $devices[] = [
-                    'id' => (string) ($device['_id'] ?? ''),
-                    'phone' => $phone,
-                    'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
-                    'model' => $deviceIdInfo['_ProductClass'] ?? $readValue($deviceInfo, 'ModelName'),
-                    'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
-                    'rxPower' => $rxPower,
-                    'status' => $isOnline ? 'online' : 'offline',
-                    'pppoe' => $readValue($virtual, 'pppoeUsername2'),
-                    'device' => $readValue($virtual, 'activedevices'),
-                    'lastInform' => $lastInform,
-                ];
             }
 
             return $this->json([
                 'success' => true,
-                'devices' => $devices,
+                'devices' => array_slice($allDevices, $skip, $perPage),
+                'signalDevices' => $allDevices,
                 'summary' => $signalSummary,
+                'total' => count($allDevices),
                 'page' => $page,
                 'perPage' => $perPage,
-                'hasMore' => count($devices) === $perPage,
+                'hasMore' => ($skip + $perPage) < count($allDevices),
             ]);
-        } catch (\Throwable $e) {
+        } catch (\\Throwable $e) {
             log_message('error', 'Admin GenieACS device listing failed: {error}', [
                 'error' => $e->getMessage(),
             ]);
