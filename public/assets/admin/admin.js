@@ -1239,6 +1239,44 @@ function renderCustomers(){
  $('customerNext').disabled=!customerHasMore;
  $('customerPageInfo').textContent=String(customerPage);
 }
+
+function openCustomerSignalModal(type){
+ const labels={excellent:'Excellent Signal',fair:'Fair Signal',poor:'Poor Signal',offline:'Offline'};
+ const modal=$('customerSignalModal');
+ const body=$('customerSignalModalBody');
+ const title=$('customerSignalModalTitle');
+ if(!modal||!body||!title)return;
+ const rows=customerCache.filter(item=>{
+  const online=String(item.status||'offline').toLowerCase()==='online';
+  const rx=item.rxPower===null||item.rxPower===undefined||item.rxPower===''?null:Number(item.rxPower);
+  if(type==='offline')return !online;
+  if(!online||rx===null||!Number.isFinite(rx))return false;
+  if(type==='excellent')return rx>=-23;
+  if(type==='fair')return rx< -23&&rx>=-26;
+  return rx< -26;
+ });
+ title.textContent=labels[type]||'Daftar Perangkat';
+ if(!rows.length){
+  body.innerHTML='<div class="customer-empty">Tidak ada perangkat pada kategori ini di halaman yang sedang dimuat.</div>';
+ }else{
+  body.innerHTML='<div class="customer-signal-modal-count">'+rows.length+' perangkat</div><div class="customer-signal-modal-table-wrap"><table class="customer-signal-modal-table"><thead><tr><th>Nomor WhatsApp</th><th>ProductClass</th><th>RX Power</th><th>Status</th><th>PPPoE</th><th>Device</th><th>Last Inform</th></tr></thead><tbody>'+
+   rows.map(item=>{
+    const last=item.lastInform?new Date(item.lastInform).toLocaleString('id-ID'):'-';
+    return '<tr><td>'+escapeOtpHtml(item.phone||'N/A')+'</td><td>'+escapeOtpHtml(item.model||'-')+'</td><td>'+escapeOtpHtml(item.rxPower??'-')+' dBm</td><td>'+escapeOtpHtml(item.status||'offline')+'</td><td>'+escapeOtpHtml(item.pppoe||'-')+'</td><td>'+escapeOtpHtml(item.device??'-')+'</td><td>'+escapeOtpHtml(last)+'</td></tr>';
+   }).join('')+'</tbody></table></div>';
+ }
+ modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.classList.add('customer-modal-open');
+ const close=modal.querySelector('[data-signal-close]');if(close)close.focus();
+}
+function closeCustomerSignalModal(){
+ const modal=$('customerSignalModal');if(!modal)return;
+ modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.classList.remove('customer-modal-open');
+}
+document.querySelectorAll('[data-signal-filter]').forEach(button=>{
+ button.addEventListener('click',()=>openCustomerSignalModal(button.dataset.signalFilter));
+});
+document.querySelectorAll('#customerSignalModal [data-signal-close]').forEach(button=>button.addEventListener('click',closeCustomerSignalModal));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('customerSignalModal').hidden)closeCustomerSignalModal();});
 async function loadCustomers(page=1){
  const result=$('customerResult');
  const button=$('customers');
