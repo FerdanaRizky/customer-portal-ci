@@ -1244,6 +1244,9 @@ function renderCustomers(){
 function openCustomerSignalModal(type){
  const labels={excellent:'Excellent Signal',fair:'Fair Signal',poor:'Poor Signal',offline:'Offline'};
  const modal=$('customerSignalModal');
+ // Pindahkan popup langsung ke body agar tidak terpotong stacking context
+ // dari layout/header halaman admin.
+ if(modal && modal.parentElement!==document.body) document.body.appendChild(modal);
  const body=$('customerSignalModalBody');
  const title=$('customerSignalModalTitle');
  if(!modal||!body||!title)return;
