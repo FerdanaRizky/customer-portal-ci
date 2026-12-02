@@ -1294,11 +1294,31 @@ class AdminController extends BaseController
         try {
             $query = (new GenieAcsClient())->request(
                 'GET',
-                'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.*&limit=' .
+                'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.*,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices&limit=' .
                 $perPage . '&skip=' . $skip
             );
 
             $devices = [];
+            $signalSummary = [
+                'excellent' => 0,
+                'fair' => 0,
+                'poor' => 0,
+                'offline' => 0,
+            ];
+            $now = time();
+
+            $readValue = static function ($source, string $key, $fallback = null) {
+                if (!is_array($source) || !array_key_exists($key, $source)) {
+                    return $fallback;
+                }
+
+                $item = $source[$key];
+                if (is_array($item) && array_key_exists('_value', $item)) {
+                    return $item['_value'];
+                }
+
+                return $item ?? $fallback;
+            };
 
             foreach ($query as $device) {
                 if (!is_array($device)) {
@@ -1307,16 +1327,7 @@ class AdminController extends BaseController
 
                 $deviceInfo = $device['InternetGatewayDevice']['DeviceInfo'] ?? [];
                 $deviceIdInfo = $device['_deviceId'] ?? [];
-
-                $value = static function (array $source, string $key, $fallback = null) {
-                    $item = $source[$key] ?? null;
-
-                    if (is_array($item) && array_key_exists('_value', $item)) {
-                        return $item['_value'];
-                    }
-
-                    return $item ?? $fallback;
-                };
+                $virtual = $device['VirtualParameters'] ?? [];
 
                 $phone = null;
                 foreach (($device['_tags'] ?? []) as $tag) {
@@ -1326,24 +1337,45 @@ class AdminController extends BaseController
                     }
                 }
 
+                $rxPowerRaw = $readValue($virtual, 'RXPower');
+                $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
+                $lastInform = $device['_lastInform'] ?? null;
+                $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
+                $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= 300;
+
+                if (!$isOnline) {
+                    $signalSummary['offline']++;
+                } elseif ($rxPower !== null && $rxPower >= -23) {
+                    $signalSummary['excellent']++;
+                } elseif ($rxPower !== null && $rxPower >= -26) {
+                    $signalSummary['fair']++;
+                } elseif ($rxPower !== null) {
+                    $signalSummary['poor']++;
+                }
+
                 $devices[] = [
                     'id' => (string) ($device['_id'] ?? ''),
                     'phone' => $phone,
-                    'manufacturer' => $value($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
-                    'model' => $value($deviceInfo, 'ModelName', $deviceIdInfo['_ProductClass'] ?? null),
-                    'serialNumber' => $value($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
-                    'lastInform' => $device['_lastInform'] ?? null,
+                    'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
+                    'model' => $deviceIdInfo['_ProductClass'] ?? $readValue($deviceInfo, 'ModelName'),
+                    'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
+                    'rxPower' => $rxPower,
+                    'status' => $isOnline ? 'online' : 'offline',
+                    'pppoe' => $readValue($virtual, 'pppoeUsername2'),
+                    'device' => $readValue($virtual, 'activedevices'),
+                    'lastInform' => $lastInform,
                 ];
             }
 
             return $this->json([
                 'success' => true,
                 'devices' => $devices,
+                'summary' => $signalSummary,
                 'page' => $page,
                 'perPage' => $perPage,
                 'hasMore' => count($devices) === $perPage,
             ]);
-        } catch (\Throwable $e) {
+        } catch (\\Throwable $e) {
             log_message('error', 'Admin GenieACS device listing failed: {error}', [
                 'error' => $e->getMessage(),
             ]);
