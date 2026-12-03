@@ -2055,9 +2055,6 @@ class AdminController extends BaseController
             foreach ($values as $key => $value) {
                 if ($key === 'ssid_security') {
                     $allowedSecurity = array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))));
-                    if (!$allowedSecurity && $family === 'wlan') {
-                        $allowedSecurity = ['None', 'WEP-64', 'WEP-128', 'WPA', 'WPA2', 'WPA/WPA2', 'WPAand11i'];
-                    }
                     if (!$allowedSecurity || !in_array((string) $value, $allowedSecurity, true)) {
                         return $this->json(['success' => false, 'message' => 'Security Type tidak didukung oleh konfigurasi WiFi perangkat ini.'], 422);
                     }
@@ -2068,33 +2065,9 @@ class AdminController extends BaseController
                     $paths = $mappedPaths[$key] ?? [];
                 }
 
-                // Universal data-model defaults are used only when the vendor profile
-                // has no explicit mapping. The actual path must exist on this ONT
-                // and must belong to the selected SSID instance.
-                $standardPaths = [
-                    'ssid_name' => $family === 'wifi'
-                        ? ['Device.WiFi.SSID.' . $index . '.SSID', 'Device.WiFi.SSID.' . $index . '.Name']
-                        : ['InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.SSID'],
-                    'ssid_enable' => $family === 'wifi'
-                        ? ['Device.WiFi.SSID.' . $index . '.Enable', 'Device.WiFi.AccessPoint.' . $index . '.Enable']
-                        : ['InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.Enable'],
-                    'ssid_security' => $family === 'wifi'
-                        ? ['Device.WiFi.AccessPoint.' . $index . '.Security.ModeEnabled']
-                        : ['InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.BeaconType'],
-                    'ssid_channel' => $family === 'wifi'
-                        ? ['Device.WiFi.Radio.*.Channel']
-                        : ['InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.Channel'],
-                    'ssid_password' => $family === 'wifi'
-                        ? ['Device.WiFi.AccessPoint.' . $index . '.Security.KeyPassphrase']
-                        : [
-                            'InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.KeyPassphrase',
-                            'InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.PreSharedKey.1.KeyPassphrase',
-                            'InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.PreSharedKey.1.PreSharedKey',
-                        ],
-                ];
-                // Keep vendor-specific paths first, then try the common data model.
-                // A stale/inapplicable vendor path must not block a valid standard path.
-                $paths = array_values(array_unique(array_merge($paths, $standardPaths[$key] ?? [])));
+                // All writable parameter paths are read from the selected vendor
+                // profile or the Default / Generic profile configured in ACS Settings.
+                $paths = array_values(array_unique($paths));
                 if (!$paths) return $this->json(['success' => false, 'message' => 'Parameter ' . $key . ' tidak ditemukan pada mapping vendor maupun data model standar perangkat.'], 422);
                 $resolved = null;
                 foreach ($paths as $configuredPath) {
