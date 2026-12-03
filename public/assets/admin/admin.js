@@ -1206,7 +1206,7 @@ async function loadAcsWifiVendorOptions(selectedId=''){
  try{
   const result=await api('/api/admin/acs/vendors');
   const profiles=Array.isArray(result.profiles)?result.profiles:[];
-  select.replaceChildren(new Option('Pilih vendor profile (opsional untuk konfigurasi lama)',''));
+  select.replaceChildren(new Option('Default bersama — berlaku untuk semua vendor',''));
   profiles.forEach(profile=>{
    if(!Number(profile.is_active))return;
    const label=profile.vendor_name+' — '+(profile.product_patterns||profile.product_class||profile.manufacturer||'');
