@@ -124,6 +124,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <div class="dd-grid dd-info-grid">
      <div class="dd-info"><span class="dd-info-icon">⚙</span><div><small>Serial Number</small><strong><?= esc($showValue($device['serial_number'] ?? null)) ?></strong></div></div>
      <div class="dd-info"><span class="dd-info-icon">▣</span><div><small>Product Class</small><strong><?= esc($showValue($device['product_class'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">⌂</span><div><small>Manufacturer</small><strong><?= esc($showValue($device['manufacturer'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">◈</span><div><small>Model</small><strong><?= esc($showValue($device['model'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">◎</span><div><small>OUI</small><strong><?= esc($showValue($device['oui'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">▤</span><div><small>Hardware Version</small><strong><?= esc($showValue($device['hardware_version'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">⌘</span><div><small>Software Version</small><strong><?= esc($showValue($device['software_version'] ?? null)) ?></strong></div></div>
      <div class="dd-info"><span class="dd-info-icon">‹/›</span><div><small>Parameter Prefix</small><strong><?= esc($showValue($device['parameter_prefix'] ?? null)) ?></strong></div></div>
      <div class="dd-info"><span class="dd-info-icon">⌁</span><div><small>PPPoE Username</small><strong><?= esc($showValue($device['pppoe_username'] ?? null)) ?></strong></div></div>
     </div>
