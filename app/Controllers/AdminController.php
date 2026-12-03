@@ -459,15 +459,17 @@ class AdminController extends BaseController
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index, (string) $ssidFamily),
                     'channel' => $mappedSsidChannel ?? $params['Channel'] ?? null,
-                    'security_options' => array_values(array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))))),
+                    'security_options' => array_values(array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))))) ?: ($ssidFamily === 'wlan' ? ['None', 'WEP-64', 'WEP-128', 'WPA', 'WPA2', 'WPA/WPA2', 'WPAand11i'] : []),
                     'field_mappings' => [
-                        'ssid_enable' => $hasVendorMapping(['ssid_enable', 'ssid_status', 'wireless_enable']),
-                        'ssid_channel' => $hasVendorMapping(['ssid_channel', 'channel']),
-                        'ssid_name' => $hasVendorMapping(['ssid_name', 'network_name', 'ssid']),
-                        'ssid_security' => $hasVendorMapping(['ssid_security', 'security'])
-                            && trim((string) ($wifiSecurityConfig['security_types_mapping'] ?? '')) !== '',
-                        'ssid_password' => $wifiSecurityConfig !== null
-                            && trim((string) ($wifiSecurityConfig['password_parameter_path'] ?? '')) !== '',
+                        'ssid_enable' => $hasVendorMapping(['ssid_enable', 'ssid_status', 'wireless_enable']) || ($ssidFamily === 'wlan' && array_key_exists('Enable', $params)),
+                        'ssid_channel' => $hasVendorMapping(['ssid_channel', 'channel']) || ($ssidFamily === 'wlan' && array_key_exists('Channel', $params)),
+                        'ssid_name' => $hasVendorMapping(['ssid_name', 'network_name', 'ssid']) || ($ssidFamily === 'wlan' && array_key_exists('SSID', $params)),
+                        'ssid_security' => ($hasVendorMapping(['ssid_security', 'security'])
+                            && trim((string) ($wifiSecurityConfig['security_types_mapping'] ?? '')) !== '')
+                            || ($ssidFamily === 'wlan' && array_key_exists('BeaconType', $params)),
+                        'ssid_password' => ($wifiSecurityConfig !== null
+                            && trim((string) ($wifiSecurityConfig['password_parameter_path'] ?? '')) !== '')
+                            || ($ssidFamily === 'wlan' && (array_key_exists('KeyPassphrase', $params) || isset($params['PreSharedKey']))),
                     ],
                     'connected_devices' => is_numeric($connectedValue) ? (int) $connectedValue : 0,
                     'active' => $ssidIsActive,
