@@ -126,6 +126,31 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 .dd-toast{position:fixed;top:20px;right:20px;z-index:10050;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 40px));padding:13px 17px;border:1px solid rgba(34,197,94,.35);border-radius:12px;background:#10251f;color:#d1fae5;box-shadow:0 12px 35px rgba(0,0,0,.3);font-size:13px;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
 .dd-toast.is-visible{opacity:1;transform:translateY(0)}
 .dd-toast-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(34,197,94,.18);color:#4ade80;font-weight:700;flex:none}
+.dd-ssid-modal{width:min(100%,560px);max-height:min(90vh,760px);overflow:auto;background:#fff;color:#172033;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:0}
+.dd-ssid-modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 26px;border-bottom:1px solid #e5e7eb}
+.dd-ssid-modal-head h3{margin:0;font-size:19px;color:#111827}
+.dd-ssid-modal-close{border:0;background:transparent;color:#9ca3af;font-size:25px;cursor:pointer}
+.dd-ssid-modal-body{padding:20px 26px}
+.dd-ssid-field{margin-bottom:17px}
+.dd-ssid-field label{display:block;font-size:14px;font-weight:600;color:#374151;margin-bottom:7px}
+.dd-ssid-field input,.dd-ssid-field select{width:100%;height:46px;box-sizing:border-box;padding:10px 14px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827;font:inherit}
+.dd-ssid-field input:focus,.dd-ssid-field select:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.12)}
+.dd-ssid-inline{display:flex;gap:10px}
+.dd-ssid-inline input,.dd-ssid-inline select{flex:1;min-width:0}
+.dd-ssid-save-one{width:50px;flex:none;border:0;border-radius:9px;background:#8b12ed;color:#fff;font-size:20px;cursor:pointer}
+.dd-ssid-toggle-row{display:flex;justify-content:space-between;align-items:center}
+.dd-ssid-toggle{position:relative;width:54px;height:30px;flex:none}
+.dd-ssid-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.dd-ssid-toggle span{position:absolute;inset:0;border-radius:30px;background:#cbd5e1;cursor:pointer;transition:.2s}
+.dd-ssid-toggle span:after{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}
+.dd-ssid-toggle input:checked+span{background:#9814ed}
+.dd-ssid-toggle input:checked+span:after{transform:translateX(24px)}
+.dd-ssid-help{font-size:12px;color:#6b7280;margin-top:6px}
+.dd-ssid-modal-foot{display:flex;justify-content:flex-end;padding:18px 26px;border-top:1px solid #e5e7eb}
+.dd-ssid-error{display:none;color:#b91c1c;font-size:12px;margin-top:12px}
+.dd-ssid-error.is-visible{display:block}
+@media(max-width:560px){.dd-ssid-modal-head,.dd-ssid-modal-body,.dd-ssid-modal-foot{padding-left:17px;padding-right:17px}.dd-ssid-inline{gap:7px}}
+
 </style>
 
 <div class="device-detail-page" data-device-id="<?= esc((string) ($device['device_id'] ?? '')) ?>" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
@@ -139,6 +164,20 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <button class="dd-btn secondary" type="button" id="ddAddTagCancel">Batal</button>
     <button class="dd-btn" type="submit" id="ddAddTagSubmit">Tambah Tag</button>
    </div>
+  </form>
+ </div>
+ <div class="dd-modal-backdrop" id="ddSsidModal" aria-hidden="true">
+  <form class="dd-ssid-modal" id="ddSsidForm" role="dialog" aria-modal="true" aria-labelledby="ddSsidTitle">
+   <div class="dd-ssid-modal-head"><h3 id="ddSsidTitle">Edit SSID Configuration</h3><button type="button" class="dd-ssid-modal-close" id="ddSsidClose" aria-label="Close">×</button></div>
+   <div class="dd-ssid-modal-body">
+    <div class="dd-ssid-field"><div class="dd-ssid-toggle-row"><div><label for="ddSsidEnabled">Enable SSID</label><div class="dd-ssid-help" id="ddSsidEnabledHelp">WiFi network status</div></div><label class="dd-ssid-toggle"><input id="ddSsidEnabled" type="checkbox"><span></span></label></div></div>
+    <div class="dd-ssid-field"><label for="ddSsidChannel">Channel</label><select id="ddSsidChannel" disabled><option value="0">Auto (0)</option></select><div class="dd-ssid-help">Channel editing requires a channel parameter mapping in ACS settings. Current value is not changed.</div></div>
+    <div class="dd-ssid-field"><label for="ddSsidName">Network Name (SSID)</label><div class="dd-ssid-inline"><input id="ddSsidName" maxlength="32" required><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_name" aria-label="Save network name">✓</button></div></div>
+    <div class="dd-ssid-field"><label for="ddSsidSecurity">Security Type</label><div class="dd-ssid-inline"><input id="ddSsidSecurity" maxlength="80"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_security" aria-label="Save security type">✓</button></div><div class="dd-ssid-help">Value must match Security Types Mapping configured for this vendor.</div></div>
+    <div class="dd-ssid-field"><label for="ddSsidPassword">Password</label><div class="dd-ssid-inline"><input id="ddSsidPassword" type="password" minlength="8" maxlength="63" placeholder="Enter new password (leave empty to keep current)"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_password" aria-label="Save password">✓</button></div><div class="dd-ssid-help">Leave empty to keep current password. Must be 8–63 characters.</div></div>
+    <div class="dd-ssid-error" id="ddSsidError" role="alert"></div>
+   </div>
+   <div class="dd-ssid-modal-foot"><button class="dd-btn secondary" type="button" id="ddSsidCancel">Close</button></div>
   </form>
  </div>
  <div class="dd-toast" id="ddToast" role="status" aria-live="polite"><span class="dd-toast-icon">✓</span><span id="ddToastMessage"></span></div>
@@ -447,45 +486,69 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   catch(error){await showActionDialog('Gagal menghapus tag',error.message||'Gagal menghapus tag dari GenieACS.');}
  }));
 
- root.querySelectorAll('[data-ssid-edit]').forEach(button=>button.addEventListener('click',async()=>{
-  const family=button.dataset.ssidFamily||'';
-  const index=button.dataset.ssidIndex||'';
-  const values={};
-  const currentName=button.dataset.ssidName||'';
-  const name=window.prompt('Nama WiFi / SSID:',currentName);
-  if(name===null)return;
-  if(name.trim()!==currentName.trim())values.ssid_name=name.trim();
-  const currentSecurity=button.dataset.ssidSecurity||'';
-  const security=window.prompt('Mode keamanan WiFi (harus sesuai Security Types Mapping):',currentSecurity);
-  if(security===null)return;
-  if(security.trim()!==currentSecurity.trim())values.ssid_security=security.trim();
-  const currentActive=button.dataset.ssidActive==='true';
-  const enabled=window.confirm('Status SSID saat ini '+(currentActive?'ACTIVE':'INACTIVE')+'. Klik OK untuk mengaktifkan, Cancel untuk menonaktifkan.');
-  if(enabled!==currentActive)values.ssid_enable=enabled?'true':'false';
-  const password=window.prompt('Password WiFi baru (kosongkan jika tidak ingin mengubah password):');
-  if(password===null)return;
-  if(password!=='')values.ssid_password=password;
-  if(!Object.keys(values).length){alert('Tidak ada perubahan SSID.');return;}
-  if(!window.confirm('Kirim perubahan SSID '+index+' ke GenieACS sekarang?'))return;
-  button.disabled=true;
+ const ssidModal=root.querySelector('#ddSsidModal');
+ const ssidForm=root.querySelector('#ddSsidForm');
+ const ssidNameInput=root.querySelector('#ddSsidName');
+ const ssidSecurityInput=root.querySelector('#ddSsidSecurity');
+ const ssidPasswordInput=root.querySelector('#ddSsidPassword');
+ const ssidEnabledInput=root.querySelector('#ddSsidEnabled');
+ const ssidError=root.querySelector('#ddSsidError');
+ let activeSsidButton=null;
+ const closeSsidModal=()=>{ssidModal.classList.remove('is-open');ssidModal.setAttribute('aria-hidden','true');activeSsidButton=null;};
+ const openSsidModal=button=>{
+  activeSsidButton=button;
+  root.querySelector('#ddSsidTitle').textContent='Edit '+(button.dataset.ssidLabel||'SSID')+' Configuration';
+  ssidNameInput.value=button.dataset.ssidName||'';
+  ssidSecurityInput.value=button.dataset.ssidSecurity||'';
+  ssidPasswordInput.value='';
+  ssidEnabledInput.checked=button.dataset.ssidActive==='true';
+  root.querySelector('#ddSsidEnabledHelp').textContent=ssidEnabledInput.checked?'WiFi network is active':'WiFi network is inactive';
+  ssidError.textContent='';ssidError.classList.remove('is-visible');
+  ssidModal.classList.add('is-open');ssidModal.setAttribute('aria-hidden','false');
+ };
+ root.querySelectorAll('[data-ssid-edit]').forEach(button=>button.addEventListener('click',()=>openSsidModal(button)));
+ const saveSsidValues=async(values,submitButton=null)=>{
+  if(!activeSsidButton||!Object.keys(values).length)return;
+  const family=activeSsidButton.dataset.ssidFamily||'';
+  const index=activeSsidButton.dataset.ssidIndex||'';
+  if(values.ssid_password!==undefined&&(values.ssid_password.length<8||values.ssid_password.length>63)){
+   ssidError.textContent='Password WiFi harus 8–63 karakter.';ssidError.classList.add('is-visible');return;
+  }
+  if(values.ssid_name!==undefined&&(!values.ssid_name.trim()||values.ssid_name.length>32)){
+   ssidError.textContent='Nama SSID harus 1–32 karakter.';ssidError.classList.add('is-visible');return;
+  }
+  ssidError.classList.remove('is-visible');if(submitButton)submitButton.disabled=true;
   try{
    const headers={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'};
-   const response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",{
-    method:'POST',credentials:'same-origin',headers,
-    body:JSON.stringify({deviceId,family,index,values})
-   });
-   const raw=await response.text();
-   let result;
-   try{result=JSON.parse(raw);}catch(e){
-    const detail=raw.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim().slice(0,220);
-    throw new Error('Server tidak mengirim JSON (HTTP '+response.status+'). '+(detail||'Periksa log CodeIgniter/PHP.'));
-   }
+   const response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,family,index,values})});
+   const raw=await response.text();let result;
+   try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
    if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
-   alert(result.message||'Perintah perubahan SSID dikirim.');
-   window.location.reload();
-  }catch(error){alert(error.message||'Gagal mengubah SSID.');}
-  finally{button.disabled=false;}
+   showToast(result.message||'Konfigurasi SSID berhasil dikirim.');
+   if(values.ssid_name!==undefined)activeSsidButton.dataset.ssidName=values.ssid_name;
+   if(values.ssid_security!==undefined)activeSsidButton.dataset.ssidSecurity=values.ssid_security;
+   if(values.ssid_enable!==undefined)activeSsidButton.dataset.ssidActive=values.ssid_enable;
+   window.setTimeout(()=>window.location.reload(),700);
+  }catch(error){ssidError.textContent=error.message||'Gagal mengubah konfigurasi SSID.';ssidError.classList.add('is-visible');}
+  finally{if(submitButton)submitButton.disabled=false;}
+ };
+ root.querySelectorAll('[data-ssid-save-field]').forEach(button=>button.addEventListener('click',()=>{
+  const key=button.dataset.ssidSaveField;
+  const values={};
+  if(key==='ssid_name')values.ssid_name=ssidNameInput.value.trim();
+  if(key==='ssid_security')values.ssid_security=ssidSecurityInput.value.trim();
+  if(key==='ssid_password'){if(ssidPasswordInput.value===''){ssidError.textContent='Masukkan password baru atau biarkan tanpa menekan tombol simpan.';ssidError.classList.add('is-visible');return;}values.ssid_password=ssidPasswordInput.value;}
+  saveSsidValues(values,button);
  }));
+ ssidEnabledInput.addEventListener('change',()=>{
+  root.querySelector('#ddSsidEnabledHelp').textContent=ssidEnabledInput.checked?'WiFi network is active':'WiFi network is inactive';
+  saveSsidValues({ssid_enable:ssidEnabledInput.checked?'true':'false'});
+ });
+ ssidForm.addEventListener('submit',event=>event.preventDefault());
+ root.querySelector('#ddSsidClose').addEventListener('click',closeSsidModal);
+ root.querySelector('#ddSsidCancel').addEventListener('click',closeSsidModal);
+ ssidModal.addEventListener('click',event=>{if(event.target===ssidModal)closeSsidModal();});
+;
  root.querySelectorAll('[data-device-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const selected=tab.dataset.deviceTab;
   root.querySelectorAll('[data-device-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===tab)));
