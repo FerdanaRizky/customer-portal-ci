@@ -51,6 +51,25 @@
 </div>
 
 <div class="card">
+ <div class="settings-card-heading"><h2>WAN Connection Parameter Mapping</h2></div>
+ <p class="muted">Sesuaikan nama parameter WAN dengan struktur data ONT di GenieACS. Isi nama parameter tanpa prefix InternetGatewayDevice. Jika perangkat memakai nama vendor yang berbeda, masukkan beberapa alternatif dan pisahkan dengan koma. Nilai pertama yang ditemukan akan digunakan.</p>
+ <div class="row">
+  <div class="field"><label>VLAN Parameter</label><input id="wanParamVlan" type="text" placeholder="X_CT-COM_VLANID,X_HW_VLAN"></div>
+  <div class="field"><label>IP Address Parameter</label><input id="wanParamIpAddress" type="text" placeholder="ExternalIPAddress"></div>
+  <div class="field"><label>Username Parameter</label><input id="wanParamUsername" type="text" placeholder="Username"></div>
+  <div class="field"><label>Service Parameter</label><input id="wanParamService" type="text" placeholder="X_CT-COM_ServiceList,X_HW_SERVICELIST"></div>
+  <div class="field"><label>Connection Type Parameter</label><input id="wanParamType" type="text" placeholder="ConnectionType"></div>
+  <div class="field"><label>NAT Parameter</label><input id="wanParamNat" type="text" placeholder="NATEnabled"></div>
+  <div class="field"><label>Connection Status Parameter</label><input id="wanParamStatus" type="text" placeholder="ConnectionStatus"></div>
+  <div class="field"><label>LAN Binding Parameter</label><input id="wanParamLanBindings" type="text" placeholder="X_CT-COM_LANBIND,X_HW_LANBIND"></div>
+  <div class="field"><label>WiFi Binding Parameter</label><input id="wanParamWifiBindings" type="text" placeholder="X_CT-COM_WLANBIND,X_HW_WLANBIND"></div>
+ </div>
+ <div class="status"><span class="dot ok"></span><div><strong>Catatan</strong><p class="muted" style="margin:6px 0 0">WAN IP menampilkan VLAN, IP Address, Service, Type, dan NAT. WAN PPP menampilkan VLAN, Username, IP Address, Service, Type, NAT, serta LAN/WiFi bindings. Parameter yang tidak tersedia pada GenieACS akan ditampilkan sebagai N/A atau tidak ditampilkan sebagai binding aktif.</p></div></div>
+ <div class="actions" style="justify-content:flex-end"><button type="button" id="saveWanParameters">Simpan WAN Parameter Mapping</button></div>
+ <p class="message" id="wanParametersMsg"></p>
+</div>
+
+<div class="card">
  <div class="settings-card-heading"><h2>Range RX Power Configuration</h2></div>
  <p class="muted">Atur batas kategori kualitas sinyal ONT berdasarkan nilai RX Power dalam dBm.</p>
  <div class="row">
