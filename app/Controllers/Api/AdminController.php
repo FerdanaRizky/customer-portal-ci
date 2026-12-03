@@ -2378,6 +2378,13 @@ class AdminController extends BaseController
                         return $profile;
                     }
                 }
+                // Fall back to the administrator-configured generic profile only
+                // after no vendor-specific profile matched the device identity.
+                foreach ($profiles as $profile) {
+                    if (strcasecmp(trim((string) ($profile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
+                        return $profile;
+                    }
+                }
                 return null;
             };
 
