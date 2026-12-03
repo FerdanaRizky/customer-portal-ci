@@ -16,6 +16,7 @@ $routes->get('admin/login', 'AdminController::login');
 $routes->get('admin', 'AdminController::index');
 $routes->get('admin/dashboard', 'AdminController::dashboard');
 $routes->get('admin/data-pelanggan', 'AdminController::dataPelanggan');
+$routes->get('devices/(:segment)', 'AdminController::deviceDetail/$1');
 $routes->get('admin/log-otp-wa', 'AdminController::logOtpWa');
 $routes->get('admin/log-aplikasi', 'AdminController::logAplikasi');
 $routes->get('admin/whatsapp', 'AdminController::whatsapp');
