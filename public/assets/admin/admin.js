@@ -1227,7 +1227,9 @@ function renderCustomers(){
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
-     '<button type="button" class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" '+(item.serialNumber&&item.phone?'data-device-url="'+escapeOtpHtml('/admin/devices/'+item.serialNumber+'-'+String(item.phone).replace(/\D/g,'')+'-'+String(item.model||'').trim().replace(/[^a-zA-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,''))+'"':'disabled')+'>⌕</button>'+
+     (item.serialNumber&&item.phone&&item.model
+      ? '<a class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" href="'+escapeOtpHtml('/admin/devices/'+[item.serialNumber,String(item.phone).replace(/\D/g,''),String(item.model).trim().replace(/[^a-zA-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')].join('-'))+'">⌕</a>'
+      : '<button type="button" class="customer-action view" title="Nomor serial, WhatsApp, atau model belum tersedia" aria-label="Detail ONT belum tersedia" disabled>⌕</button>')+
      '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
     '</div></td>'+
    '</tr>';
@@ -1322,11 +1324,12 @@ async function loadCustomers(page=1){
  }
 }
 
+// Tombol lihat memakai tautan native agar navigasi tetap berjalan
+// meskipun event handler halaman lain melakukan preventDefault.
 $('customerResult').addEventListener('click',event=>{
- const button=event.target.closest('.customer-action.view');
- if(!button||button.disabled)return;
- const target=button.dataset.deviceUrl;
- if(target)window.location.href=target;
+ const link=event.target.closest('a.customer-action.view');
+ if(!link)return;
+ if(!link.getAttribute('href'))event.preventDefault();
 });
 $('customers').onclick=()=>loadCustomers(customerPage);
 $('customerSearch').addEventListener('input',renderCustomers);
