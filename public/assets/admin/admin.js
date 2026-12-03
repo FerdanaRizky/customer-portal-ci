@@ -1,5 +1,12 @@
 
-const missingElement = new Proxy({}, { get: () => () => {}, set: () => true });
+const missingElement = new Proxy({}, {
+ get: (_, property) => {
+  if (property === 'querySelectorAll') return () => [];
+  if (property === 'querySelector') return () => null;
+  return () => {};
+ },
+ set: () => true
+});
 const $ = id => document.getElementById(id) || missingElement;
 let csrfHash = null;
 let settingsCache = {};
