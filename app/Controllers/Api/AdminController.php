@@ -1345,49 +1345,58 @@ class AdminController extends BaseController
 
     public function saveVendorProfile()
     {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-
+        if ($r = $this->guard()) return $r;
         $d = $this->request->getJSON(true) ?: $this->request->getPost();
-        if (!is_array($d)) {
-            return $this->json(['success' => false, 'message' => 'Format profil vendor tidak valid.'], 422);
-        }
+        if (!is_array($d)) return $this->json(['success' => false, 'message' => 'Format profil vendor tidak valid.'], 422);
 
         $vendor = trim((string) ($d['vendor_name'] ?? ''));
         $manufacturer = trim((string) ($d['manufacturer'] ?? ''));
         $oui = strtoupper(preg_replace('/[^0-9A-F]/i', '', (string) ($d['oui'] ?? '')));
         $productClass = trim((string) ($d['product_class'] ?? ''));
         $model = trim((string) ($d['model'] ?? ''));
+        $manufacturerPatterns = trim((string) ($d['manufacturer_patterns'] ?? $manufacturer));
+        $productPatterns = trim((string) ($d['product_patterns'] ?? $productClass . ($model !== '' ? ', ' . $model : '')));
         $description = trim((string) ($d['description'] ?? ''));
         $priority = (int) ($d['match_priority'] ?? 100);
         $active = filter_var($d['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
-
+        $fields = [
+            'parameter_prefix' => 100,
+            'manufacturer_patterns' => 2000,
+            'product_patterns' => 2000,
+            'service_list_path' => 500,
+            'lan_binding_path' => 500,
+            'vlan_id_path' => 500,
+            'http_wan_enable_path' => 500,
+            'firewall_level_path' => 500,
+        ];
+        $extra = [];
+        foreach ($fields as $key => $max) {
+            $value = trim((string) ($d[$key] ?? ''));
+            if (mb_strlen($value) > $max) return $this->json(['success' => false, 'message' => 'Field ' . $key . ' melebihi batas karakter.'], 422);
+            $extra[$key] = $value;
+        }
         if ($vendor === '' || mb_strlen($vendor) > 100
             || mb_strlen($manufacturer) > 150 || mb_strlen($productClass) > 150
             || mb_strlen($model) > 150 || mb_strlen($description) > 255
+            || mb_strlen($manufacturerPatterns) > 2000 || mb_strlen($productPatterns) > 2000
             || ($oui !== '' && !preg_match('/^[0-9A-F]{6,12}$/', $oui))
             || $priority < 0 || $priority > 9999) {
-            return $this->json(['success' => false, 'message' => 'Nama vendor wajib diisi. Panjang data, format OUI (6–12 digit heksadesimal), atau prioritas tidak valid.'], 422);
+            return $this->json(['success' => false, 'message' => 'Nama vendor, panjang data, format OUI, atau prioritas tidak valid.'], 422);
         }
 
         $db = db_connect();
         $id = (int) ($d['id'] ?? 0);
-        $row = [
-            'vendor_name' => $vendor,
-            'manufacturer' => $manufacturer,
-            'oui' => $oui,
-            'product_class' => $productClass,
-            'model' => $model,
-            'description' => $description,
-            'match_priority' => $priority,
-            'is_active' => $active ? 1 : 0,
+        $row = array_merge([
+            'vendor_name' => $vendor, 'manufacturer' => $manufacturer, 'oui' => $oui,
+            'product_class' => $productClass, 'model' => $model, 'description' => $description,
+            'match_priority' => $priority, 'is_active' => $active ? 1 : 0,
             'updated_at' => date('Y-m-d H:i:s'),
-        ];
-
+        ], $extra, [
+            'manufacturer_patterns' => $manufacturerPatterns,
+            'product_patterns' => $productPatterns,
+        ]);
         if ($id > 0) {
-            $exists = $db->table('acs_vendor_profiles')->where('id', $id)->countAllResults();
-            if (!$exists) {
+            if (!$db->table('acs_vendor_profiles')->where('id', $id)->countAllResults()) {
                 return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
             }
             $db->table('acs_vendor_profiles')->where('id', $id)->update($row);
@@ -1396,15 +1405,10 @@ class AdminController extends BaseController
             $db->table('acs_vendor_profiles')->insert($row);
             $id = (int) $db->insertID();
         }
-
         $this->audit('acs.vendor_profile_saved', session('admin.username'), [
-            'profileId' => $id,
-            'vendor' => $vendor,
-            'manufacturer' => $manufacturer,
-            'productClass' => $productClass,
-            'active' => $active,
+            'profileId' => $id, 'vendor' => $vendor, 'manufacturerPatterns' => $manufacturerPatterns,
+            'productPatterns' => $productPatterns, 'active' => $active,
         ]);
-
         return $this->json(['success' => true, 'id' => $id, 'message' => 'Profil vendor berhasil disimpan.']);
     }
 
