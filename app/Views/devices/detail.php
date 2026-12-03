@@ -292,7 +292,17 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
         $label = strtolower((string) ($item['label'] ?? $item['key'] ?? ''));
         return str_contains($label, 'fault') || str_contains($label, 'alarm');
       }));
+      $securityItems = array_values(array_filter($systemItems, static function($item) {
+        return in_array((string) ($item['key'] ?? ''), ['http_wan_enable_path', 'firewall_level_path'], true);
+      }));
     ?>
+    <?php if ($securityItems): ?>
+     <section class="dd-config-group"><h3>Vendor Security Configuration</h3><div class="dd-grid dd-data-grid">
+      <?php foreach ($securityItems as $securityItem): ?>
+       <article class="dd-data-item"><small><?= esc($showValue($securityItem['label'] ?? null, 'Security Parameter')) ?></small><strong><?= esc($showValue($securityItem['value'] ?? null)) ?></strong></article>
+      <?php endforeach ?>
+     </div></section>
+    <?php endif ?>
     <div class="dd-system-stack">
      <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password"><?= $superPass !== null && $superPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
      <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value"><?= $userPass !== null && $userPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
