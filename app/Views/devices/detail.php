@@ -179,7 +179,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
         } else {
           echo '<div class="dd-binding-tiles">';
           foreach ($items as $item) {
-            echo '<div class="dd-binding-tile"><span>' . esc((string) $item) . '</span><small>' . esc((string) $item) . '</small></div>';
+            $itemLabel = trim((string) $item);
+            $itemNumber = preg_match('/^(?:LAN|SSID)(\\d+)$/i', $itemLabel, $tileMatch)
+              ? $tileMatch[1] : $itemLabel;
+            echo '<div class="dd-binding-tile"><span>' . esc($itemNumber) . '</span><small>' . esc($itemLabel) . '</small></div>';
           }
           echo '</div>';
         }
