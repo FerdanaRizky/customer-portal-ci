@@ -1798,28 +1798,34 @@ class AdminController extends BaseController
         $data = $this->request->getJSON(true) ?: $this->request->getPost();
         $deviceId = trim((string) ($data['deviceId'] ?? ''));
         $objectName = trim((string) ($data['objectName'] ?? ''));
+
         if ($deviceId === '' || mb_strlen($deviceId) > 512
             || ($objectName !== '' && !preg_match('/^[A-Za-z0-9_.-]+$/', $objectName))) {
             return $this->json(['success' => false, 'message' => 'Identitas perangkat atau objek refresh tidak valid.'], 422);
         }
+
         try {
+            // Kirim task langsung ke NBI GenieACS; hindari lookup terpisah
+            // yang dapat false-negative akibat perbedaan encoding _id.
             $client = new GenieAcsClient();
-            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
-            $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
-            if (empty($matches)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
             $result = $client->refreshObject($deviceId, $objectName, true);
+
             $this->audit('acs.device_detail_refresh_requested', session('admin.username'), [
                 'deviceId' => $deviceId, 'objectName' => $objectName,
             ]);
+
             return $this->json([
                 'success' => true,
-                'message' => 'Permintaan refresh berhasil dikirim ke GenieACS.',
+                'message' => 'Permintaan Summon berhasil dikirim ke GenieACS.',
                 'taskId' => $result['taskId'] ?? '',
                 'httpStatus' => $result['httpStatus'] ?? null,
             ]);
-        } catch (\Throwable $e) {
+        } catch (\\Throwable $e) {
             log_message('error', 'Device detail refresh gagal: {error}', ['error' => $e->getMessage()]);
-            return $this->json(['success' => false, 'message' => 'Gagal mengirim refresh ke GenieACS. Periksa koneksi ACS dan Connection Request ONT.'], 502);
+            return $this->json([
+                'success' => false,
+                'message' => 'GenieACS gagal menerima Summon: ' . $e->getMessage(),
+            ], 502);
         }
     }
 
