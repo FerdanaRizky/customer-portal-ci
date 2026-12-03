@@ -6,9 +6,9 @@
             <span class="nav-icon">⌂</span> Dashboard
         </a>
 
-        <a class="tab <?= ($activeMenu ?? '') === 'customers' ? 'active' : '' ?>"
-           href="<?= site_url('admin/data-pelanggan') ?>">
-            <span class="nav-icon">♙</span> Data Pelanggan
+        <a class="tab <?= ($activeMenu ?? '') === 'onu' ? 'active' : '' ?>"
+           href="<?= site_url('admin/onu') ?>">
+            <span class="nav-icon">♙</span> ONU
         </a>
 
         <a class="tab <?= ($activeMenu ?? '') === 'whatsapp' ? 'active' : '' ?>"
