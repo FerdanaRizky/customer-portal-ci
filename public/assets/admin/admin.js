@@ -1849,12 +1849,43 @@ async function loadCustomers(page=1){
 
 // Tombol lihat memakai tautan native agar navigasi tetap berjalan
 // meskipun event handler halaman lain melakukan preventDefault.
+let ontDeleteConfirmResolve=null;
+function confirmOntDelete(deviceId){
+ const modal=$('ontDeleteConfirmModal');
+ const device=$('ontDeleteConfirmDevice');
+ if(!modal)return Promise.resolve(false);
+ if(device)device.textContent=deviceId;
+ modal.hidden=false;
+ modal.setAttribute('aria-hidden','false');
+ document.body.classList.add('ont-confirm-open');
+ $('ontDeleteConfirmCancel')?.focus();
+ return new Promise(resolve=>{ontDeleteConfirmResolve=resolve;});
+}
+function closeOntDeleteConfirm(confirmed){
+ const modal=$('ontDeleteConfirmModal');
+ if(!modal||modal.hidden)return;
+ modal.hidden=true;
+ modal.setAttribute('aria-hidden','true');
+ document.body.classList.remove('ont-confirm-open');
+ const resolve=ontDeleteConfirmResolve;
+ ontDeleteConfirmResolve=null;
+ if(resolve)resolve(!!confirmed);
+}
+$('ontDeleteConfirmCancel')?.addEventListener('click',()=>closeOntDeleteConfirm(false));
+$('ontDeleteConfirmAccept')?.addEventListener('click',()=>closeOntDeleteConfirm(true));
+$('ontDeleteConfirmModal')?.addEventListener('click',event=>{
+ if(event.target===$('ontDeleteConfirmModal'))closeOntDeleteConfirm(false);
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('ontDeleteConfirmModal')?.hidden)closeOntDeleteConfirm(false);
+});
+
 $('customerResult').addEventListener('click',async event=>{
  const remove=event.target.closest('button.customer-action.delete');
  if(remove){
   const deviceId=remove.dataset.deviceId;
   if(!deviceId)return;
-  if(!window.confirm('Hapus perangkat ini dari database GenieACS?\n\nPerangkat akan dihapus dari daftar ONT Portal dan GenieACS. Jika ONT mengirim inform kembali, perangkat dapat terdaftar lagi.'))return;
+  if(!await confirmOntDelete(deviceId))return;
   remove.disabled=true;
   remove.classList.add('is-loading');
   try{
@@ -1876,7 +1907,7 @@ $('customerResult').addEventListener('click',async event=>{
   refresh.disabled=true;
   refresh.classList.add('is-loading');
   try{
-   const response=await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
+   const response=await api('/api/admin/genieacs/device/summon',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
    showAdminToast(response.message||'Permintaan Summon All dikirim ke GenieACS.','success');
   }catch(error){
    showAdminToast('Summon All gagal: '+error.message,'error');
