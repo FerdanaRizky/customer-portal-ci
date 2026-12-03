@@ -2805,3 +2805,24 @@ body.ont-confirm-open{overflow:hidden}
 @media(max-width:760px){
  .admin-sidebar{min-height:calc(100vh - 24px);}
 }
+
+
+/* Keep desktop sidebar fixed while the main content scrolls */
+@media(min-width:761px){
+ .admin-sidebar{
+  position:fixed;
+  top:18px;
+  bottom:18px;
+  left:24px;
+  width:245px;
+  height:calc(100vh - 36px);
+  min-height:0;
+  max-height:calc(100vh - 36px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  z-index:900;
+  overscroll-behavior:contain;
+ }
+ .admin-sidebar .tabs{flex:1 0 auto;}
+ .admin-sidebar .sidebar-footer{flex:none;}
+}
