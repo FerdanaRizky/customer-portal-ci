@@ -2737,3 +2737,23 @@ body.dashboard-onu-modal-open{overflow:hidden}
 .customer-signal-modal-table th{background:var(--surface2);position:sticky;top:0}
 body.customer-modal-open{overflow:hidden}
 @media(max-width:600px){.customer-signal-modal{padding:10px}.customer-signal-dialog{width:100%;max-height:88vh}.customer-signal-modal-head,.customer-signal-modal-body{padding:13px}}
+
+
+/* ONT delete confirmation modal - themed, replaces browser confirm() */
+.ont-confirm-modal[hidden]{display:none!important}
+.ont-confirm-modal{position:fixed;inset:0;z-index:6500;display:flex;align-items:center;justify-content:center;padding:18px}
+.ont-confirm-backdrop{position:absolute;inset:0;background:rgba(2,6,18,.78);backdrop-filter:blur(5px)}
+.ont-confirm-dialog{position:relative;display:flex;gap:15px;width:min(460px,100%);padding:23px;background:var(--surface);border:1px solid var(--border);border-radius:17px;box-shadow:0 24px 70px rgba(0,0,0,.48);color:var(--text)}
+.ont-confirm-icon{display:flex;flex:0 0 38px;width:38px;height:38px;align-items:center;justify-content:center;border-radius:50%;background:rgba(220,38,38,.14);color:#ef4444;font-size:22px;font-weight:800}
+.ont-confirm-content{min-width:0;flex:1}
+.ont-confirm-content h3{margin:3px 0 10px;font-size:17px;color:var(--text)}
+.ont-confirm-content p{margin:0 0 9px;color:var(--muted);font-size:13px;line-height:1.55}
+.ont-confirm-content .ont-confirm-warning{color:#f59e0b}
+.ont-confirm-device{margin-top:12px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.ont-confirm-device strong{color:var(--text);font-weight:600}
+.ont-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:19px}
+.ont-confirm-actions button{min-width:92px;padding:9px 13px;border-radius:8px;font-weight:600}
+.ont-confirm-actions .danger{border:1px solid #b91c1c;background:#dc2626;color:#fff}
+.ont-confirm-actions .danger:hover{background:#b91c1c}
+body.ont-confirm-open{overflow:hidden}
+@media(max-width:520px){.ont-confirm-dialog{padding:18px;gap:11px}.ont-confirm-actions button{flex:1}}
