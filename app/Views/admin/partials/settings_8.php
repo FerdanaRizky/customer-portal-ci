@@ -161,6 +161,11 @@
             .wifi-suggest button:hover{background:#f1e5fb;color:#6b21a8}
         </style>
         <div class="field">
+            <label>Vendor Profile</label>
+            <select id="acsWifiVendorProfile"><option value="">Pilih vendor profile (opsional untuk konfigurasi lama)</option></select>
+            <small class="muted">Pilih vendor dari Vendor Profile agar konfigurasi keamanan dan password mengikuti perangkat yang terdeteksi.</small>
+        </div>
+        <div class="field">
             <label>Product Class *</label>
             <input type="hidden" id="acsWifiProductClasses">
             <div class="wifi-token-box" id="acsWifiProductClassesBox"><input class="wifi-token-input" id="acsWifiProductClassesInput" placeholder="e.g., HS8145C, hg8245h, EG8145V5"></div>
