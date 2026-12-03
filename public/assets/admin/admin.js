@@ -1048,6 +1048,13 @@ $('saveAcsVendorProfile')?.addEventListener('click',async()=>{
 $('resetAcsVendorProfile')?.addEventListener('click',()=>{resetAcsVendorProfileForm();$('acsVendorProfileMsg').textContent='Form siap untuk kelompok vendor baru.';});
 
 
+document.querySelectorAll('[data-vendor-subtab]').forEach(tab=>{
+ tab.addEventListener('click',()=>{
+  const selected=tab.dataset.vendorSubtab;
+  document.querySelectorAll('[data-vendor-subtab]').forEach(item=>item.setAttribute('aria-selected',String(item===tab)));
+  document.querySelectorAll('[data-vendor-subpanel]').forEach(panel=>{panel.hidden=panel.dataset.vendorSubpanel!==selected;});
+ });
+});
 /* WiFi Security Config per Product Class. */
 function closeAcsWifiConfigModal(){
  const modal=$('acsWifiConfigModal');if(modal)modal.hidden=true;
