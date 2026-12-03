@@ -1853,12 +1853,21 @@ let ontDeleteConfirmResolve=null;
 function confirmOntDelete(deviceId){
  const modal=$('ontDeleteConfirmModal');
  const device=$('ontDeleteConfirmDevice');
- if(!modal)return Promise.resolve(false);
+ if(!modal){
+  showAdminToast('Dialog konfirmasi Hapus ONT tidak ditemukan. Muat ulang halaman.', 'error');
+  return Promise.resolve(false);
+ }
+
+ // Letakkan modal langsung di body agar tidak tertutup atau terpotong
+ // oleh overflow/transform pada panel tabel ONT.
+ if(modal.parentElement!==document.body) document.body.appendChild(modal);
+
  if(device)device.textContent=deviceId;
  modal.hidden=false;
  modal.setAttribute('aria-hidden','false');
  document.body.classList.add('ont-confirm-open');
  $('ontDeleteConfirmCancel')?.focus();
+
  return new Promise(resolve=>{ontDeleteConfirmResolve=resolve;});
 }
 function closeOntDeleteConfirm(confirmed){
