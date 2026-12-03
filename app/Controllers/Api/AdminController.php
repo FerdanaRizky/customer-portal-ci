@@ -3564,6 +3564,75 @@ class AdminController extends BaseController
         }
     }
 
+    public function updateNetworkMapNode(int $id)
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        if (!is_array($d)) return $this->json(['success' => false, 'message' => 'Data lokasi tidak valid.'], 422);
+        $d['id'] = $id;
+        // Reuse the same validation and persistence path as create.
+        return $this->saveNetworkMapNodeWithData($d);
+    }
+
+    private function saveNetworkMapNodeWithData(array $d)
+    {
+        $type = strtolower(trim((string) ($d['node_type'] ?? '')));
+        $name = trim((string) ($d['name'] ?? ''));
+        $lat = $d['latitude'] ?? null;
+        $lng = $d['longitude'] ?? null;
+        $allowedTypes = ['server', 'odc', 'odp', 'ont'];
+        if (!in_array($type, $allowedTypes, true) || $name === '' || mb_strlen($name) > 160
+            || !is_numeric($lat) || !is_numeric($lng)
+            || (float) $lat < -90 || (float) $lat > 90
+            || (float) $lng < -180 || (float) $lng > 180) {
+            return $this->json(['success' => false, 'message' => 'Tipe, nama, atau koordinat lokasi tidak valid.'], 422);
+        }
+        $parentId = isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null;
+        if ($parentId !== null) {
+            $parent = db_connect()->table('network_map_nodes')->where('id', $parentId)->get()->getRowArray();
+            if (!$parent || !in_array($parent['node_type'], ['server', 'odc', 'odp'], true)
+                || (int) $parent['id'] === (int) ($d['id'] ?? 0)) {
+                return $this->json(['success' => false, 'message' => 'Parent ODC/ODP tidak valid.'], 422);
+            }
+            if ($type === 'ont' && !in_array($parent['node_type'], ['odp', 'odc'], true)) {
+                return $this->json(['success' => false, 'message' => 'Lokasi ONT hanya dapat dihubungkan ke ODP atau ODC.'], 422);
+            }
+            if ($type === 'odp' && !in_array($parent['node_type'], ['odc', 'server'], true)) {
+                return $this->json(['success' => false, 'message' => 'ODP hanya dapat dihubungkan ke ODC atau Server/OLT.'], 422);
+            }
+        }
+        $capacity = isset($d['capacity']) && $d['capacity'] !== '' ? (int) $d['capacity'] : null;
+        $usedPorts = (int) ($d['used_ports'] ?? 0);
+        if ($usedPorts < 0 || $usedPorts > 100000 || ($capacity !== null && ($capacity < 0 || $usedPorts > $capacity))) {
+            return $this->json(['success' => false, 'message' => 'Kapasitas atau port terpakai tidak valid.'], 422);
+        }
+        $row = [
+            'node_type' => $type, 'name' => $name,
+            'code' => trim((string) ($d['code'] ?? '')) ?: null,
+            'latitude' => (float) $lat, 'longitude' => (float) $lng,
+            'parent_id' => $parentId,
+            'genieacs_device_id' => trim((string) ($d['genieacs_device_id'] ?? '')) ?: null,
+            'customer_id' => isset($d['customer_id']) && $d['customer_id'] !== '' ? (int) $d['customer_id'] : null,
+            'address' => trim((string) ($d['address'] ?? '')) ?: null,
+            'status' => in_array(($d['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $d['status'] : 'active',
+            'capacity' => $capacity, 'used_ports' => $usedPorts,
+            'notes' => trim((string) ($d['notes'] ?? '')) ?: null, 'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $db = db_connect();
+        $id = (int) ($d['id'] ?? 0);
+        if ($id > 0) {
+            if (!$db->table('network_map_nodes')->where('id', $id)->countAllResults()) return $this->json(['success' => false, 'message' => 'Node tidak ditemukan.'], 404);
+            $db->table('network_map_nodes')->where('id', $id)->update($row);
+        } else {
+            $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
+            $row['created_at'] = date('Y-m-d H:i:s');
+            $db->table('network_map_nodes')->insert($row);
+            $id = (int) $db->insertID();
+        }
+        $this->audit('network_map.node_saved', session('admin.username'), ['id' => $id, 'type' => $type, 'name' => $name]);
+        return $this->json(['success' => true, 'id' => $id, 'message' => 'Lokasi berhasil disimpan.']);
+    }
+
     public function deleteNetworkMapNode(int $id)
     {
         if ($r = $this->guard()) return $r;
