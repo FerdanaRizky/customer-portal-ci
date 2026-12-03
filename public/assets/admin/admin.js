@@ -1281,7 +1281,7 @@ function renderAcsWifiSecurityConfigs(items){
   const info=document.createElement('td');
   const ident=document.createElement('div');ident.className='vendor-ident';
   const avatar=document.createElement('span');avatar.className='vendor-avatar';
-  const firstClass=String(item.product_classes||'WiFi').split(',')[0].trim();
+  const firstClass=String(item.product_classes||'Konfigurasi Bersama').split(',')[0].trim();
   avatar.textContent=(firstClass.match(/[A-Za-z0-9]/)?.[0]||'W').toUpperCase();
   const detail=document.createElement('div');
   const name=document.createElement('div');name.className='vendor-name';name.textContent=item.vendor_name||firstClass||'WiFi Configuration';
@@ -1321,7 +1321,8 @@ $('acsWifiConfigModal')?.addEventListener('click',e=>{if(e.target===$('acsWifiCo
 $('saveAcsWifiConfig')?.addEventListener('click',async()=>{
  const button=$('saveAcsWifiConfig');
  const payload={id:Number($('acsWifiConfigId').value)||0,vendor_profile_id:Number($('acsWifiVendorProfile')?.value)||0,product_classes:$('acsWifiProductClasses').value.trim(),password_parameter_path:$('acsWifiPasswordPath').value.trim(),security_types_mapping:$('acsWifiSecurityTypes').value.trim()};
- if(!payload.product_classes||!payload.password_parameter_path){$('acsWifiConfigMsg').textContent='Product Class dan Password Parameter Path wajib diisi.';return;}
+ if(payload.vendor_profile_id>0&&!payload.product_classes){$('acsWifiConfigMsg').textContent='Product Class wajib diisi untuk konfigurasi khusus vendor.';return;}
+ if(!payload.password_parameter_path){$('acsWifiConfigMsg').textContent='Password Parameter Path wajib diisi.';return;}
  button.disabled=true;$('acsWifiConfigMsg').textContent='Menyimpan konfigurasi...';
  try{const result=await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});closeAcsWifiConfigModal();await loadAcsWifiSecurityConfigs();showAdminToast(result.message||'WiFi Security Config berhasil disimpan.','success');}
  catch(e){$('acsWifiConfigMsg').textContent=e.message;showAdminToast('Gagal menyimpan konfigurasi: '+e.message,'error');}
