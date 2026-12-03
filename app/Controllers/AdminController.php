@@ -52,7 +52,7 @@ class AdminController extends BaseController
 
         try {
             $client = new \App\Libraries\GenieAcsClient();
-            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice,VirtualParameters';
+            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice,Device,VirtualParameters';
             $devices = $client->request('GET', 'devices/?projection=' . $projection);
 
             $normalize = static function ($value) use (&$normalize) {
@@ -138,6 +138,10 @@ class AdminController extends BaseController
                 ? $matched['VirtualParameters'] : [];
             $flat = $flatten($tree);
             $virtualFlat = $flatten($virtual);
+            $deviceTree = is_array($matched['Device'] ?? null) ? $matched['Device'] : [];
+            $deviceFlat = $flatten($deviceTree, 'Device');
+            // Satukan path TR-098 dan TR-181 agar vendor mapping dapat memakai keduanya.
+            $flat = array_replace($flat, $deviceFlat);
 
             // Resolusi profil vendor dan parameter dinamis untuk halaman detail ONT.
             $db = db_connect();
@@ -317,7 +321,9 @@ class AdminController extends BaseController
             $ssidMap = [];
             foreach ($flat as $path => $value) {
                 if (preg_match('/(?:^|\.)WLANConfiguration\.(\d+)\.(.+)$/i', $path, $m)) {
-                    $ssidMap[$m[1]][$m[2]] = $value;
+                    $ssidMap['wlan:' . $m[1]][$m[2]] = $value;
+                } elseif (preg_match('/(?:^|\.)Device\.WiFi\.SSID\.(\d+)\.(.+)$/i', $path, $m)) {
+                    $ssidMap['wifi:' . $m[1]][$m[2]] = $value;
                 }
             }
             $readMappedInstance = static function (array $keys, string $instancePattern, string $instanceIndex) use ($mappingRows, $flat, $virtualFlat) {
@@ -382,16 +388,19 @@ class AdminController extends BaseController
                 }
                 return null;
             };
-            foreach ($ssidMap as $index => $params) {
-                $ssidPrefixPattern = '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
+            foreach ($ssidMap as $ssidKey => $params) {
+                [$ssidFamily, $index] = array_pad(explode(':', (string) $ssidKey, 2), 2, '');
+                $ssidPrefixPattern = $ssidFamily === 'wifi'
+                    ? '/(?:^|\\.)Device\\.WiFi\\.SSID\\.(' . preg_quote((string) $index, '/') . ')\\./i'
+                    : '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
                 $mappedSsidName = $readMappedInstance(['ssid_name', 'network_name', 'ssid'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
                 $ssidItems[] = [
                     'name' => 'SSID ' . $index,
-                    'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['X_CT-COM_SSID'] ?? '',
-                    'security' => $mappedSsidSecurity ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? '',
+                    'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
+                    'security' => $mappedSsidSecurity ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['ModeEnabled'] ?? '',
                     'password' => $resolveWifiPassword((string) $index),
                     'connected_devices' => $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? '0',
                     'active' => strtolower((string) ($mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
