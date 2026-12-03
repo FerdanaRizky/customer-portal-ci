@@ -217,15 +217,15 @@ class AdminController extends BaseController
             $wanConfigStore = new ConfigStore();
             $wanParameterDefaults = [
                 'name' => 'Name',
-                'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
+                'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN,VLANID,VLANIdentifier',
                 'ipAddress' => 'ExternalIPAddress',
                 'username' => 'Username',
-                'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST',
+                'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST,X_CT-COM_ServiceName',
                 'type' => 'ConnectionType',
                 'nat' => 'NATEnabled',
                 'status' => 'ConnectionStatus',
-                'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND',
-                'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND',
+                'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND,X_CT-COM_LANInterface,X_CT-COM_LANBinding',
+                'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND,X_CT-COM_WLANInterface,X_CT-COM_WLANBinding',
             ];
             $wanParameterConfig = json_decode(
                 (string) $wanConfigStore->get('genieacs_wan_parameters', ''),
