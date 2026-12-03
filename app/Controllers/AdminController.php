@@ -194,9 +194,12 @@ class AdminController extends BaseController
                         break;
                     }
                 }
+                $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? '')));
+                $ouiMatched = $profileOui === ''
+                    || ($deviceOui !== '' && strcasecmp($deviceOui, $profileOui) === 0);
                 $patternCriteria = !empty($manufacturerPatterns) || !empty($productPatterns);
                 $matchedProfile = $patternCriteria
-                    ? ($manufacturerMatched && $productMatched)
+                    ? ($manufacturerMatched && $productMatched && $ouiMatched)
                     : ($legacyMatched && $hasLegacyCriteria);
                 if ($matchedProfile) {
                     $vendorProfile = $profile;
