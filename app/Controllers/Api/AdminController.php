@@ -2004,7 +2004,7 @@ class AdminController extends BaseController
             if ($manufacturer === '') $manufacturer = $readDeviceValue($deviceIdentity['_Manufacturer'] ?? null);
 
             $model = $readDeviceValue($info['ModelName'] ?? null);
-            if ($model === '') $model = $readDeviceValue($info['ModelName'] ?? null);
+            if ($model === '') $model = $readDeviceValue($deviceIdentity['_ModelName'] ?? null);
 
             $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $readDeviceValue($deviceIdentity['_OUI'] ?? null)));
             $profiles = $db->table('acs_vendor_profiles')
