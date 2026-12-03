@@ -54,9 +54,26 @@ final class AcsWifiSecurityConfigResolver
             }
         }
 
-        if ($specific !== null && $shared !== null) {
+        if ($shared === null) {
+            // Built-in standards-based default: adding a vendor profile or a new
+            // ONT model does not require cloning a WiFi Security Config row.
+            $shared = [
+                'id' => 0,
+                'vendor_profile_id' => null,
+                'product_classes' => '',
+                'password_parameter_path' => implode(',', [
+                    'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.KeyPassphrase',
+                    'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.PreSharedKey.1.KeyPassphrase',
+                    'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.PreSharedKey.1.PreSharedKey',
+                    'Device.WiFi.AccessPoint.*.Security.KeyPassphrase',
+                ]),
+                'security_types_mapping' => 'None,WEP-64,WEP-128,WPA,WPA2,WPA/WPA2,WPAand11i',
+            ];
+        }
+
+        if ($specific !== null) {
             return array_replace($shared, $specific);
         }
-        return $specific ?? $shared;
+        return $shared;
     }
 }
