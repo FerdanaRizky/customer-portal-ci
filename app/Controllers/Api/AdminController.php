@@ -2016,10 +2016,21 @@ class AdminController extends BaseController
             $valuesToSet = [];
             foreach ($values as $key => $value) {
                 if ($key === 'ssid_security') {
-                    $securityConfig = $db->table('acs_vendor_wifi_security_configs')->like('product_classes', $productClass)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $securityConfig = null;
+                    $securityConfigs = $db->table('acs_vendor_wifi_security_configs')->orderBy('id', 'DESC')->get()->getResultArray();
+                    foreach ($securityConfigs as $candidateConfig) {
+                        $classes = array_filter(array_map('trim', explode(',', (string) ($candidateConfig['product_classes'] ?? ''))));
+                        foreach ($classes as $classPattern) {
+                            $classRegex = '/^' . str_replace('\\\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
+                            if ($productClass !== '' && preg_match($classRegex, $productClass)) {
+                                $securityConfig = $candidateConfig;
+                                break 2;
+                            }
+                        }
+                    }
                     $allowedSecurity = array_filter(array_map('trim', explode(',', (string) ($securityConfig['security_types_mapping'] ?? ''))));
-                    if ($allowedSecurity && !in_array((string) $value, $allowedSecurity, true)) {
-                        return $this->json(['success' => false, 'message' => 'Mode keamanan tidak termasuk Security Types Mapping untuk Product Class ini.'], 422);
+                    if (!$securityConfig || !$allowedSecurity || !in_array((string) $value, $allowedSecurity, true)) {
+                        return $this->json(['success' => false, 'message' => 'Security Type tidak tersedia pada WiFi Security Configuration untuk Product Class ini.'], 422);
                     }
                 }
                 if ($key === 'ssid_password') {
