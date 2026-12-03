@@ -2070,9 +2070,12 @@ class AdminController extends BaseController
                     $pattern = str_replace('\*', '([^.]+)', preg_quote($configuredPath, '/'));
                     foreach ($flat as $actualPath => $actualValue) {
                         if (!preg_match('/(?:^|.*\.)' . $pattern . '$/i', (string) $actualPath)) continue;
+                                                // Scope memakai instance LANDevice yang benar dari tree ACS,
+                        // bukan asumsi LANDevice.1. Parameter tetap harus cocok dengan
+                        // mapping aktif milik Vendor Profile perangkat.
                         $scope = $family === 'wifi'
-                            ? preg_match('/^Device\.WiFi\.(?:SSID|AccessPoint)\.' . preg_quote($index, '/') . '\./i', (string) $actualPath)
-                            : preg_match('/^InternetGatewayDevice\.(?:LANDevice\.\d+\.)?WLANConfiguration\.' . preg_quote($index, '/') . '\./i', (string) $actualPath);
+                            ? preg_match('/^Device\\.WiFi\\.(?:SSID|AccessPoint)\\.' . preg_quote($index, '/') . '\\./i', (string) $actualPath)
+                            : preg_match('/^InternetGatewayDevice\\.(?:LANDevice\\.\\d+\\.)?WLANConfiguration\\.' . preg_quote($index, '/') . '\\./i', (string) $actualPath);
                         if ($scope) {$resolved = $actualPath; break 2;}
                     }
                 }
