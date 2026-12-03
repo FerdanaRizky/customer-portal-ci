@@ -1807,7 +1807,7 @@ class AdminController extends BaseController
             $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
             $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
             if (empty($matches)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
-            $method = $action === 'add' ? 'PUT' : 'DELETE';
+            $method = $action === 'add' ? 'POST' : 'DELETE';
             $client->request($method, 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($tag));
             $this->audit('acs.device_tag_' . $action, session('admin.username'), [
                 'deviceId' => $deviceId, 'tag' => $tag,
