@@ -1047,6 +1047,79 @@ $('saveAcsVendorProfile')?.addEventListener('click',async()=>{
 });
 $('resetAcsVendorProfile')?.addEventListener('click',()=>{resetAcsVendorProfileForm();$('acsVendorProfileMsg').textContent='Form siap untuk kelompok vendor baru.';});
 
+
+/* WiFi Security Config per Product Class. */
+function closeAcsWifiConfigModal(){
+ const modal=$('acsWifiConfigModal');if(modal)modal.hidden=true;
+}
+function resetAcsWifiConfigForm(){
+ ['acsWifiConfigId','acsWifiProductClasses','acsWifiPasswordPath','acsWifiSecurityTypes'].forEach(id=>{if($(id))$(id).value='';});
+ $('acsWifiConfigModalTitle').textContent='Add WiFi Security Config';
+ $('saveAcsWifiConfig').textContent='Create Config';
+ $('acsWifiConfigMsg').textContent='';
+}
+function openAcsWifiConfigModal(config){
+ resetAcsWifiConfigForm();
+ if(config){
+  $('acsWifiConfigId').value=config.id;
+  $('acsWifiProductClasses').value=config.product_classes||'';
+  $('acsWifiPasswordPath').value=config.password_parameter_path||'';
+  $('acsWifiSecurityTypes').value=config.security_types_mapping||'';
+  $('acsWifiConfigModalTitle').textContent='Edit WiFi Security Config';
+  $('saveAcsWifiConfig').textContent='Save Changes';
+ }
+ $('acsWifiConfigModal').hidden=false;
+ $('acsWifiProductClasses').focus();
+}
+function renderAcsWifiSecurityConfigs(items){
+ const body=$('acsWifiSecurityConfigsBody');if(!body)return;
+ body.replaceChildren();
+ if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='muted';td.textContent='Belum ada WiFi Security Config. Klik Add WiFi Config untuk menambahkan.';tr.append(td);body.append(tr);return;}
+ items.forEach(item=>{
+  const tr=document.createElement('tr');
+  [item.product_classes||'-',item.password_parameter_path||'-',item.security_types_mapping||'-'].forEach(value=>{
+   const td=document.createElement('td');td.style.cssText='padding:10px;border-top:1px solid var(--border)';td.textContent=value;tr.append(td);
+  });
+  const actions=document.createElement('td');actions.style.cssText='padding:8px;text-align:right;border-top:1px solid var(--border);white-space:nowrap';
+  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='✎ Edit';edit.addEventListener('click',()=>openAcsWifiConfigModal(item));
+  const del=document.createElement('button');del.type='button';del.className='secondary';del.style.cssText='margin-left:6px;color:#dc2626';del.textContent='Delete';
+  del.addEventListener('click',async()=>{if(!confirm('Hapus konfigurasi WiFi untuk Product Class '+item.product_classes+'?'))return;try{await api('/api/admin/acs/wifi-security/'+item.id,{method:'DELETE'});await loadAcsWifiSecurityConfigs();showAdminToast('WiFi Security Config berhasil dihapus.','success');}catch(e){showAdminToast('Gagal menghapus konfigurasi: '+e.message,'error');}});
+  actions.append(edit,del);tr.append(actions);body.append(tr);
+ });
+}
+async function loadAcsWifiSecurityConfigs(){
+ const body=$('acsWifiSecurityConfigsBody');if(!body)return;
+ try{const result=await api('/api/admin/acs/wifi-security');renderAcsWifiSecurityConfigs(Array.isArray(result.configs)?result.configs:[]);}
+ catch(e){body.textContent='Gagal memuat WiFi Security Config: '+e.message;}
+}
+$('addAcsWifiConfig')?.addEventListener('click',()=>openAcsWifiConfigModal());
+$('cancelAcsWifiConfig')?.addEventListener('click',closeAcsWifiConfigModal);
+$('acsWifiConfigModal')?.addEventListener('click',e=>{if(e.target===$('acsWifiConfigModal'))closeAcsWifiConfigModal();});
+$('saveAcsWifiConfig')?.addEventListener('click',async()=>{
+ const button=$('saveAcsWifiConfig');
+ const payload={id:Number($('acsWifiConfigId').value)||0,product_classes:$('acsWifiProductClasses').value.trim(),password_parameter_path:$('acsWifiPasswordPath').value.trim(),security_types_mapping:$('acsWifiSecurityTypes').value.trim()};
+ if(!payload.product_classes||!payload.password_parameter_path){$('acsWifiConfigMsg').textContent='Product Class dan Password Parameter Path wajib diisi.';return;}
+ button.disabled=true;$('acsWifiConfigMsg').textContent='Menyimpan konfigurasi...';
+ try{const result=await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});closeAcsWifiConfigModal();await loadAcsWifiSecurityConfigs();showAdminToast(result.message||'WiFi Security Config berhasil disimpan.','success');}
+ catch(e){$('acsWifiConfigMsg').textContent=e.message;showAdminToast('Gagal menyimpan konfigurasi: '+e.message,'error');}
+ finally{button.disabled=false;}
+});
+$('exportAcsWifiConfig')?.addEventListener('click',async()=>{
+ try{const result=await api('/api/admin/acs/wifi-security');const blob=new Blob([JSON.stringify({format:'acs-wifi-security-config',version:1,configs:result.configs||[]},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='acs-wifi-security-config.json';link.click();URL.revokeObjectURL(url);}
+ catch(e){showAdminToast('Export gagal: '+e.message,'error');}
+});
+$('importAcsWifiConfig')?.addEventListener('click',()=>$('importAcsWifiConfigFile')?.click());
+$('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{const parsed=JSON.parse(await file.text());const items=Array.isArray(parsed)?parsed:parsed.configs;if(!Array.isArray(items))throw new Error('Format file tidak memiliki daftar configs.');
+  let count=0;for(const item of items){const payload={product_classes:String(item.product_classes||''),password_parameter_path:String(item.password_parameter_path||''),security_types_mapping:String(item.security_types_mapping||'')};if(!payload.product_classes||!payload.password_parameter_path)continue;await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});count++;}
+  await loadAcsWifiSecurityConfigs();showAdminToast(count+' konfigurasi WiFi berhasil diimpor.','success');
+ }catch(e){showAdminToast('Import gagal: '+e.message,'error');}
+ finally{event.target.value='';}
+});
+if($('acsWifiSecurityConfigsBody'))loadAcsWifiSecurityConfigs();
+
+
 // Pengaturan HIOSO OLT.
 $('saveHiosoSettings').onclick=async()=>{
  const button=$('saveHiosoSettings');
