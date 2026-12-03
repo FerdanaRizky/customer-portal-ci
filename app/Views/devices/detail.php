@@ -54,7 +54,6 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  .dd-password-input-wrap{position:relative;display:flex;align-items:center}
  .dd-password-input-wrap input{width:100%;padding-right:44px!important}
  .dd-password-input-wrap .dd-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:1}
-</style>
 .device-detail-page{
  --dd-bg:var(--bg,#0b1220);
  --dd-card:var(--surface,#111c2e);
