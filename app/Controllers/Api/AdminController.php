@@ -3518,7 +3518,7 @@ class AdminController extends BaseController
                         'customer_phone' => $phone,
                     ];
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('warning', 'Network map GenieACS overlay unavailable: {error}', ['error' => $e->getMessage()]);
             }
             return $this->json([
@@ -3528,7 +3528,7 @@ class AdminController extends BaseController
                 'settings' => $settings,
                 'genieacs_devices' => $genieacsDevices,
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Network map data failed: {error}', ['error' => $e->getMessage()]);
             return $this->json([
                 'success' => false,
@@ -3606,7 +3606,7 @@ class AdminController extends BaseController
             }
             $this->audit('network_map.node_saved', session('admin.username'), ['id' => $id, 'type' => $type, 'name' => $name]);
             return $this->json(['success' => true, 'id' => $id, 'message' => 'Lokasi berhasil disimpan.']);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Network map node save failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal menyimpan lokasi.'], 500);
         }
@@ -3726,7 +3726,7 @@ class AdminController extends BaseController
                 $lat = $node['latitude'] ?? null; $lng = $node['longitude'] ?? null;
                 if (!in_array($type, ['server', 'odc', 'odp', 'ont'], true) || $name === ''
                     || !is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
-                    throw new \\RuntimeException('Data node impor tidak valid.');
+                    throw new \RuntimeException('Data node impor tidak valid.');
                 }
                 $db->table('network_map_nodes')->insert([
                     'node_type' => $type, 'name' => $name, 'code' => $node['code'] ?? null,
@@ -3749,7 +3749,7 @@ class AdminController extends BaseController
             }
             $db->transCommit();
             return $this->json(['success' => true, 'message' => 'Data peta berhasil diimpor.', 'nodes' => count($nodes), 'lines' => count($lines)]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $db->transRollback();
             return $this->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
