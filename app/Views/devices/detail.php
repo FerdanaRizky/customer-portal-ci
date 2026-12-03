@@ -377,7 +377,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  actionModal.addEventListener('click',event=>{if(event.target===actionModal){actionModal.classList.remove('is-open');actionModal.setAttribute('aria-hidden','true');}});
  const deviceId=root.dataset.deviceId||'';
  const sendDeviceAction=async(action,payload={})=>{
-  if(!deviceId){alert('Device ID GenieACS tidak tersedia.');return;}
+  if(!deviceId){await showActionDialog('Perangkat tidak valid','Device ID GenieACS tidak tersedia.');throw new Error('Device ID GenieACS tidak tersedia.');}
   const endpoint=action==='refresh'?"<?= site_url('api/admin/genieacs/device/refresh') ?>":"<?= site_url('api/admin/genieacs/device/tag') ?>";
   const headers={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'};
   const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,...payload})});
