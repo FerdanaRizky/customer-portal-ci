@@ -248,11 +248,17 @@ class AdminController extends BaseController
                     }
                 }
 
+                // Resolve status and management role from available values only.
+                $statusValue = $source['ConnectionStatus'] ?? $source['Status'] ?? null;
+                $active = $statusValue === null
+                    ? true
+                    : in_array(strtolower((string) $statusValue), ['connected', 'up', 'enabled', 'true', '1'], true);
+
                 $wanItems[] = [
                     'kind' => $group['kind'],
                     'name' => $group['name'],
                     'fields' => $summary,
-                    'active' => true,
+                    'active' => $active,
                     'management' => $group['kind'] === 'IP' && (
                         stripos($group['name'], 'TR069') !== false
                         || stripos((string) ($summary['Service'] ?? ''), 'TR069') !== false
