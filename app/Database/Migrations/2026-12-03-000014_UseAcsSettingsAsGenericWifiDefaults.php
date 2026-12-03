@@ -105,6 +105,40 @@ class UseAcsSettingsAsGenericWifiDefaults extends Migration
             }
         }
 
+        // Bootstrap a reusable generic parameter template in the database.
+        // Administrators can edit these values from ACS Settings; runtime PHP
+        // never injects or assumes these parameter paths.
+        $defaultPaths = [
+            'ssid_enable' => 'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Enable,Device.WiFi.SSID.*.Enable,Device.WiFi.AccessPoint.*.Enable',
+            'ssid_name' => 'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.SSID,Device.WiFi.SSID.*.SSID,Device.WiFi.SSID.*.Name',
+            'ssid_security' => 'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.BeaconType,Device.WiFi.AccessPoint.*.Security.ModeEnabled',
+            'ssid_channel' => 'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Channel',
+            'ssid_connected_devices' => 'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.TotalAssociations,Device.WiFi.AccessPoint.*.AssociatedDeviceNumberOfEntries',
+        ];
+        foreach ($defaultPaths as $parameterKey => $parameterPath) {
+            $definition = $this->db->table('acs_parameter_definitions')
+                ->where('parameter_key', $parameterKey)->get()->getRowArray();
+            if (!$definition) continue;
+            $mapping = $this->db->table('acs_vendor_parameter_mappings')
+                ->where('vendor_profile_id', $genericId)
+                ->where('parameter_definition_id', (int) $definition['id'])
+                ->get()->getRowArray();
+            if (!$mapping) {
+                $this->db->table('acs_vendor_parameter_mappings')->insert([
+                    'vendor_profile_id' => $genericId,
+                    'parameter_definition_id' => (int) $definition['id'],
+                    'parameter_path' => $parameterPath,
+                    'is_active' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            } elseif (trim((string) ($mapping['parameter_path'] ?? '')) === '') {
+                $this->db->table('acs_vendor_parameter_mappings')
+                    ->where('id', (int) $mapping['id'])
+                    ->update(['parameter_path' => $parameterPath, 'is_active' => 1, 'updated_at' => $now]);
+            }
+        }
+
         // Convert the old GM220-only password config into a shared WiFi config.
         if ($this->db->tableExists('acs_vendor_wifi_security_configs')
             && $this->db->fieldExists('vendor_profile_id', 'acs_vendor_wifi_security_configs')) {
@@ -118,6 +152,31 @@ class UseAcsSettingsAsGenericWifiDefaults extends Migration
                         'product_classes' => '',
                         'updated_at' => $now,
                     ]);
+            }
+        }
+
+        // Create one shared security configuration only when none exists.
+        // It is visible/editable in the WiFi Security Config section of ACS Settings.
+        if ($this->db->tableExists('acs_vendor_wifi_security_configs')
+            && $this->db->fieldExists('vendor_profile_id', 'acs_vendor_wifi_security_configs')) {
+            $shared = $this->db->table('acs_vendor_wifi_security_configs')
+                ->where('vendor_profile_id', null)
+                ->where('product_classes', '')
+                ->get()->getRowArray();
+            if (!$shared) {
+                $this->db->table('acs_vendor_wifi_security_configs')->insert([
+                    'vendor_profile_id' => null,
+                    'product_classes' => '',
+                    'password_parameter_path' => implode(',', [
+                        'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.KeyPassphrase',
+                        'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.PreSharedKey.1.KeyPassphrase',
+                        'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.PreSharedKey.1.PreSharedKey',
+                        'Device.WiFi.AccessPoint.*.Security.KeyPassphrase',
+                    ]),
+                    'security_types_mapping' => 'None,WEP-64,WEP-128,WPA,WPA2,WPA/WPA2,WPAand11i',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
             }
         }
     }
