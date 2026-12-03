@@ -11,6 +11,11 @@
             <span class="nav-icon">♙</span> ONU
         </a>
 
+        <a class="tab <?= ($activeMenu ?? '') === 'network-map' ? 'active' : '' ?>"
+           href="<?= site_url('admin/network-map') ?>">
+            <span class="nav-icon">⌖</span> Pemetaan Area
+        </a>
+
         <a class="tab <?= ($activeMenu ?? '') === 'whatsapp' ? 'active' : '' ?>"
            href="<?= site_url('admin/whatsapp') ?>">
             <span class="nav-icon">◉</span> WhatsApp
