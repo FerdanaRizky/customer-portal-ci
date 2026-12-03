@@ -64,6 +64,14 @@
         <?php endif; ?>
 
     </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-version">
+            <span class="sidebar-version-label">Versi saat ini</span>
+            <span class="sidebar-version-value">db8a72d</span>
+        </div>
+        <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
+    </div>
 </aside>
 <script>
 (function () {
