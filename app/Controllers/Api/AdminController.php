@@ -3471,4 +3471,228 @@ class AdminController extends BaseController
         }
     }
 
+
+    /**
+     * Network map: independent infrastructure inventory for Server/OLT, ODC,
+     * ODP and ONT/customer locations. It does not write to GenieACS.
+     */
+    public function networkMapData()
+    {
+        if ($r = $this->guard()) return $r;
+        try {
+            $db = db_connect();
+            $nodes = $db->table('network_map_nodes')->orderBy('node_type', 'ASC')->orderBy('name', 'ASC')->get()->getResultArray();
+            $lines = $db->table('network_map_lines')->orderBy('name', 'ASC')->get()->getResultArray();
+            $settings = $db->table('network_map_settings')->orderBy('id', 'ASC')->get()->getRowArray() ?: [
+                'center_latitude' => -7.4572112, 'center_longitude' => 112.646278,
+                'max_zoom_in' => 22, 'max_zoom_out' => 15, 'default_zoom' => 18,
+            ];
+            return $this->json(['success' => true, 'nodes' => $nodes, 'lines' => $lines, 'settings' => $settings]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Network map data failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Data pemetaan belum tersedia. Jalankan migrasi database terlebih dahulu.'], 500);
+        }
+    }
+
+    public function saveNetworkMapNode()
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        $type = strtolower(trim((string) ($d['node_type'] ?? '')));
+        $name = trim((string) ($d['name'] ?? ''));
+        $lat = $d['latitude'] ?? null;
+        $lng = $d['longitude'] ?? null;
+        $allowedTypes = ['server', 'odc', 'odp', 'ont'];
+        if (!in_array($type, $allowedTypes, true) || $name === '' || mb_strlen($name) > 160
+            || !is_numeric($lat) || !is_numeric($lng)
+            || (float) $lat < -90 || (float) $lat > 90
+            || (float) $lng < -180 || (float) $lng > 180) {
+            return $this->json(['success' => false, 'message' => 'Tipe, nama, atau koordinat lokasi tidak valid.'], 422);
+        }
+        $parentId = isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null;
+        if ($parentId !== null) {
+            $parent = db_connect()->table('network_map_nodes')->where('id', $parentId)->get()->getRowArray();
+            if (!$parent || !in_array($parent['node_type'], ['server', 'odc', 'odp'], true)
+                || (int) $parent['id'] === (int) ($d['id'] ?? 0)) {
+                return $this->json(['success' => false, 'message' => 'Parent ODC/ODP tidak valid.'], 422);
+            }
+            if ($type === 'ont' && !in_array($parent['node_type'], ['odp', 'odc'], true)) {
+                return $this->json(['success' => false, 'message' => 'Lokasi ONT hanya dapat dihubungkan ke ODP atau ODC.'], 422);
+            }
+            if ($type === 'odp' && !in_array($parent['node_type'], ['odc', 'server'], true)) {
+                return $this->json(['success' => false, 'message' => 'ODP hanya dapat dihubungkan ke ODC atau Server/OLT.'], 422);
+            }
+        }
+        $deviceId = trim((string) ($d['genieacs_device_id'] ?? ''));
+        $customerId = isset($d['customer_id']) && $d['customer_id'] !== '' ? (int) $d['customer_id'] : null;
+        $capacity = isset($d['capacity']) && $d['capacity'] !== '' ? (int) $d['capacity'] : null;
+        $usedPorts = (int) ($d['used_ports'] ?? 0);
+        if ($usedPorts < 0 || $usedPorts > 100000 || ($capacity !== null && ($capacity < 0 || $usedPorts > $capacity))) {
+            return $this->json(['success' => false, 'message' => 'Kapasitas atau port terpakai tidak valid.'], 422);
+        }
+        $row = [
+            'node_type' => $type, 'name' => $name,
+            'code' => trim((string) ($d['code'] ?? '')) ?: null,
+            'latitude' => (float) $lat, 'longitude' => (float) $lng,
+            'parent_id' => $parentId, 'genieacs_device_id' => $deviceId !== '' ? $deviceId : null,
+            'customer_id' => $customerId,
+            'address' => trim((string) ($d['address'] ?? '')) ?: null,
+            'status' => in_array(($d['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $d['status'] : 'active',
+            'capacity' => $capacity, 'used_ports' => $usedPorts,
+            'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        try {
+            $db = db_connect();
+            $id = (int) ($d['id'] ?? 0);
+            if ($id > 0) {
+                if (!$db->table('network_map_nodes')->where('id', $id)->countAllResults()) {
+                    return $this->json(['success' => false, 'message' => 'Node tidak ditemukan.'], 404);
+                }
+                $db->table('network_map_nodes')->where('id', $id)->update($row);
+            } else {
+                $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
+                $row['created_at'] = date('Y-m-d H:i:s');
+                $db->table('network_map_nodes')->insert($row);
+                $id = (int) $db->insertID();
+            }
+            $this->audit('network_map.node_saved', session('admin.username'), ['id' => $id, 'type' => $type, 'name' => $name]);
+            return $this->json(['success' => true, 'id' => $id, 'message' => 'Lokasi berhasil disimpan.']);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Network map node save failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal menyimpan lokasi.'], 500);
+        }
+    }
+
+    public function deleteNetworkMapNode(int $id)
+    {
+        if ($r = $this->guard()) return $r;
+        $db = db_connect();
+        if (!$db->table('network_map_nodes')->where('parent_id', $id)->countAllResults() === 0) {
+            return $this->json(['success' => false, 'message' => 'Node masih menjadi induk lokasi lain. Pindahkan relasinya terlebih dahulu.'], 409);
+        }
+        $db->table('network_map_nodes')->where('id', $id)->delete();
+        $this->audit('network_map.node_deleted', session('admin.username'), ['id' => $id]);
+        return $this->json(['success' => true, 'message' => 'Lokasi berhasil dihapus.']);
+    }
+
+    public function saveNetworkMapLine()
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        $name = trim((string) ($d['name'] ?? ''));
+        $coords = $d['coordinates'] ?? null;
+        if ($name === '' || mb_strlen($name) > 160 || !is_array($coords) || count($coords) < 2 || count($coords) > 500) {
+            return $this->json(['success' => false, 'message' => 'Nama jalur dan minimal dua koordinat wajib diisi.'], 422);
+        }
+        foreach ($coords as $point) {
+            if (!is_array($point) || !is_numeric($point['lat'] ?? null) || !is_numeric($point['lng'] ?? null)
+                || (float) $point['lat'] < -90 || (float) $point['lat'] > 90
+                || (float) $point['lng'] < -180 || (float) $point['lng'] > 180) {
+                return $this->json(['success' => false, 'message' => 'Koordinat jalur fiber tidak valid.'], 422);
+            }
+        }
+        $type = in_array(($d['path_type'] ?? 'fiber'), ['feeder', 'distribution', 'drop', 'fiber'], true) ? $d['path_type'] : 'fiber';
+        $row = [
+            'name' => $name, 'path_type' => $type,
+            'color' => trim((string) ($d['color'] ?? '')) ?: null,
+            'coordinates' => json_encode(array_values($coords), JSON_THROW_ON_ERROR),
+            'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $db = db_connect();
+        $id = (int) ($d['id'] ?? 0);
+        if ($id > 0) {
+            $db->table('network_map_lines')->where('id', $id)->update($row);
+        } else {
+            $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
+            $row['created_at'] = date('Y-m-d H:i:s');
+            $db->table('network_map_lines')->insert($row);
+            $id = (int) $db->insertID();
+        }
+        return $this->json(['success' => true, 'id' => $id, 'message' => 'Jalur fiber berhasil disimpan.']);
+    }
+
+    public function deleteNetworkMapLine(int $id)
+    {
+        if ($r = $this->guard()) return $r;
+        db_connect()->table('network_map_lines')->where('id', $id)->delete();
+        return $this->json(['success' => true, 'message' => 'Jalur fiber berhasil dihapus.']);
+    }
+
+    public function saveNetworkMapSettings()
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        $lat = $d['center_latitude'] ?? null;
+        $lng = $d['center_longitude'] ?? null;
+        $maxIn = (int) ($d['max_zoom_in'] ?? 22);
+        $maxOut = (int) ($d['max_zoom_out'] ?? 15);
+        $zoom = (int) ($d['default_zoom'] ?? 18);
+        if (!is_numeric($lat) || !is_numeric($lng) || (float) $lat < -90 || (float) $lat > 90
+            || (float) $lng < -180 || (float) $lng > 180
+            || $maxOut < 1 || $maxIn > 22 || $maxIn < $maxOut || $zoom < $maxOut || $zoom > $maxIn) {
+            return $this->json(['success' => false, 'message' => 'Koordinat tengah atau level zoom tidak valid.'], 422);
+        }
+        $db = db_connect();
+        $row = [
+            'center_latitude' => (float) $lat, 'center_longitude' => (float) $lng,
+            'max_zoom_in' => $maxIn, 'max_zoom_out' => $maxOut, 'default_zoom' => $zoom,
+            'updated_by' => (int) (session('admin.id') ?? 0) ?: null, 'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $existing = $db->table('network_map_settings')->orderBy('id', 'ASC')->get()->getRowArray();
+        if ($existing) $db->table('network_map_settings')->where('id', (int) $existing['id'])->update($row);
+        else $db->table('network_map_settings')->insert($row);
+        return $this->json(['success' => true, 'message' => 'Pengaturan peta berhasil disimpan.']);
+    }
+
+    public function importNetworkMap()
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: [];
+        $nodes = $d['nodes'] ?? [];
+        $lines = $d['lines'] ?? [];
+        if (!is_array($nodes) || !is_array($lines) || count($nodes) > 5000 || count($lines) > 2000) {
+            return $this->json(['success' => false, 'message' => 'Format atau jumlah data impor tidak valid.'], 422);
+        }
+        $db = db_connect();
+        $db->transBegin();
+        try {
+            foreach ($nodes as $node) {
+                if (!is_array($node)) continue;
+                $type = strtolower(trim((string) ($node['node_type'] ?? '')));
+                $name = trim((string) ($node['name'] ?? ''));
+                $lat = $node['latitude'] ?? null; $lng = $node['longitude'] ?? null;
+                if (!in_array($type, ['server', 'odc', 'odp', 'ont'], true) || $name === ''
+                    || !is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
+                    throw new \\RuntimeException('Data node impor tidak valid.');
+                }
+                $db->table('network_map_nodes')->insert([
+                    'node_type' => $type, 'name' => $name, 'code' => $node['code'] ?? null,
+                    'latitude' => (float) $lat, 'longitude' => (float) $lng,
+                    'parent_id' => null, 'genieacs_device_id' => $node['genieacs_device_id'] ?? null,
+                    'customer_id' => $node['customer_id'] ?? null, 'address' => $node['address'] ?? null,
+                    'status' => in_array(($node['status'] ?? ''), ['active','inactive','maintenance'], true) ? $node['status'] : 'active',
+                    'capacity' => isset($node['capacity']) ? (int) $node['capacity'] : null,
+                    'used_ports' => (int) ($node['used_ports'] ?? 0), 'notes' => $node['notes'] ?? null,
+                    'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+            foreach ($lines as $line) {
+                if (!is_array($line) || !is_array($line['coordinates'] ?? null) || count($line['coordinates']) < 2) continue;
+                $db->table('network_map_lines')->insert([
+                    'name' => (string) ($line['name'] ?? 'Fiber Line'), 'path_type' => (string) ($line['path_type'] ?? 'fiber'),
+                    'color' => $line['color'] ?? null, 'coordinates' => json_encode($line['coordinates']),
+                    'notes' => $line['notes'] ?? null, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+            $db->transCommit();
+            return $this->json(['success' => true, 'message' => 'Data peta berhasil diimpor.', 'nodes' => count($nodes), 'lines' => count($lines)]);
+        } catch (\\Throwable $e) {
+            $db->transRollback();
+            return $this->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+
 }
