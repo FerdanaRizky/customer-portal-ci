@@ -239,6 +239,11 @@ class AdminController extends BaseController
             $activeCount = $getConfiguredVirtual('activeDevices');
             $temperature = $getConfiguredVirtual('temperature');
             $wanBridge = $getConfiguredVirtual('wanBridge');
+            if ($wanBridge !== null && $wanBridge !== '') {
+                $wanItems[] = ['label' => 'WAN Bridge', 'value' => $wanBridge];
+            }
+            $rxRanges = json_decode((string) $configStore->get('ont_rx_power_ranges', ''), true);
+            $rxRanges = is_array($rxRanges) ? array_merge(['excellent' => -25, 'fair' => -26], $rxRanges) : ['excellent' => -25, 'fair' => -26];
             $lastInform = $normalize($matched['_lastInform'] ?? null);
 
             return view('devices/detail', [
@@ -254,6 +259,8 @@ class AdminController extends BaseController
                         : (is_numeric($activeCount) ? (int) $activeCount : 0),
                     'temperature' => $temperature ?? $read($info, 'TemperatureStatus'),
                     'rx_power' => is_numeric($rx) ? (float) $rx : null,
+                    'rx_excellent' => (float) $rxRanges['excellent'],
+                    'rx_fair' => (float) $rxRanges['fair'],
                     'wan_bridge' => $wanBridge,
                     'last_inform' => $lastInform ?? '',
                     'wan' => $wanItems,
