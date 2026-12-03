@@ -76,6 +76,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('admin/genieacs/devices', 'Api\\AdminController::genieacsDevices');
     $routes->post('admin/genieacs/device/refresh', 'Api\\AdminController::refreshDeviceDetail');
     $routes->post('admin/genieacs/device/tag', 'Api\\AdminController::updateDeviceTag');
+    $routes->post('admin/genieacs/device/ssid', 'Api\\AdminController::updateDeviceSsid');
     $routes->get('admin/logs', 'Api\\AdminController::logs');
     $routes->get('admin/otp-delivery-logs', 'Api\\AdminController::otpDeliveryLogs');
     $routes->get('admin/whatsapp/devices', 'Api\\AdminController::whatsappDevices');
