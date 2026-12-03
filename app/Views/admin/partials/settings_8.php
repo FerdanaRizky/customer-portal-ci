@@ -2,24 +2,43 @@
     <div class="settings-card-heading">
         <div>
             <h2>Profil Vendor ONT / ONU</h2>
-            <p class="muted">Daftarkan identitas perangkat berdasarkan Manufacturer, OUI, Product Class, dan Model. Prioritas lebih kecil diperiksa lebih dahulu.</p>
+            <p class="muted">Kelompokkan model perangkat berdasarkan pola Manufacturer dan Product. Satu profil vendor dapat mencakup beberapa model.</p>
         </div>
     </div>
     <input type="hidden" id="acsVendorProfileId" value="">
     <div class="row">
-        <div class="field"><label>Nama Vendor / Profil *</label><input id="acsVendorName" maxlength="100" placeholder="Contoh: Huawei HG8245H" required></div>
-        <div class="field"><label>Manufacturer</label><input id="acsVendorManufacturer" maxlength="150" placeholder="Contoh: Huawei Technologies Co., Ltd."></div>
+        <div class="field"><label>Vendor Name *</label><input id="acsVendorName" maxlength="100" placeholder="Contoh: ZTE CT-COM" required></div>
+        <div class="field"><label>Parameter Prefix *</label><input id="acsVendorParameterPrefix" maxlength="100" placeholder="Contoh: X_CT-COM"></div>
     </div>
     <div class="row">
-        <div class="field"><label>OUI (6–12 digit heksadesimal)</label><input id="acsVendorOui" maxlength="12" placeholder="Contoh: 001A2B"></div>
-        <div class="field"><label>Product Class</label><input id="acsVendorProductClass" maxlength="150" placeholder="Contoh: HG8245H"></div>
-        <div class="field"><label>Model</label><input id="acsVendorModel" maxlength="150" placeholder="Contoh: HG8245H5"></div>
+        <div class="field"><label>Manufacturer Patterns (Comma-separated) *</label><input id="acsVendorManufacturerPatterns" maxlength="2000" placeholder="zigc, ciot, ggcl, hwtc" required></div>
+        <div class="field"><label>Product Patterns (Comma-separated) *</label><input id="acsVendorProductPatterns" maxlength="2000" placeholder="F663NV3a, GM219, G665 XPON" required></div>
     </div>
     <div class="row">
-        <div class="field"><label>Prioritas pencocokan</label><input id="acsVendorPriority" type="number" min="0" max="9999" value="100"></div>
-        <div class="field"><label>Deskripsi</label><input id="acsVendorDescription" maxlength="255" placeholder="Catatan opsional"></div>
+        <div class="field"><label>OUI (opsional)</label><input id="acsVendorOui" maxlength="12" placeholder="001A2B"></div>
+        <div class="field"><label>Product Class (opsional)</label><input id="acsVendorProductClass" maxlength="150" placeholder="Product class spesifik"></div>
+        <div class="field"><label>Model (opsional)</label><input id="acsVendorModel" maxlength="150" placeholder="Model spesifik"></div>
     </div>
-    <label class="check"><input id="acsVendorActive" type="checkbox" checked> Profil aktif</label>
+    <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:12px">
+        <h3 style="font-size:13px;margin:0 0 10px">WAN Connection Parameters</h3>
+        <div class="row">
+            <div class="field"><label>Service List Path</label><input id="acsVendorServiceListPath" maxlength="500" placeholder="X_CT-COM_ServiceList"></div>
+            <div class="field"><label>LAN Binding Path</label><input id="acsVendorLanBindingPath" maxlength="500" placeholder="X_CT-COM_LanInterface"></div>
+            <div class="field"><label>VLAN ID Path</label><input id="acsVendorVlanIdPath" maxlength="500" placeholder="X_CT-COM_WAN...VLAN"></div>
+        </div>
+    </div>
+    <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:12px">
+        <h3 style="font-size:13px;margin:0 0 10px">Security Parameters</h3>
+        <div class="row">
+            <div class="field"><label>HTTP WAN Enable Path</label><input id="acsVendorHttpWanEnablePath" maxlength="500" placeholder="InternetGatewayDevice..."></div>
+            <div class="field"><label>Firewall Level Path</label><input id="acsVendorFirewallLevelPath" maxlength="500" placeholder="InternetGatewayDevice..."></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="field"><label>Priority</label><input id="acsVendorPriority" type="number" min="0" max="9999" value="10"></div>
+        <div class="field"><label>Status</label><select id="acsVendorActive"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+        <div class="field"><label>Description</label><input id="acsVendorDescription" maxlength="255" placeholder="Catatan varian vendor"></div>
+    </div>
     <div class="connection-actions" style="margin-top:12px">
         <button type="button" id="saveAcsVendorProfile">Simpan Profil Vendor</button>
         <button type="button" id="resetAcsVendorProfile" class="secondary">Batal / Form Baru</button>
@@ -28,14 +47,14 @@
     <div style="overflow-x:auto;margin-top:16px">
         <table style="width:100%;border-collapse:collapse;min-width:760px">
             <thead><tr>
-                <th style="text-align:left;padding:9px">Profil</th>
-                <th style="text-align:left;padding:9px">Manufacturer / OUI</th>
-                <th style="text-align:left;padding:9px">Product Class / Model</th>
-                <th style="text-align:center;padding:9px">Prioritas</th>
+                <th style="text-align:left;padding:9px">Vendor Group</th>
+                <th style="text-align:left;padding:9px">Manufacturer Patterns</th>
+                <th style="text-align:left;padding:9px">Product Patterns</th>
+                <th style="text-align:center;padding:9px">Priority</th>
                 <th style="text-align:center;padding:9px">Status</th>
                 <th style="text-align:right;padding:9px">Aksi</th>
             </tr></thead>
-            <tbody id="acsVendorProfilesBody"><tr><td colspan="6" class="muted">Memuat profil vendor...</td></tr></tbody>
+            <tbody id="acsVendorProfilesBody"><tr><td colspan="6" class="muted">Memuat kelompok vendor...</td></tr></tbody>
         </table>
     </div>
 </div>
