@@ -2704,7 +2704,8 @@ body.dashboard-onu-modal-open{overflow:hidden}
 .customer-signal-card:hover{border-color:var(--accent);transform:translateY(-1px)}
 .customer-signal-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .customer-ont-table{table-layout:fixed;min-width:1180px}
-.customer-ont-table th,.customer-ont-table td{overflow:hidden;text-overflow:ellipsis}
+.customer-ont-table th,.customer-ont-table td{overflow:hidden;text-overflow:ellipsis;text-align:center}
+.customer-signal-modal-table th,.customer-signal-modal-table td{text-align:center}
 .customer-ont-table th:nth-child(1){width:110px}
 .customer-ont-table th:nth-child(2){width:125px}
 .customer-ont-table th:nth-child(3){width:85px}
