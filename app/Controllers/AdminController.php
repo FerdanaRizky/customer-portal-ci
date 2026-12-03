@@ -310,12 +310,15 @@ class AdminController extends BaseController
                 }
             }
 
-            // Kelompok SSID dari WLANConfiguration.<index> jika tersedia.
+            // Temukan instance SSID dari seluruh tree TR-098/TR-181.
+            // WLANConfiguration dapat berada di LANDevice.N (bukan hanya LANDevice.1).
+            // Pada TR-181, sebagian vendor menyimpan parameter security di AccessPoint.N,
+            // sehingga instance AccessPoint juga harus dapat memunculkan editor SSID.
             $ssidMap = [];
             foreach ($flat as $path => $value) {
-                if (preg_match('/(?:^|\.)WLANConfiguration\.(\d+)\.(.+)$/i', $path, $m)) {
+                if (preg_match('/(?:^|\\.)WLANConfiguration\\.(\\d+)\\.(.+)$/i', (string) $path, $m)) {
                     $ssidMap['wlan:' . $m[1]][$m[2]] = $value;
-                } elseif (preg_match('/(?:^|\.)Device\.WiFi\.SSID\.(\d+)\.(.+)$/i', $path, $m)) {
+                } elseif (preg_match('/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.(\\d+)\\.(.+)$/i', (string) $path, $m)) {
                     $ssidMap['wifi:' . $m[1]][$m[2]] = $value;
                 }
             }
