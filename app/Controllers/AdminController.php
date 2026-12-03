@@ -360,8 +360,11 @@ class AdminController extends BaseController
             foreach ($wifiConfigs as $wifiConfig) {
                 $classes = array_values(array_filter(array_map('trim', explode(',', (string) ($wifiConfig['product_classes'] ?? '')))));
                 foreach ($classes as $classPattern) {
-                    if ($classPattern !== '' && $deviceProductClass !== ''
-                        && strcasecmp($deviceProductClass, $classPattern) === 0) {
+                    if ($classPattern === '' || $deviceProductClass === '') continue;
+                    // Product Class menerima pola wildcard (*) seperti yang diizinkan
+                    // oleh form/API WiFi Security Config.
+                    $classRegex = '/^' . str_replace('\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
+                    if (preg_match($classRegex, $deviceProductClass)) {
                         $wifiSecurityConfig = $wifiConfig;
                         break 2;
                     }
@@ -405,10 +408,25 @@ class AdminController extends BaseController
                 $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidSecurityPattern, (string) $index);
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
+
+                // Pada TR-181, mode keamanan berada di AccessPoint.Security,
+                // bukan di objek SSID. Baca berdasarkan nomor instance yang sama.
+                $tr181Security = null;
+                if ($ssidFamily === 'wifi') {
+                    foreach ([
+                        'Device.WiFi.AccessPoint.' . $index . '.Security.ModeEnabled',
+                        'Device.WiFi.AccessPoint.' . $index . '.Security.ModesSupported',
+                    ] as $securityPath) {
+                        if (isset($flat[$securityPath]) && is_scalar($flat[$securityPath]) && trim((string) $flat[$securityPath]) !== '') {
+                            $tr181Security = $flat[$securityPath];
+                            break;
+                        }
+                    }
+                }
                 $ssidItems[] = [
                     'name' => 'SSID ' . $index,
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
-                    'security' => $mappedSsidSecurity ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['ModeEnabled'] ?? '',
+                    'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index),
                     'connected_devices' => $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? '0',
                     'active' => strtolower((string) ($mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
