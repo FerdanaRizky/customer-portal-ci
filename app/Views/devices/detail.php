@@ -171,9 +171,9 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    <div class="dd-ssid-modal-head"><h3 id="ddSsidTitle">Edit SSID Configuration</h3><button type="button" class="dd-ssid-modal-close" id="ddSsidClose" aria-label="Close">×</button></div>
    <div class="dd-ssid-modal-body">
     <div class="dd-ssid-field"><div class="dd-ssid-toggle-row"><div><label for="ddSsidEnabled">Enable SSID</label><div class="dd-ssid-help" id="ddSsidEnabledHelp">WiFi network status</div></div><label class="dd-ssid-toggle"><input id="ddSsidEnabled" type="checkbox"><span></span></label></div></div>
-    <div class="dd-ssid-field"><label for="ddSsidChannel">Channel</label><select id="ddSsidChannel" disabled><option value="0">Auto (0)</option></select><div class="dd-ssid-help">Channel editing requires a channel parameter mapping in ACS settings. Current value is not changed.</div></div>
+    <div class="dd-ssid-field"><label for="ddSsidChannel">Channel</label><div class="dd-ssid-inline"><select id="ddSsidChannel"><option value="0">Auto (0)</option><?php for ($channel = 1; $channel <= 13; $channel++): ?><option value="<?= $channel ?>"><?= $channel ?></option><?php endfor ?></select><button class="dd-ssid-save-one" type="button" disabled title="Channel mapping belum tersedia di ACS" aria-label="Save channel">✓</button></div><div class="dd-ssid-help">Pilihan channel 2.4 GHz. Penyimpanan akan aktif setelah Channel Parameter Mapping tersedia di pengaturan ACS.</div></div>
     <div class="dd-ssid-field"><label for="ddSsidName">Network Name (SSID)</label><div class="dd-ssid-inline"><input id="ddSsidName" maxlength="32" required><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_name" aria-label="Save network name">✓</button></div></div>
-    <div class="dd-ssid-field"><label for="ddSsidSecurity">Security Type</label><div class="dd-ssid-inline"><input id="ddSsidSecurity" maxlength="80"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_security" aria-label="Save security type">✓</button></div><div class="dd-ssid-help">Value must match Security Types Mapping configured for this vendor.</div></div>
+    <div class="dd-ssid-field"><label for="ddSsidSecurity">Security Type</label><div class="dd-ssid-inline"><select id="ddSsidSecurity"><option value="">Select security type</option></select><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_security" aria-label="Save security type">✓</button></div><div class="dd-ssid-help">Pilihan diambil dari Security Types Mapping pada pengaturan ACS untuk Product Class perangkat ini.</div></div>
     <div class="dd-ssid-field"><label for="ddSsidPassword">Password</label><div class="dd-ssid-inline"><input id="ddSsidPassword" type="password" minlength="8" maxlength="63" placeholder="Enter new password (leave empty to keep current)"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_password" aria-label="Save password">✓</button></div><div class="dd-ssid-help">Leave empty to keep current password. Must be 8–63 characters.</div></div>
     <div class="dd-ssid-error" id="ddSsidError" role="alert"></div>
    </div>
@@ -334,7 +334,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
         data-ssid-index="<?= esc((string) ($item['index'] ?? '')) ?>"
         data-ssid-name="<?= esc((string) ($item['network_name'] ?? '')) ?>"
         data-ssid-security="<?= esc((string) ($item['security'] ?? '')) ?>"
-        data-ssid-active="<?= !empty($item['active']) ? 'true' : 'false' ?>">✎ Edit SSID</button>
+        data-ssid-active="<?= !empty($item['active']) ? 'true' : 'false' ?>"
+        data-ssid-security-options="<?= esc(json_encode(array_values(array_unique(array_filter(array_merge((array) ($item['security_options'] ?? []), [(string) ($item['security'] ?? '')])))), 'attr') ?>">✎ Edit SSID</button>
       </div>
      </article>
     <?php endforeach ?></div><?php else: ?><div class="dd-empty">Data SSID belum tersedia.</div><?php endif ?>
@@ -500,7 +501,12 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   activeSsidButton=button;
   root.querySelector('#ddSsidTitle').textContent='Edit '+(button.dataset.ssidLabel||'SSID')+' Configuration';
   ssidNameInput.value=button.dataset.ssidName||'';
-  ssidSecurityInput.value=button.dataset.ssidSecurity||'';
+  const securityOptions=(()=>{try{return JSON.parse(button.dataset.ssidSecurityOptions||'[]');}catch(e){return [];}})();
+  ssidSecurityInput.innerHTML='<option value="">Select security type</option>';
+  securityOptions.forEach(option=>{const element=document.createElement('option');element.value=option;element.textContent=option;ssidSecurityInput.append(element);});
+  const currentSecurity=button.dataset.ssidSecurity||'';
+  if(currentSecurity&&!securityOptions.includes(currentSecurity)){const element=document.createElement('option');element.value=currentSecurity;element.textContent=currentSecurity;ssidSecurityInput.append(element);}
+  ssidSecurityInput.value=currentSecurity;
   ssidPasswordInput.value='';
   ssidEnabledInput.checked=button.dataset.ssidActive==='true';
   root.querySelector('#ddSsidEnabledHelp').textContent=ssidEnabledInput.checked?'WiFi network is active':'WiFi network is inactive';
