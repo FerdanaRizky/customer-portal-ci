@@ -319,7 +319,8 @@ class AdminController extends BaseController
                 $statusValue = $readWanParameter($source, $wanAliases('status'));
                 $statusText = strtolower(trim((string) ($statusValue ?? '')));
                 $active = $statusText === ''
-                    || in_array($statusText, ['connected', 'up', 'enabled', 'true', '1'], true);
+                    ? null
+                    : in_array($statusText, ['connected', 'up', 'enabled', 'true', '1'], true);
 
                 $serviceValue = (string) ($summary['Service'] ?? '');
                 $connectionName = $readWanParameter($source, $wanAliases('name'));
