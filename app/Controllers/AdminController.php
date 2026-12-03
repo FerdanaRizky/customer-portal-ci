@@ -138,6 +138,91 @@ class AdminController extends BaseController
                 ? $matched['VirtualParameters'] : [];
             $flat = $flatten($tree);
             $virtualFlat = $flatten($virtual);
+
+            // Resolusi profil vendor dan parameter dinamis untuk halaman detail ONT.
+            $db = db_connect();
+            $vendorProfiles = $db->table('acs_vendor_profiles')
+                ->where('is_active', 1)
+                ->orderBy('match_priority', 'DESC')
+                ->orderBy('id', 'ASC')
+                ->get()->getResultArray();
+            $vendorProfile = null;
+            $manufacturer = (string) $read($info, 'Manufacturer', $idInfo['_Manufacturer'] ?? '');
+            $deviceOui = strtoupper(preg_replace(
+                '/[^A-Fa-f0-9]/',
+                '',
+                (string) ($idInfo['_OUI'] ?? $read($info, 'OUI', ''))
+            ));
+            $deviceModel = (string) $read($info, 'ModelName', '');
+            foreach ($vendorProfiles as $profile) {
+                $criteria = [
+                    'manufacturer' => trim((string) ($profile['manufacturer'] ?? '')),
+                    'oui' => strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? ''))),
+                    'product_class' => trim((string) ($profile['product_class'] ?? '')),
+                    'model' => trim((string) ($profile['model'] ?? '')),
+                ];
+                $actual = [
+                    'manufacturer' => trim($manufacturer),
+                    'oui' => $deviceOui,
+                    'product_class' => trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '')),
+                    'model' => trim($deviceModel),
+                ];
+                $matchedProfile = true;
+                $hasCriteria = false;
+                foreach ($criteria as $key => $expected) {
+                    if ($expected === '') continue;
+                    $hasCriteria = true;
+                    if (($actual[$key] ?? '') === '' || strcasecmp($actual[$key], $expected) !== 0) {
+                        $matchedProfile = false;
+                        break;
+                    }
+                }
+                if ($matchedProfile && $hasCriteria) {
+                    $vendorProfile = $profile;
+                    break;
+                }
+            }
+
+            $mappedParameters = [];
+            if ($vendorProfile) {
+                $mappingRows = $db->table('acs_vendor_parameter_mappings m')
+                    ->select('m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type')
+                    ->join('acs_parameter_definitions d', 'd.id = m.parameter_definition_id')
+                    ->where('m.vendor_profile_id', (int) $vendorProfile['id'])
+                    ->where('m.is_active', 1)
+                    ->where('d.is_active', 1)
+                    ->orderBy('d.sort_order', 'ASC')
+                    ->get()->getResultArray();
+
+                foreach ($mappingRows as $mapping) {
+                    $resolved = null;
+                    foreach (array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path']))) as $parameterPath) {
+                        $candidates = [$parameterPath];
+                        if (!str_starts_with($parameterPath, 'InternetGatewayDevice.')
+                            && !str_starts_with($parameterPath, 'VirtualParameters.')
+                            && !str_starts_with($parameterPath, 'Device.')) {
+                            $candidates[] = 'InternetGatewayDevice.' . $parameterPath;
+                        }
+                        foreach ($candidates as $candidatePath) {
+                            if (array_key_exists($candidatePath, $flat)) {
+                                $resolved = $flat[$candidatePath];
+                                break 2;
+                            }
+                            if (array_key_exists($candidatePath, $virtualFlat)) {
+                                $resolved = $virtualFlat[$candidatePath];
+                                break 2;
+                            }
+                        }
+                    }
+                    $mappedParameters[] = [
+                        'key' => (string) $mapping['parameter_key'],
+                        'label' => (string) $mapping['label'],
+                        'group' => (string) $mapping['group_key'],
+                        'type' => (string) $mapping['data_type'],
+                        'value' => is_scalar($resolved) ? $resolved : null,
+                    ];
+                }
+            }
             $flat += array_map(
                 static fn($value) => $value,
                 array_combine(
@@ -391,6 +476,11 @@ class AdminController extends BaseController
                     'product_class' => $read($info, 'ProductClass',
                         $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')),
                     'parameter_prefix' => 'InternetGatewayDevice',
+                    'vendor_profile' => $vendorProfile ? [
+                        'id' => (int) $vendorProfile['id'],
+                        'name' => (string) $vendorProfile['vendor_name'],
+                    ] : null,
+                    'mapped_parameters' => $mappedParameters,
                     'tags' => $tags,
                     'active_devices' => $activeDevices,
                     'active_device_count' => count($activeDevices) > 0
