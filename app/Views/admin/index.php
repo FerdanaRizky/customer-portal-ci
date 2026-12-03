@@ -907,6 +907,12 @@ async function loadSettings(){
  const d=await api('/api/admin/settings');
   settingsCache=d;
   renderPortalDisplayConfig(d.portalDisplayConfig);
+  const refreshIntervals=d.ontRefreshIntervals||{};
+  $('refreshDeviceData').value=refreshIntervals.deviceData??5;
+  $('refreshMappingData').value=refreshIntervals.mappingData??5;
+  $('refreshDashboardData').value=refreshIntervals.dashboardData??5;
+  $('refreshDeviceStatus').value=refreshIntervals.deviceStatus??0.5;
+  $('deviceOnlineThreshold').value=refreshIntervals.onlineThreshold??10;
   $('appName').value=d.appName||'';
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
@@ -926,6 +932,52 @@ async function loadSettings(){
  $('waStatusDevice').value=d.gowaDeviceId||'';
  $('waStatusUrl').value=d.gowaBaseUrl||'';
 }
+
+async function saveOntRefreshIntervals(){
+ const fields=[
+  ['refreshDeviceData','deviceData',0.5,1440],
+  ['refreshMappingData','mappingData',0.5,1440],
+  ['refreshDashboardData','dashboardData',0.5,1440],
+  ['refreshDeviceStatus','deviceStatus',0.5,1440],
+  ['deviceOnlineThreshold','onlineThreshold',1,10080]
+ ];
+ const payload={};
+ for(const [id,key,min,max] of fields){
+  const input=$(id);
+  const raw=input.value.trim();
+  const value=Number(raw);
+  if(raw===''||!Number.isFinite(value)||value<min||value>max){
+   input.setCustomValidity('Masukkan nilai antara '+min+' dan '+max+' menit.');
+   input.reportValidity();
+   input.focus();
+   input.setCustomValidity('');
+   return;
+  }
+  payload[key]=value;
+ }
+ const button=$('saveOntRefreshIntervals');
+ const message=$('ontRefreshIntervalsMsg');
+ button.disabled=true;
+ message.textContent='Menyimpan refresh intervals...';
+ try{
+  await api('/api/admin/settings',{
+   method:'PUT',
+   body:JSON.stringify({ontRefreshIntervals:payload})
+  });
+  message.textContent='Refresh intervals berhasil disimpan.';
+  const d=await api('/api/admin/settings');
+  const saved=d.ontRefreshIntervals||payload;
+  $('refreshDeviceData').value=saved.deviceData??payload.deviceData;
+  $('refreshMappingData').value=saved.mappingData??payload.mappingData;
+  $('refreshDashboardData').value=saved.dashboardData??payload.dashboardData;
+  $('refreshDeviceStatus').value=saved.deviceStatus??payload.deviceStatus;
+  $('deviceOnlineThreshold').value=saved.onlineThreshold??payload.onlineThreshold;
+ }catch(e){
+  message.textContent=e.message||'Gagal menyimpan refresh intervals.';
+ }
+ finally{button.disabled=false;}
+}
+$('saveOntRefreshIntervals').addEventListener('click',saveOntRefreshIntervals);
 
 async function init(){
  const d=await api('/api/admin/status');
