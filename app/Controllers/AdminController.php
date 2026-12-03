@@ -882,6 +882,16 @@ class AdminController extends BaseController
         );
     }
 
+    public function networkMap()
+    {
+        return $this->adminPage(
+            'admin/network_map',
+            'network-map',
+            'network-map',
+            'Pemetaan Area'
+        );
+    }
+
     public function onu()
     {
         return $this->adminPage(
