@@ -373,6 +373,15 @@ class AdminController extends BaseController
                 return null;
             };
 
+            $hasVendorMapping = static function (array $keys) use ($mappingRows): bool {
+                foreach ($mappingRows as $mapping) {
+                    if (in_array(strtolower((string) ($mapping['parameter_key'] ?? '')), $keys, true)
+                        && trim((string) ($mapping['parameter_path'] ?? '')) !== '') {
+                        return true;
+                    }
+                }
+                return false;
+            };
             $ssidItems = [];
             // Pilih WiFi Security Config berdasarkan Product Class perangkat.
             $deviceProductClass = trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? ''));
@@ -429,6 +438,7 @@ class AdminController extends BaseController
                 $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidSecurityPattern, (string) $index);
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
+                $mappedSsidChannel = $readMappedInstance(['ssid_channel', 'channel'], $ssidPrefixPattern, (string) $index);
 
                 // Pada TR-181, mode keamanan berada di AccessPoint.Security,
                 // bukan di objek SSID. Baca berdasarkan nomor instance yang sama.
