@@ -46,6 +46,15 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 })();
 </script>
 <style>
+ .dd-password-wrap{display:flex;align-items:center;gap:9px;min-height:34px}
+ .dd-password-toggle{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;padding:5px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--muted);cursor:pointer}
+ .dd-password-toggle:hover{color:var(--text);background:var(--bg)}
+ .dd-password-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .dd-password-toggle:focus-visible{outline:2px solid var(--primary,#4778ff);outline-offset:2px}
+ .dd-password-input-wrap{position:relative;display:flex;align-items:center}
+ .dd-password-input-wrap input{width:100%;padding-right:44px!important}
+ .dd-password-input-wrap .dd-password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);z-index:1}
+</style>
 .device-detail-page{
  --dd-bg:var(--bg,#0b1220);
  --dd-card:var(--surface,#111c2e);
@@ -402,8 +411,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
      </div></section>
     <?php endif ?>
     <div class="dd-system-stack">
-     <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password"><?= $superPass !== null && $superPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="super_admin">✎ Edit Configuration</button></div></section>
-     <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value"><?= $userPass !== null && $userPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="user_admin">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password dd-password-wrap"><?php if ($superPass !== null && $superPass !== ''): ?><span data-password-value="<?= esc((string) $superPass, 'attr') ?>" data-password-hidden="true">••••••</span><button class="dd-password-toggle" type="button" data-password-toggle aria-label="Tampilkan password Super Admin" title="Tampilkan password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><?php else: ?>N/A<?php endif ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="super_admin">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password-wrap"><?php if ($userPass !== null && $userPass !== ''): ?><span data-password-value="<?= esc((string) $userPass, 'attr') ?>" data-password-hidden="true">••••••</span><button class="dd-password-toggle" type="button" data-password-toggle aria-label="Tampilkan password User Admin" title="Tampilkan password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><?php else: ?>N/A<?php endif ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="user_admin">✎ Edit Configuration</button></div></section>
      <section class="dd-system-card reboot"><div class="dd-system-heading"><span>⟳</span><div><h3>Reboot Device</h3><p>Restart the device to apply changes or resolve issues. This will temporarily disconnect all connected clients.</p></div><button class="dd-btn danger" type="button" data-device-action="reboot">⟳ Reboot Now</button></div><div class="dd-notice">⚠ Warning<br><span>Make sure you have saved all configurations before rebooting. Active connections will be interrupted during the reboot process.</span></div></section>
      <section class="dd-system-card faults"><div class="dd-system-heading"><span>⚠</span><div><h3>Device Faults</h3><p><?= count($faultItems) ?> faults detected</p></div></div><?php if ($faultItems): ?><div class="dd-data-grid"><?php foreach ($faultItems as $fault): ?><div class="dd-data-item"><small><?= esc($showValue($fault['label'] ?? $fault['key'] ?? null, 'Fault')) ?></small><strong><?= esc($showValue($fault['value'] ?? null)) ?></strong></div><?php endforeach ?></div><?php else: ?><div class="dd-fault-empty"><strong>✓</strong><b>No faults detected</b><span>The device is operating normally</span></div><?php endif ?></section>
     </div>
@@ -487,6 +496,18 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  }));
  const systemCredentialModal=root.querySelector('#ddSystemCredentialModal');
  const systemCredentialForm=root.querySelector('#ddSystemCredentialForm');
+ root.querySelectorAll('[data-password-toggle]').forEach(toggle=>toggle.addEventListener('click',()=>{
+  const value=toggle.parentElement.querySelector('[data-password-value]');
+  if(!value)return;
+  const visible=value.dataset.passwordHidden==='true';
+  value.textContent=visible?value.dataset.passwordValue:'••••••';
+  value.dataset.passwordHidden=visible?'false':'true';
+  toggle.setAttribute('aria-label',(visible?'Sembunyikan':'Tampilkan')+' password');
+  toggle.title=visible?'Sembunyikan password':'Tampilkan password';
+  toggle.innerHTML=visible
+   ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>'
+   :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+ }));
  const systemCredentialUsername=root.querySelector('#ddSystemUsername');
  const systemCredentialPassword=root.querySelector('#ddSystemPassword');
  const systemCredentialError=root.querySelector('#ddSystemCredentialError');
