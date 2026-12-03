@@ -1192,6 +1192,7 @@ function closeAcsWifiConfigModal(){
 }
 function resetAcsWifiConfigForm(){
  $('acsWifiConfigId').value='';
+ if($('acsWifiVendorProfile'))$('acsWifiVendorProfile').value='';
  wifiTokenState.productClasses=[];wifiTokenState.securityTypes=[];
  renderWifiTokens('productClasses');renderWifiTokens('securityTypes');
  setWifiPasswordPath('');
@@ -1339,18 +1340,19 @@ $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
   if(!Array.isArray(items)||!items.length)throw new Error('Format file tidak memiliki daftar konfigurasi WiFi.');
   const current=await api('/api/admin/acs/wifi-security');
   const normalize=value=>String(value||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean).sort().join(',');
-  const existing=new Map((current.configs||[]).map(row=>[normalize(row.product_classes),row]));
+  const existing=new Map((current.configs||[]).map(row=>[String(Number(row.vendor_profile_id)||0)+'|'+normalize(row.product_classes),row]));
   let created=0,updated=0;
   for(const item of items){
    const classes=String(item.product_classes??item.product_class??'').trim();
    const path=String(item.password_parameter_path??item.password_param_path??'').trim();
    const security=String(item.security_types_mapping??item.security_types??'').trim();
    if(!classes||!path)throw new Error('Setiap konfigurasi harus memiliki Product Class dan Password Parameter Path.');
-   const prior=existing.get(normalize(classes));
-   const payload={vendor_profile_id:Number(item.vendor_profile_id)||0,product_classes:classes,password_parameter_path:path,security_types_mapping:security};
+   const vendorProfileId=Number(item.vendor_profile_id)||0;
+   const prior=existing.get(String(vendorProfileId)+'|'+normalize(classes));
+   const payload={vendor_profile_id:vendorProfileId,product_classes:classes,password_parameter_path:path,security_types_mapping:security};
    if(prior){payload.id=Number(prior.id);updated++;}else{created++;}
    await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});
-   existing.set(normalize(classes),{...payload,id:prior?.id});
+   existing.set(String(vendorProfileId)+'|'+normalize(classes),{...payload,id:prior?.id});
   }
   await loadAcsWifiSecurityConfigs();
   showAdminToast('Import WiFi selesai: '+created+' baru, '+updated+' diperbarui.','success');
