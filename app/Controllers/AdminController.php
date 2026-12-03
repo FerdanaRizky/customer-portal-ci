@@ -59,20 +59,30 @@ class AdminController extends BaseController
                     ? $value['_value'] : $value;
             };
 
-            // Slug format: SERIAL-NOMOR_WHATSAPP.
-            // Nomor WhatsApp diambil dari tag GenieACS customer:<nomor>.
+            // Slug format: SERIAL-NOMOR_WHATSAPP-PRODUCTCLASS.
+            // Nomor WhatsApp berasal dari tag customer:<nomor> GenieACS.
             $parts = explode('-', $slug, 2);
             $requestedSerial = (string) ($parts[0] ?? '');
-            $requestedPhone = preg_replace('/\\D/', '', (string) ($parts[1] ?? ''));
-            if ($requestedSerial === '' || $requestedPhone === '') {
+            $requestedSuffix = (string) ($parts[1] ?? '');
+            if ($requestedSerial === '' || $requestedSuffix === '') {
                 return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
             }
+
+            $slugify = static function ($value): string {
+                $value = preg_replace('/[^a-zA-Z0-9-]+/', '-', trim((string) $value));
+                return trim((string) preg_replace('/-+/', '-', $value), '-');
+            };
 
             $matched = null;
             foreach ($devices as $candidate) {
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
                 $deviceIdInfo = $candidate['_deviceId'] ?? [];
                 $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
+                $productClass = (string) $read(
+                    $info,
+                    'ProductClass',
+                    $deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName', '')
+                );
                 $phone = '';
                 foreach (($candidate['_tags'] ?? []) as $tag) {
                     if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
@@ -81,11 +91,13 @@ class AdminController extends BaseController
                     }
                 }
 
+                $expectedSuffix = $phone . '-' . $slugify($productClass);
                 if (
                     $serial !== '' &&
                     $phone !== '' &&
+                    $productClass !== '' &&
                     hash_equals($requestedSerial, $serial) &&
-                    hash_equals($requestedPhone, $phone)
+                    hash_equals($requestedSuffix, $expectedSuffix)
                 ) {
                     $matched = $candidate;
                     break;
