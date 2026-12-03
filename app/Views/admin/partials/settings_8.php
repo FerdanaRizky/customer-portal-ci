@@ -630,3 +630,78 @@
     }
 }
 </style>
+
+
+<style>
+/* Final vendor action layout: icon-only controls, aligned within their own column. */
+#settingsPanelVendor .vendor-management-table{table-layout:auto!important}
+#settingsPanelVendor .vendor-management-table th:last-child,
+#settingsPanelVendor .vendor-management-table td:last-child{
+    width:104px!important;
+    min-width:104px!important;
+    max-width:104px!important;
+    text-align:center!important;
+    box-sizing:border-box;
+}
+#settingsPanelVendor .vendor-management-table td.vendor-row-actions,
+#settingsPanelVendor .vendor-management-table td:last-child.vendor-row-actions{
+    display:table-cell!important;
+    padding:8px 6px!important;
+    vertical-align:middle!important;
+}
+#settingsPanelVendor .vendor-management-table td.vendor-row-actions{
+    white-space:nowrap;
+}
+#settingsPanelVendor .vendor-row-actions{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:7px!important;
+    width:100%;
+}
+#settingsPanelVendor .vendor-row-actions button{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    flex:0 0 30px!important;
+    width:30px!important;
+    min-width:30px!important;
+    max-width:30px!important;
+    height:30px!important;
+    min-height:30px!important;
+    max-height:30px!important;
+    padding:0!important;
+    margin:0!important;
+    overflow:hidden;
+    border-radius:7px!important;
+    line-height:1!important;
+    font-size:0!important;
+}
+#settingsPanelVendor .vendor-row-actions button svg{
+    display:block;
+    width:15px!important;
+    height:15px!important;
+    min-width:15px!important;
+    min-height:15px!important;
+    max-width:15px!important;
+    max-height:15px!important;
+}
+@media(max-width:700px){
+    #settingsPanelVendor .vendor-management-table th:last-child,
+    #settingsPanelVendor .vendor-management-table td:last-child{
+        width:88px!important;
+        min-width:88px!important;
+        max-width:88px!important;
+    }
+    #settingsPanelVendor .vendor-row-actions{gap:5px!important}
+    #settingsPanelVendor .vendor-row-actions button{
+        flex-basis:28px!important;
+        width:28px!important;
+        min-width:28px!important;
+        max-width:28px!important;
+        height:28px!important;
+        min-height:28px!important;
+        max-height:28px!important;
+    }
+}
+</style>
