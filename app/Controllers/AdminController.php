@@ -366,40 +366,43 @@ class AdminController extends BaseController
                 $vendorProfile ? (int) $vendorProfile['id'] : null,
                 $deviceProductClass
             );
-            $resolveWifiPassword = static function (string $ssidIndex) use ($wifiSecurityConfig, $flat, $virtualFlat) {
+            $resolveWifiPassword = static function (string $ssidIndex, string $ssidFamily) use ($wifiSecurityConfig, $flat, $virtualFlat) {
                 if (!$wifiSecurityConfig) return null;
                 $configuredPaths = array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['password_parameter_path'] ?? ''))));
                 foreach ($configuredPaths as $configuredPath) {
-                    $path = str_replace('*', $ssidIndex, $configuredPath);
-                    $candidates = [$path];
-                    if (!str_starts_with($path, 'InternetGatewayDevice.')
-                        && !str_starts_with($path, 'Device.')
-                        && !str_starts_with($path, 'VirtualParameters.')) {
-                        $candidates[] = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.' . $ssidIndex . '.' . $path;
-                        $candidates[] = 'InternetGatewayDevice.WLANConfiguration.' . $ssidIndex . '.' . $path;
-                        $candidates[] = 'WLANConfiguration.' . $ssidIndex . '.' . $path;
-                        $candidates[] = 'Device.WiFi.AccessPoint.' . $ssidIndex . '.Security.' . $path;
-                        $candidates[] = 'Device.WiFi.AccessPoint.' . $ssidIndex . '.' . $path;
-                        $candidates[] = 'Device.WiFi.SSID.' . $ssidIndex . '.' . $path;
+                    // Perlakukan setiap wildcard sebagai satu segmen path. Ini penting
+                    // untuk path seperti LANDevice.*.WLANConfiguration.*.KeyPassphrase,
+                    // karena nomor LANDevice tidak selalu sama dengan nomor SSID.
+                    $normalizedPath = preg_replace('/^(?:InternetGatewayDevice|Device)\\./i', '', $configuredPath);
+                    $pattern = '/(?:^|.*\\.)' . str_replace('\\*', '([^.]+)', preg_quote($normalizedPath, '/')) . '$/i';
+                    $source = $ssidFamily === 'wifi' ? $flat : $flat;
+                    foreach ($source as $actualPath => $actualValue) {
+                        if (!is_scalar($actualValue) || !preg_match($pattern, (string) $actualPath)) continue;
+                        $instancePattern = $ssidFamily === 'wifi'
+                            ? '/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.' . preg_quote($ssidIndex, '/') . '\\./i'
+                            : '/(?:^|\\.)WLANConfiguration\\.' . preg_quote($ssidIndex, '/') . '\\./i';
+                        if (preg_match($instancePattern, (string) $actualPath)) return $actualValue;
                     }
-                    foreach ($candidates as $candidate) {
-                        if (array_key_exists($candidate, $flat) && is_scalar($flat[$candidate])) return $flat[$candidate];
-                        $virtualKey = str_starts_with($candidate, 'VirtualParameters.')
-                            ? substr($candidate, strlen('VirtualParameters.')) : $candidate;
-                        if (array_key_exists($virtualKey, $virtualFlat) && is_scalar($virtualFlat[$virtualKey])) return $virtualFlat[$virtualKey];
+                    foreach ($virtualFlat as $actualPath => $actualValue) {
+                        if (!is_scalar($actualValue)) continue;
+                        $fullPath = 'VirtualParameters.' . (string) $actualPath;
+                        if (!preg_match($pattern, $fullPath)) continue;
+                        $instancePattern = $ssidFamily === 'wifi'
+                            ? '/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.' . preg_quote($ssidIndex, '/') . '\\./i'
+                            : '/(?:^|\\.)WLANConfiguration\\.' . preg_quote($ssidIndex, '/') . '\\./i';
+                        if (preg_match($instancePattern, $fullPath)) return $actualValue;
                     }
                 }
                 return null;
             };
             foreach ($ssidMap as $ssidKey => $params) {
                 [$ssidFamily, $index] = array_pad(explode(':', (string) $ssidKey, 2), 2, '');
+                // Pada TR-181, parameter SSID vendor dapat berada di objek SSID
+                // maupun AccessPoint. Keduanya memakai nomor instance WiFi yang sama.
                 $ssidPrefixPattern = $ssidFamily === 'wifi'
-                    ? '/(?:^|\\.)Device\\.WiFi\\.SSID\\.(' . preg_quote((string) $index, '/') . ')\\./i'
-                    : '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
-                // TR-181 menyimpan security pada AccessPoint, bukan pada objek SSID.
-                $ssidSecurityPattern = $ssidFamily === 'wifi'
                     ? '/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.(' . preg_quote((string) $index, '/') . ')\\./i'
-                    : $ssidPrefixPattern;
+                    : '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
+                $ssidSecurityPattern = $ssidPrefixPattern;
                 $mappedSsidName = $readMappedInstance(['ssid_name', 'network_name', 'ssid'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidSecurityPattern, (string) $index);
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
@@ -455,7 +458,7 @@ class AdminController extends BaseController
                     'family' => $ssidFamily,
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
-                    'password' => $resolveWifiPassword((string) $index),
+                    'password' => $resolveWifiPassword((string) $index, (string) $ssidFamily),
                     'channel' => $mappedSsidChannel ?? $params['Channel'] ?? null,
                     'security_options' => array_values(array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))))),
                     'field_mappings' => [
