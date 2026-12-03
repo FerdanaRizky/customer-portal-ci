@@ -244,6 +244,7 @@ const setView=view=>{
  $('nmSettingsView').classList.toggle('nm-hidden',view!=='settings');
  root.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  if(view==='map')setTimeout(()=>map.invalidateSize(),100);
+ if(view==='list')renderList();
 };
 root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 $('nmViewMap')?.addEventListener('click',()=>setView('map'));
