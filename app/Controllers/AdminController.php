@@ -423,13 +423,40 @@ class AdminController extends BaseController
                         }
                     }
                 }
+                $enabledValue = $mappedSsidEnabled ?? $params['Enable'] ?? null;
+                if ($enabledValue === null) {
+                    $enabledValue = $params['Status'] ?? null;
+                }
+                $enabledText = strtolower(trim((string) ($enabledValue ?? '')));
+                $ssidIsActive = !in_array($enabledText, ['false', '0', 'no', 'off', 'disabled', 'disable', 'down'], true);
+
+                // Gunakan counter perangkat terkait jika tersedia; bila tidak, hitung
+                // instance AssociatedDevice dari tree GenieACS untuk SSID yang sama.
+                $connectedValue = $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? null;
+                if ($connectedValue === null && $ssidFamily === 'wifi') {
+                    $connectedValue = $flat['Device.WiFi.AccessPoint.' . $index . '.AssociatedDeviceNumberOfEntries'] ?? null;
+                }
+                if ($connectedValue === null) {
+                    $associatedPrefix = $ssidFamily === 'wifi'
+                        ? 'Device.WiFi.AccessPoint.' . $index . '.AssociatedDevice.'
+                        : 'WLANConfiguration.' . $index . '.AssociatedDevice.';
+                    $associatedInstances = [];
+                    foreach ($flat as $candidatePath => $candidateValue) {
+                        if (str_starts_with((string) $candidatePath, $associatedPrefix)
+                            && preg_match('/^' . preg_quote($associatedPrefix, '/') . '(\\d+)\\./', (string) $candidatePath, $associatedMatch)) {
+                            $associatedInstances[$associatedMatch[1]] = true;
+                        }
+                    }
+                    $connectedValue = count($associatedInstances);
+                }
+
                 $ssidItems[] = [
                     'name' => 'SSID ' . $index,
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index),
-                    'connected_devices' => $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? '0',
-                    'active' => strtolower((string) ($mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
+                    'connected_devices' => is_numeric($connectedValue) ? (int) $connectedValue : 0,
+                    'active' => $ssidIsActive,
                 ];
             }
 
