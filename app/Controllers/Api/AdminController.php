@@ -3487,7 +3487,38 @@ class AdminController extends BaseController
                 'center_latitude' => -7.4572112, 'center_longitude' => 112.646278,
                 'max_zoom_in' => 22, 'max_zoom_out' => 15, 'default_zoom' => 18,
             ];
-            return $this->json(['success' => true, 'nodes' => $nodes, 'lines' => $lines, 'settings' => $settings]);
+            // Read-only GenieACS overlay lets the operator pin a live ONT/customer.
+            $genieacsDevices = [];
+            try {
+                $client = new \\App\\Libraries\\GenieAcsClient();
+                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo');
+                foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
+                    if (!is_array($device)) continue;
+                    $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
+                    $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
+                    $read = static function ($value): string {
+                        if (is_array($value)) $value = $value['_value'] ?? null;
+                        return is_scalar($value) ? (string) $value : '';
+                    };
+                    $phone = '';
+                    foreach (($device['_tags'] ?? []) as $tag) {
+                        if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $m)) {
+                            $phone = preg_replace('/\\D/', '', $m[1]);
+                            break;
+                        }
+                    }
+                    $genieacsDevices[] = [
+                        'device_id' => (string) ($device['_id'] ?? ''),
+                        'serial_number' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
+                        'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
+                        'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
+                        'customer_phone' => $phone,
+                    ];
+                }
+            } catch (\\Throwable $e) {
+                log_message('warning', 'Network map GenieACS overlay unavailable: {error}', ['error' => $e->getMessage()]);
+            }
+            return $this->json(['success' => true, 'nodes' => $nodes, 'lines' => $lines, 'settings' => $settings, 'genieacs_devices' => $genieacsDevices]);
         } catch (\\Throwable $e) {
             log_message('error', 'Network map data failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Data pemetaan belum tersedia. Jalankan migrasi database terlebih dahulu.'], 500);
