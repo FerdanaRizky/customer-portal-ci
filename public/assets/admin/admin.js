@@ -1753,6 +1753,7 @@ function renderCustomers(){
      (customerDeviceDetailUrl(item)
       ? '<a class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" href="'+escapeOtpHtml(customerDeviceDetailUrl(item))+'">⌕</a>'
       : '<button type="button" class="customer-action view" title="ID perangkat GenieACS belum tersedia" aria-label="Detail ONT belum tersedia" disabled>⌕</button>')+
+     '<button type="button" class="customer-action delete" data-device-id="'+escapeOtpHtml(item.id||'')+'" title="Hapus ONT dari GenieACS" aria-label="Hapus ONT" '+(!item.id?'disabled':'')+'>🗑</button>'+
     '</div></td>'+
    '</tr>';
   }).join('');
@@ -1849,6 +1850,25 @@ async function loadCustomers(page=1){
 // Tombol lihat memakai tautan native agar navigasi tetap berjalan
 // meskipun event handler halaman lain melakukan preventDefault.
 $('customerResult').addEventListener('click',async event=>{
+ const remove=event.target.closest('button.customer-action.delete');
+ if(remove){
+  const deviceId=remove.dataset.deviceId;
+  if(!deviceId)return;
+  if(!window.confirm('Hapus perangkat ini dari database GenieACS?\n\nPerangkat akan dihapus dari daftar ONT Portal dan GenieACS. Jika ONT mengirim inform kembali, perangkat dapat terdaftar lagi.'))return;
+  remove.disabled=true;
+  remove.classList.add('is-loading');
+  try{
+   const response=await api('/api/admin/genieacs/device/delete',{method:'POST',body:JSON.stringify({deviceId})});
+   showAdminToast(response.message||'Perangkat berhasil dihapus dari GenieACS.','success');
+   await loadCustomers(customerPage);
+  }catch(error){
+   showAdminToast('Hapus ONT gagal: '+error.message,'error');
+  }finally{
+   remove.disabled=false;
+   remove.classList.remove('is-loading');
+  }
+  return;
+ }
  const refresh=event.target.closest('button.customer-action.refresh');
  if(refresh){
   const deviceId=refresh.dataset.deviceId;
