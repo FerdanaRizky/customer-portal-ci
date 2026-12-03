@@ -2074,6 +2074,12 @@ class AdminController extends BaseController
         $skip = ($page - 1) * $perPage;
         $searchQuery = trim((string) $this->request->getGet('q'));
         $searchQuery = mb_substr($searchQuery, 0, 100);
+        $statusFilter = strtolower(trim((string) $this->request->getGet('status')));
+        $odpFilter = trim((string) $this->request->getGet('odp'));
+        if (!in_array($statusFilter, ['', 'online', 'offline'], true)) {
+            return $this->json(['success' => false, 'message' => 'Filter status tidak valid.'], 400);
+        }
+        $odpFilter = mb_substr($odpFilter, 0, 120);
 
         try {
             $client = new GenieAcsClient();
@@ -2283,10 +2289,15 @@ class AdminController extends BaseController
                     $virtual = $device['VirtualParameters'] ?? [];
 
                     $phone = null;
+                    $odp = null;
                     foreach (($device['_tags'] ?? []) as $tag) {
-                        if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
-                            $phone = $matches[1];
-                            break;
+                        if (!is_string($tag)) continue;
+                        if ($phone === null && preg_match('/^customer:(.+)$/i', $tag, $matches)) {
+                            $phone = trim($matches[1]);
+                        }
+                        // Tag ODP menggunakan format odp:NAMA_ODP pada GenieACS.
+                        if ($odp === null && preg_match('/^odp:(.+)$/i', $tag, $matches)) {
+                            $odp = trim($matches[1]);
                         }
                     }
 
@@ -2334,6 +2345,7 @@ class AdminController extends BaseController
                         '_searchText' => (string) json_encode($device, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                         'id' => (string) ($device['_id'] ?? ''),
                         'phone' => $phone,
+                        'odp' => $odp,
                         'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
                         'model' => $deviceIdInfo['_ProductClass'] ?? $readValue($deviceInfo, 'ModelName'),
                         'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
@@ -2382,10 +2394,22 @@ class AdminController extends BaseController
             // Ringkasan dan kartu signal tetap memakai seluruh perangkat.
             // Pencarian dilakukan di server SEBELUM pagination, bukan hanya pada 10/20/50/100 baris.
             $signalDevices = $allDevices;
-            if ($searchQuery !== '') {
+            if ($searchQuery !== '' || $statusFilter !== '' || $odpFilter !== '') {
                 $allDevices = array_values(array_filter(
                     $allDevices,
-                    static fn (array $item): bool => mb_stripos((string) ($item['_searchText'] ?? ''), $searchQuery) !== false
+                    static function (array $item) use ($searchQuery, $statusFilter, $odpFilter): bool {
+                        if ($searchQuery !== ''
+                            && mb_stripos((string) ($item['_searchText'] ?? ''), $searchQuery) === false) {
+                            return false;
+                        }
+                        if ($statusFilter !== '' && strtolower((string) ($item['status'] ?? 'offline')) !== $statusFilter) {
+                            return false;
+                        }
+                        if ($odpFilter !== '' && strcasecmp(trim((string) ($item['odp'] ?? '')), $odpFilter) !== 0) {
+                            return false;
+                        }
+                        return true;
+                    }
                 ));
             }
 
