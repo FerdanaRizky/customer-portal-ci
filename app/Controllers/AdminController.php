@@ -378,6 +378,9 @@ class AdminController extends BaseController
                         $candidates[] = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.' . $ssidIndex . '.' . $path;
                         $candidates[] = 'InternetGatewayDevice.WLANConfiguration.' . $ssidIndex . '.' . $path;
                         $candidates[] = 'WLANConfiguration.' . $ssidIndex . '.' . $path;
+                        $candidates[] = 'Device.WiFi.AccessPoint.' . $ssidIndex . '.Security.' . $path;
+                        $candidates[] = 'Device.WiFi.AccessPoint.' . $ssidIndex . '.' . $path;
+                        $candidates[] = 'Device.WiFi.SSID.' . $ssidIndex . '.' . $path;
                     }
                     foreach ($candidates as $candidate) {
                         if (array_key_exists($candidate, $flat) && is_scalar($flat[$candidate])) return $flat[$candidate];
@@ -393,8 +396,12 @@ class AdminController extends BaseController
                 $ssidPrefixPattern = $ssidFamily === 'wifi'
                     ? '/(?:^|\\.)Device\\.WiFi\\.SSID\\.(' . preg_quote((string) $index, '/') . ')\\./i'
                     : '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
+                // TR-181 menyimpan security pada AccessPoint, bukan pada objek SSID.
+                $ssidSecurityPattern = $ssidFamily === 'wifi'
+                    ? '/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.(' . preg_quote((string) $index, '/') . ')\\./i'
+                    : $ssidPrefixPattern;
                 $mappedSsidName = $readMappedInstance(['ssid_name', 'network_name', 'ssid'], $ssidPrefixPattern, (string) $index);
-                $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidPrefixPattern, (string) $index);
+                $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidSecurityPattern, (string) $index);
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
                 $ssidItems[] = [
