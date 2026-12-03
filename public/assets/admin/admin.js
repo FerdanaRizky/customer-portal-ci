@@ -1056,28 +1056,85 @@ document.querySelectorAll('[data-vendor-subtab]').forEach(tab=>{
  });
 });
 /* WiFi Security Config per Product Class. */
+const wifiTokenState={productClasses:[],securityTypes:[]};
+function splitWifiTokens(value){return [...new Set(String(value||'').split(',').map(v=>v.trim()).filter(Boolean))];}
+function renderWifiTokens(type){
+ const isProduct=type==='productClasses';
+ const key=isProduct?'productClasses':'securityTypes';
+ const box=$(isProduct?'acsWifiProductClassesBox':'acsWifiSecurityTypesBox');
+ const input=$(isProduct?'acsWifiProductClassesInput':'acsWifiSecurityTypesInput');
+ const hidden=$(isProduct?'acsWifiProductClasses':'acsWifiSecurityTypes');
+ if(!box||!input||!hidden)return;
+ box.querySelectorAll('.wifi-token').forEach(node=>node.remove());
+ wifiTokenState[key].forEach((value,index)=>{
+  const chip=document.createElement('span');chip.className='wifi-token';
+  const label=document.createElement('span');label.textContent=value;
+  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Hapus '+value);
+  remove.addEventListener('click',()=>{wifiTokenState[key].splice(index,1);renderWifiTokens(type);});
+  chip.append(label,remove);box.insertBefore(chip,input);
+ });
+ hidden.value=wifiTokenState[key].join(', ');
+}
+function addWifiToken(type,value){
+ const key=type==='productClasses'?'productClasses':'securityTypes';
+ const clean=String(value||'').trim();
+ if(clean&&!wifiTokenState[key].some(item=>item.toLowerCase()===clean.toLowerCase()))wifiTokenState[key].push(clean);
+ renderWifiTokens(type);
+}
+function initWifiTokenInput(type){
+ const isProduct=type==='productClasses';
+ const input=$(isProduct?'acsWifiProductClassesInput':'acsWifiSecurityTypesInput');
+ const box=$(isProduct?'acsWifiProductClassesBox':'acsWifiSecurityTypesBox');
+ if(!input||input.dataset.initialized)return;
+ input.dataset.initialized='1';
+ const commit=()=>{const values=input.value.split(',');values.forEach(value=>addWifiToken(type,value));input.value='';};
+ input.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===','){event.preventDefault();commit();}
+  else if(event.key==='Backspace'&&!input.value){const key=isProduct?'productClasses':'securityTypes';wifiTokenState[key].pop();renderWifiTokens(type);}
+ });
+ input.addEventListener('blur',()=>{if(input.value.trim())commit();});
+ box?.addEventListener('click',()=>input.focus());
+}
+function setWifiPasswordPath(value){
+ const hidden=$('acsWifiPasswordPath'),input=$('acsWifiPasswordPathInput');
+ if(hidden)hidden.value=String(value||'').trim();
+ if(input)input.value=String(value||'').trim();
+}
 function closeAcsWifiConfigModal(){
  const modal=$('acsWifiConfigModal');if(modal)modal.hidden=true;
 }
 function resetAcsWifiConfigForm(){
- ['acsWifiConfigId','acsWifiProductClasses','acsWifiPasswordPath','acsWifiSecurityTypes'].forEach(id=>{if($(id))$(id).value='';});
+ $('acsWifiConfigId').value='';
+ wifiTokenState.productClasses=[];wifiTokenState.securityTypes=[];
+ renderWifiTokens('productClasses');renderWifiTokens('securityTypes');
+ setWifiPasswordPath('');
+ $('acsWifiProductClassesInput').value='';$('acsWifiSecurityTypesInput').value='';
  $('acsWifiConfigModalTitle').textContent='Add WiFi Security Config';
  $('saveAcsWifiConfig').textContent='Create Config';
  $('acsWifiConfigMsg').textContent='';
 }
 function openAcsWifiConfigModal(config){
+ initWifiTokenInput('productClasses');initWifiTokenInput('securityTypes');
  resetAcsWifiConfigForm();
  if(config){
   $('acsWifiConfigId').value=config.id;
-  $('acsWifiProductClasses').value=config.product_classes||'';
-  $('acsWifiPasswordPath').value=config.password_parameter_path||'';
-  $('acsWifiSecurityTypes').value=config.security_types_mapping||'';
+  wifiTokenState.productClasses=splitWifiTokens(config.product_classes);
+  wifiTokenState.securityTypes=splitWifiTokens(config.security_types_mapping);
+  renderWifiTokens('productClasses');renderWifiTokens('securityTypes');
+  setWifiPasswordPath(config.password_parameter_path||'');
   $('acsWifiConfigModalTitle').textContent='Edit WiFi Security Config';
-  $('saveAcsWifiConfig').textContent='Save Changes';
+  $('saveAcsWifiConfig').textContent='Update Config';
  }
  $('acsWifiConfigModal').hidden=false;
- $('acsWifiProductClasses').focus();
+ $('acsWifiProductClassesInput').focus();
 }
+initWifiTokenInput('productClasses');initWifiTokenInput('securityTypes');
+const wifiPathInput=$('acsWifiPasswordPathInput');
+const wifiPathSuggestions=$('acsWifiPasswordPathSuggestions');
+wifiPathInput?.addEventListener('focus',()=>{if(wifiPathSuggestions)wifiPathSuggestions.style.display='block';});
+wifiPathInput?.addEventListener('input',()=>{if($('acsWifiPasswordPath'))$('acsWifiPasswordPath').value=wifiPathInput.value.trim();});
+wifiPathInput?.addEventListener('blur',()=>setTimeout(()=>{if(wifiPathSuggestions)wifiPathSuggestions.style.display='none';},150));
+wifiPathSuggestions?.querySelectorAll('[data-wifi-path]').forEach(button=>button.addEventListener('click',()=>{setWifiPasswordPath(button.dataset.wifiPath);wifiPathSuggestions.style.display='none';wifiPathInput.focus();}));
 function renderAcsWifiSecurityConfigs(items){
  const body=$('acsWifiSecurityConfigsBody');if(!body)return;
  body.replaceChildren();
