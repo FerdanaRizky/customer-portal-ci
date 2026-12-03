@@ -20,28 +20,43 @@ final class AcsWifiSecurityConfigResolver
     {
         usort($configs, static fn(array $a, array $b): int => (int) ($b['id'] ?? 0) <=> (int) ($a['id'] ?? 0));
 
+        $specific = null;
         if ($vendorProfileId !== null && $vendorProfileId > 0) {
             foreach ($configs as $config) {
                 if ((int) ($config['vendor_profile_id'] ?? 0) === $vendorProfileId) {
-                    return $config;
+                    $specific = $config;
+                    break;
                 }
             }
         }
 
-        foreach ($configs as $config) {
-            foreach (array_filter(array_map('trim', explode(',', (string) ($config['product_classes'] ?? '')))) as $pattern) {
-                if (self::matches($productClass, $pattern)) return $config;
+        if ($specific === null) {
+            foreach ($configs as $config) {
+                foreach (array_filter(array_map('trim', explode(',', (string) ($config['product_classes'] ?? '')))) as $pattern) {
+                    if (self::matches($productClass, $pattern)) {
+                        $specific = $config;
+                        break 2;
+                    }
+                }
             }
         }
 
         // Shared configuration: no vendor profile and no product-class filter.
-        // This becomes the reusable default for newly added vendors/models.
+        // Merge it underneath a specific profile so newly added vendor profiles
+        // inherit common security modes and password paths without duplicate edits.
+        $shared = null;
         foreach ($configs as $config) {
             $profileId = (int) ($config['vendor_profile_id'] ?? 0);
             $productPatterns = trim((string) ($config['product_classes'] ?? ''));
-            if ($profileId === 0 && $productPatterns === '') return $config;
+            if ($profileId === 0 && $productPatterns === '') {
+                $shared = $config;
+                break;
+            }
         }
 
-        return null;
+        if ($specific !== null && $shared !== null) {
+            return array_replace($shared, $specific);
+        }
+        return $specific ?? $shared;
     }
 }
