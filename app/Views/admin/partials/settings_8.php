@@ -94,20 +94,39 @@
     <div role="dialog" aria-modal="true" aria-labelledby="acsWifiConfigModalTitle" style="width:min(100%,680px);max-height:90vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)">
         <h2 id="acsWifiConfigModalTitle" style="font-size:18px;margin:0 0 16px">Add WiFi Security Config</h2>
         <input type="hidden" id="acsWifiConfigId" value="">
+        <style>
+            .wifi-token-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:42px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);cursor:text}
+            .wifi-token-box:focus-within{border-color:#9333ea;box-shadow:0 0 0 2px rgba(147,51,234,.18)}
+            .wifi-token{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:5px;background:#f1e5fb;color:#6b21a8;font-size:12px;max-width:100%}
+            .wifi-token button{border:0;background:transparent;color:inherit;padding:0 1px;line-height:1;cursor:pointer;font-size:14px}
+            .wifi-token-input{flex:1;min-width:140px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:5px 2px!important;color:var(--text)}
+            .wifi-suggest{position:absolute;z-index:10010;left:0;right:0;top:100%;display:none;max-height:180px;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:0 0 8px 8px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+            .wifi-suggest button{display:block;width:100%;text-align:left;padding:8px 11px;border-radius:0;background:transparent;color:var(--text);font-weight:500}
+            .wifi-suggest button:hover{background:#f1e5fb;color:#6b21a8}
+        </style>
         <div class="field">
             <label>Product Class *</label>
-            <input id="acsWifiProductClasses" maxlength="3000" placeholder="e.g., HS8145C, hg8245h, EG8145V5">
-            <small class="muted">Pisahkan beberapa Product Class dengan koma.</small>
+            <input type="hidden" id="acsWifiProductClasses">
+            <div class="wifi-token-box" id="acsWifiProductClassesBox"><input class="wifi-token-input" id="acsWifiProductClassesInput" placeholder="e.g., HS8145C, hg8245h, EG8145V5"></div>
+            <small class="muted">Press Enter atau koma untuk menambahkan, klik × untuk menghapus.</small>
         </div>
         <div class="field" style="margin-top:12px">
             <label>Password Parameter Path *</label>
-            <input id="acsWifiPasswordPath" maxlength="1000" placeholder="KeyPassphrase atau PreSharedKey.1.KeyPassphrase">
-            <small class="muted">Gunakan path relatif atau lengkap sesuai parameter GenieACS.</small>
+            <input type="hidden" id="acsWifiPasswordPath">
+            <div style="position:relative">
+                <div class="wifi-token-box" id="acsWifiPasswordPathBox"><input class="wifi-token-input" id="acsWifiPasswordPathInput" autocomplete="off" placeholder="KeyPassphrase atau PreSharedKey.1.KeyPassphrase"></div>
+                <div class="wifi-suggest" id="acsWifiPasswordPathSuggestions">
+                    <button type="button" data-wifi-path="KeyPassphrase">KeyPassphrase</button>
+                    <button type="button" data-wifi-path="PreSharedKey.1.KeyPassphrase">PreSharedKey.1.KeyPassphrase</button>
+                </div>
+            </div>
+            <small class="muted">Fokuskan input untuk melihat saran, klik pilihan atau ketik manual.</small>
         </div>
         <div class="field" style="margin-top:12px">
             <label>Security Types Mapping</label>
-            <input id="acsWifiSecurityTypes" maxlength="1000" placeholder="WPA/WPA2-PSK, WPA2-PSK">
-            <small class="muted">Pisahkan beberapa nilai dengan koma. Contoh: WPA/WPA2-PSK, WPA2-PSK, 11i, Basic, None.</small>
+            <input type="hidden" id="acsWifiSecurityTypes">
+            <div class="wifi-token-box" id="acsWifiSecurityTypesBox"><input class="wifi-token-input" id="acsWifiSecurityTypesInput" placeholder="WPA/WPA2-PSK, WPA2-PSK"></div>
+            <small class="muted">Press Enter atau koma untuk menambahkan, klik × untuk menghapus.</small>
         </div>
         <p class="message" id="acsWifiConfigMsg"></p>
         <div class="connection-actions" style="justify-content:flex-end;margin-top:16px">
