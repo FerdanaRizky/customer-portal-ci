@@ -49,7 +49,7 @@ class AdminController extends BaseController
         }
 
         try {
-            $client = new \\App\\Libraries\\GenieAcsClient();
+            $client = new \App\Libraries\GenieAcsClient();
             $projection = '_id,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
             $devices = $client->request('GET', 'devices/?projection=' . $projection);
 
@@ -73,7 +73,7 @@ class AdminController extends BaseController
 
             if (!$matched) {
                 return $this->response->setStatusCode(404)->setBody(
-                    view('errors/html/error_404', ['message' => 'Perangkat ONT tidak ditemukan.'])
+                    'Perangkat ONT tidak ditemukan.'
                 );
             }
 
@@ -102,7 +102,7 @@ class AdminController extends BaseController
                     'system' => [],
                 ],
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'ONT detail failed: {error}', ['error' => $e->getMessage()]);
             return $this->response->setStatusCode(502)->setBody(
                 '<h1>Data GenieACS tidak dapat dimuat</h1><p>Periksa koneksi GenieACS lalu coba kembali.</p>'
