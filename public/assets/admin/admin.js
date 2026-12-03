@@ -35,7 +35,11 @@ async function api(url, options={}){
  const r=await fetch(url,{...options,headers});
  let d={};
  try{d=await r.json()}catch(e){}
- if(!r.ok || d.success===false) throw Error(d.message||'Permintaan gagal.');
+ if(!r.ok || d.success===false){
+  const error=new Error(d.message||('Permintaan gagal (HTTP '+r.status+').'));
+  error.status=r.status;
+  throw error;
+ }
  return d;
 }
 
@@ -2177,11 +2181,27 @@ async function init(){
    await loadAdminManagement();
   }
  }catch(error){
-  window.location.replace('/admin/login?next='+encodeURIComponent(location.pathname));
+  // Redirect hanya untuk sesi yang secara eksplisit ditolak server.
+  // Gangguan jaringan/500 tidak boleh memicu redirect loop ke dashboard.
+  if(error && error.status===401){
+   window.location.replace('/admin/login?next='+encodeURIComponent(location.pathname));
+   return;
+  }
+  console.error('Admin page initialization failed:',error);
+  let notice=document.getElementById('adminInitError');
+  if(!notice){
+   notice=document.createElement('div');
+   notice.id='adminInitError';
+   notice.setAttribute('role','alert');
+   notice.style.cssText='margin:12px 0;padding:12px 14px;border:1px solid #b45309;border-radius:8px;background:#78350f;color:#fff;font-size:13px';
+   const content=document.querySelector('.admin-page-content')||document.querySelector('.admin-content')||document.body;
+   content.prepend(notice);
+  }
+  notice.textContent='Sebagian data admin gagal dimuat. Halaman tidak akan diarahkan berulang. Periksa koneksi server/API lalu muat ulang setelah koneksi normal. Detail: '+(error?.message||'Kesalahan tidak diketahui');
  }
 }
 
-init().catch(()=>{});
+init().catch(error=>console.error('Admin initialization error:',error));
 
 /* ADMIN THEME SWITCH */
 (function initAdminTheme(){
