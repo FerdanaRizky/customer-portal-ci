@@ -885,6 +885,9 @@ class AdminController extends BaseController
         $rxPowerRanges = json_decode((string) $store->get('ont_rx_power_ranges', ''), true);
         $ontRefreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
         $wanParameters = json_decode((string) $store->get('genieacs_wan_parameters', ''), true);
+        $acsParameterDefinitions = db_connect()->table('acs_parameter_definitions')
+            ->orderBy('group_key', 'ASC')->orderBy('sort_order', 'ASC')->orderBy('id', 'ASC')
+            ->get()->getResultArray();
         $virtualParameters = is_array($virtualParameters) ? array_merge($virtualParameterDefaults, $virtualParameters) : $virtualParameterDefaults;
         $wanParameters = is_array($wanParameters) ? array_merge($wanParameterDefaults, $wanParameters) : $wanParameterDefaults;
         $rxPowerRanges = is_array($rxPowerRanges) ? array_merge($rxPowerDefaults, $rxPowerRanges) : $rxPowerDefaults;
@@ -895,6 +898,7 @@ class AdminController extends BaseController
             'rxPowerRanges' => $rxPowerRanges,
             'ontRefreshIntervals' => $ontRefreshIntervals,
             'wanParameters' => $wanParameters,
+            'acsParameterDefinitions' => $acsParameterDefinitions,
             'appName' => $m->setting('app_name', 'Pesona Wifi'),
             'appUrl' => $m->setting('app_url', ''),
             'logoUrl' => $m->setting('logo_url'),
@@ -1015,6 +1019,55 @@ class AdminController extends BaseController
             }
 
             $store->set('genieacs_wan_parameters', json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        }
+
+        if (array_key_exists('acsParameterDefinitions', $d)) {
+            $definitions = $d['acsParameterDefinitions'];
+            if (!is_array($definitions) || count($definitions) > 200) {
+                return $this->json(['success' => false, 'message' => 'Daftar master parameter ACS tidak valid (maksimal 200 field).'], 422);
+            }
+            $allowedGroups = ['wan', 'ssid', 'system', 'rx_power', 'custom'];
+            $allowedTypes = ['string', 'number', 'boolean', 'list', 'object'];
+            $db = db_connect();
+            $db->transStart();
+            foreach ($definitions as $index => $item) {
+                if (!is_array($item)) {
+                    $db->transRollback();
+                    return $this->json(['success' => false, 'message' => 'Format field master parameter tidak valid.'], 422);
+                }
+                $key = strtolower(trim((string) ($item['parameter_key'] ?? '')));
+                $group = strtolower(trim((string) ($item['group_key'] ?? 'custom')));
+                $label = trim((string) ($item['label'] ?? ''));
+                $type = strtolower(trim((string) ($item['data_type'] ?? 'string')));
+                $active = filter_var($item['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+                if (!preg_match('/^[a-z][a-z0-9_]{1,79}$/', $key)
+                    || !in_array($group, $allowedGroups, true)
+                    || $label === '' || mb_strlen($label) > 100
+                    || !in_array($type, $allowedTypes, true)) {
+                    $db->transRollback();
+                    return $this->json(['success' => false, 'message' => 'Key, grup, label, atau tipe data master parameter tidak valid pada baris ' . ($index + 1) . '.'], 422);
+                }
+                $existing = $db->table('acs_parameter_definitions')->where('parameter_key', $key)->get()->getRowArray();
+                $row = [
+                    'parameter_key' => $key,
+                    'group_key' => $group,
+                    'label' => $label,
+                    'data_type' => $type,
+                    'is_active' => $active ? 1 : 0,
+                    'sort_order' => (int) ($item['sort_order'] ?? (($index + 1) * 10)),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ];
+                if ($existing) {
+                    $db->table('acs_parameter_definitions')->where('id', $existing['id'])->update($row);
+                } else {
+                    $row['created_at'] = date('Y-m-d H:i:s');
+                    $db->table('acs_parameter_definitions')->insert($row);
+                }
+            }
+            $db->transComplete();
+            if ($db->transStatus() === false) {
+                return $this->json(['success' => false, 'message' => 'Gagal menyimpan master parameter ACS ke database.'], 500);
+            }
         }
 
         if (array_key_exists('rxPowerRanges', $d)) {
