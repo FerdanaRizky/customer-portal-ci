@@ -1131,10 +1131,27 @@ function openAcsWifiConfigModal(config){
 initWifiTokenInput('productClasses');initWifiTokenInput('securityTypes');
 const wifiPathInput=$('acsWifiPasswordPathInput');
 const wifiPathSuggestions=$('acsWifiPasswordPathSuggestions');
+function chooseWifiPasswordPath(value){
+ if(!value)return;
+ setWifiPasswordPath(value);
+ if(wifiPathSuggestions)wifiPathSuggestions.style.display='none';
+}
 wifiPathInput?.addEventListener('focus',()=>{if(wifiPathSuggestions)wifiPathSuggestions.style.display='block';});
 wifiPathInput?.addEventListener('input',()=>{if($('acsWifiPasswordPath'))$('acsWifiPasswordPath').value=wifiPathInput.value.trim();});
-wifiPathInput?.addEventListener('blur',()=>setTimeout(()=>{if(wifiPathSuggestions)wifiPathSuggestions.style.display='none';},150));
-wifiPathSuggestions?.querySelectorAll('[data-wifi-path]').forEach(button=>button.addEventListener('click',()=>{setWifiPasswordPath(button.dataset.wifiPath);wifiPathSuggestions.style.display='none';wifiPathInput.focus();}));
+wifiPathInput?.addEventListener('blur',()=>setTimeout(()=>{
+ if(wifiPathSuggestions&&!wifiPathSuggestions.matches(':hover'))wifiPathSuggestions.style.display='none';
+},250));
+wifiPathSuggestions?.querySelectorAll('[data-wifi-path]').forEach(button=>{
+ // Pilih pada pointerdown agar nilai tetap terpilih meskipun input kehilangan fokus.
+ button.addEventListener('pointerdown',event=>{
+  event.preventDefault();
+  chooseWifiPasswordPath(button.dataset.wifiPath);
+ });
+ button.addEventListener('click',event=>{
+  event.preventDefault();
+  chooseWifiPasswordPath(button.dataset.wifiPath);
+ });
+});
 function renderAcsWifiSecurityConfigs(items){
  const body=$('acsWifiSecurityConfigsBody');if(!body)return;
  body.replaceChildren();
