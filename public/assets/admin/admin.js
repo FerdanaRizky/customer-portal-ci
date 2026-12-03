@@ -1093,14 +1093,43 @@ $('importAcsVendorProfiles')?.addEventListener('click',()=>$('importAcsVendorPro
 $('importAcsVendorProfilesFile')?.addEventListener('change',async event=>{
  const file=event.target.files?.[0];if(!file)return;
  try{
-  const parsed=JSON.parse(await file.text()),vendors=Array.isArray(parsed)?parsed:(parsed.vendors||[]);
+  const parsed=JSON.parse(await file.text());
+  const vendors=Array.isArray(parsed)?parsed:(parsed.vendors||parsed.profiles||[]);
   if(!Array.isArray(vendors)||!vendors.length)throw new Error('File tidak berisi daftar vendor.');
+  const current=await api('/api/admin/acs/vendors');
+  const existing=new Map((current.profiles||[]).map(row=>[String(row.vendor_name||'').trim().toLowerCase(),row]));
+  let created=0,updated=0;
   for(const vendor of vendors){
-   const payload={...vendor,id:0};
-   delete payload.created_at;delete payload.updated_at;
+   const name=String(vendor.vendor_name??vendor.name??'').trim();
+   if(!name)throw new Error('Ada vendor tanpa nama.');
+   const manufacturerPatterns=Array.isArray(vendor.manufacturer_patterns)?vendor.manufacturer_patterns.join(', '):String(vendor.manufacturer_patterns??'');
+   const productPatterns=Array.isArray(vendor.product_patterns)?vendor.product_patterns.join(', '):String(vendor.product_patterns??'');
+   const prior=existing.get(name.toLowerCase())||{};
+   const payload={
+    ...prior,
+    vendor_name:name,
+    manufacturer:String(vendor.manufacturer??prior.manufacturer??manufacturerPatterns),
+    oui:String(vendor.oui??prior.oui??''),
+    product_class:String(vendor.product_class??prior.product_class??productPatterns),
+    model:String(vendor.model??prior.model??''),
+    description:String(vendor.description??prior.description??''),
+    parameter_prefix:String(vendor.parameter_prefix??prior.parameter_prefix??''),
+    manufacturer_patterns:manufacturerPatterns||String(prior.manufacturer_patterns||''),
+    product_patterns:productPatterns||String(prior.product_patterns||''),
+    service_list_path:String(vendor.service_list_path??prior.service_list_path??''),
+    lan_binding_path:String(vendor.lan_binding_path??prior.lan_binding_path??''),
+    vlan_id_path:String(vendor.vlan_id_path??prior.vlan_id_path??''),
+    http_wan_enable_path:String(vendor.http_wan_enable_path??prior.http_wan_enable_path??''),
+    firewall_level_path:String(vendor.firewall_level_path??prior.firewall_level_path??''),
+    match_priority:Number(vendor.match_priority??vendor.priority??prior.match_priority??100),
+    is_active:Number(vendor.is_active??vendor.enabled??prior.is_active??1)?1:0
+   };
+   if(prior.id){payload.id=Number(prior.id);updated++;}else{payload.id=0;created++;}
    await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});
+   existing.set(name.toLowerCase(),{...payload,id:prior.id||undefined});
   }
-  await loadAcsVendorProfiles();showAdminToast(vendors.length+' profil vendor berhasil diimpor.','success');
+  await loadAcsVendorProfiles();
+  showAdminToast('Import vendor selesai: '+created+' baru, '+updated+' diperbarui.','success');
  }catch(error){showAdminToast('Gagal import vendor: '+error.message,'error');}
  finally{event.target.value='';}
 });
@@ -1250,9 +1279,27 @@ $('exportAcsWifiConfig')?.addEventListener('click',async()=>{
 $('importAcsWifiConfig')?.addEventListener('click',()=>$('importAcsWifiConfigFile')?.click());
 $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
  const file=event.target.files?.[0];if(!file)return;
- try{const parsed=JSON.parse(await file.text());const items=Array.isArray(parsed)?parsed:parsed.configs;if(!Array.isArray(items))throw new Error('Format file tidak memiliki daftar configs.');
-  let count=0;for(const item of items){const payload={product_classes:String(item.product_classes||''),password_parameter_path:String(item.password_parameter_path||''),security_types_mapping:String(item.security_types_mapping||'')};if(!payload.product_classes||!payload.password_parameter_path)continue;await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});count++;}
-  await loadAcsWifiSecurityConfigs();showAdminToast(count+' konfigurasi WiFi berhasil diimpor.','success');
+ try{
+  const parsed=JSON.parse(await file.text());
+  const items=Array.isArray(parsed)?parsed:(parsed.configs||parsed.wifi_security_configs||[]);
+  if(!Array.isArray(items)||!items.length)throw new Error('Format file tidak memiliki daftar konfigurasi WiFi.');
+  const current=await api('/api/admin/acs/wifi-security');
+  const normalize=value=>String(value||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean).sort().join(',');
+  const existing=new Map((current.configs||[]).map(row=>[normalize(row.product_classes),row]));
+  let created=0,updated=0;
+  for(const item of items){
+   const classes=String(item.product_classes??item.product_class??'').trim();
+   const path=String(item.password_parameter_path??item.password_param_path??'').trim();
+   const security=String(item.security_types_mapping??item.security_types??'').trim();
+   if(!classes||!path)throw new Error('Setiap konfigurasi harus memiliki Product Class dan Password Parameter Path.');
+   const prior=existing.get(normalize(classes));
+   const payload={product_classes:classes,password_parameter_path:path,security_types_mapping:security};
+   if(prior){payload.id=Number(prior.id);updated++;}else{created++;}
+   await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});
+   existing.set(normalize(classes),{...payload,id:prior?.id});
+  }
+  await loadAcsWifiSecurityConfigs();
+  showAdminToast('Import WiFi selesai: '+created+' baru, '+updated+' diperbarui.','success');
  }catch(e){showAdminToast('Import gagal: '+e.message,'error');}
  finally{event.target.value='';}
 });
