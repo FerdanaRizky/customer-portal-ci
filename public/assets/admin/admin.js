@@ -1696,6 +1696,8 @@ let customerPerPage=10;
 let customerAllCache=[];
 let customerTotal=0;
 let customerSearchTimer=null;
+let customerFilterTimer=null;
+let customerOdpOptionsLoaded=false;
 
 function customerDeviceDetailUrl(item){
  const deviceId=String(item.id??'').trim();
@@ -1705,6 +1707,18 @@ function customerDeviceDetailUrl(item){
  bytes.forEach(byte=>{binary+=String.fromCharCode(byte);});
  const encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  return '/admin/devices/device-'+encoded;
+}
+
+function updateCustomerOdpOptions(){
+ const select=$('customerOdpFilter');
+ if(!select)return;
+ const current=select.value;
+ const values=[...new Set(customerAllCache.map(item=>String(item.odp||'').trim()).filter(Boolean))]
+  .sort((a,b)=>a.localeCompare(b,'id'));
+ select.innerHTML='<option value="">All ODP</option>'+values.map(value=>'<option value="'+escapeOtpHtml(value)+'">'+escapeOtpHtml(value)+'</option>').join('');
+ if(values.includes(current))select.value=current;
+ else if(current)select.value='';
+ customerOdpOptionsLoaded=true;
 }
 
 function renderCustomers(){
@@ -1819,7 +1833,9 @@ async function loadCustomers(page=1){
   const data=await api(
    '/api/admin/genieacs/devices?page='+customerPage+
    '&perPage='+customerPerPage+
-   '&q='+encodeURIComponent(searchQuery)
+   '&q='+encodeURIComponent(searchQuery)+
+   '&status='+encodeURIComponent($('customerStatusFilter')?.value||'')+
+   '&odp='+encodeURIComponent($('customerOdpFilter')?.value||'')
   );
 
   if(!data.success || !Array.isArray(data.devices)){
@@ -1828,6 +1844,7 @@ async function loadCustomers(page=1){
 
   customerCache=data.devices;
   customerAllCache=Array.isArray(data.signalDevices)?data.signalDevices:data.devices;
+  updateCustomerOdpOptions();
   customerSummary=data.summary||{excellent:0,fair:0,poor:0,offline:0};
   customerTotal=Number(data.total)||0;
   customerHasMore=!!data.hasMore;
@@ -1940,6 +1957,8 @@ $('customerResult').addEventListener('click',async event=>{
  if(link && !link.getAttribute('href'))event.preventDefault();
 });
 $('customers').onclick=()=>loadCustomers(customerPage);
+$('customerStatusFilter')?.addEventListener('change',()=>loadCustomers(1));
+$('customerOdpFilter')?.addEventListener('change',()=>loadCustomers(1));
 $('customerSearch').addEventListener('input',()=>{
  if(customerSearchTimer)clearTimeout(customerSearchTimer);
  customerSearchTimer=setTimeout(()=>loadCustomers(1),350);
