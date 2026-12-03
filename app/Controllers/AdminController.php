@@ -744,14 +744,20 @@ class AdminController extends BaseController
         );
     }
 
-    public function dataPelanggan()
+    public function onu()
     {
         return $this->adminPage(
             'admin/data_pelanggan',
-            'customers',
-            'customers',
-            'Data Pelanggan'
+            'onu',
+            'onu',
+            'ONU'
         );
+    }
+
+    // Kompatibilitas internal untuk pemanggil lama.
+    public function dataPelanggan()
+    {
+        return redirect()->to(site_url('admin/onu'), 301);
     }
 
     public function logOtpWa()
