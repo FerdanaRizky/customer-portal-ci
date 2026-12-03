@@ -1696,15 +1696,13 @@ let customerPerPage=10;
 let customerAllCache=[];
 
 function customerDeviceDetailUrl(item){
- const slugify=value=>String(value??'').trim()
-  .replace(/[^a-zA-Z0-9-]+/g,'-')
-  .replace(/-+/g,'-')
-  .replace(/^-|-$/g,'');
- const serial=slugify(item.serialNumber);
- const phone=String(item.phone??'').replace(/\D/g,'');
- const productClass=slugify(item.model);
- if(!serial||!phone||!productClass)return '';
- return '/admin/devices/'+[serial,phone,productClass].join('-');
+ const deviceId=String(item.id??'').trim();
+ if(!deviceId)return '';
+ const bytes=new TextEncoder().encode(deviceId);
+ let binary='';
+ bytes.forEach(byte=>{binary+=String.fromCharCode(byte);});
+ const encoded=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return '/admin/devices/device-'+encoded;
 }
 
 function renderCustomers(){
@@ -1751,11 +1749,10 @@ function renderCustomers(){
     '<td><span class="customer-bridge unavailable">—</span></td>'+
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
-     '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
+     '<button type="button" class="customer-action refresh" data-device-id="'+escapeOtpHtml(item.id||'')+'" title="Summon All - Refresh seluruh parameter" aria-label="Summon All" '+(!item.id?'disabled':'')+'>↻</button>'+
      (customerDeviceDetailUrl(item)
       ? '<a class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" href="'+escapeOtpHtml(customerDeviceDetailUrl(item))+'">⌕</a>'
-      : '<button type="button" class="customer-action view" title="Nomor serial, WhatsApp, atau model belum tersedia" aria-label="Detail ONT belum tersedia" disabled>⌕</button>')+
-     '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
+      : '<button type="button" class="customer-action view" title="ID perangkat GenieACS belum tersedia" aria-label="Detail ONT belum tersedia" disabled>⌕</button>')+
     '</div></td>'+
    '</tr>';
   }).join('');
@@ -1851,10 +1848,26 @@ async function loadCustomers(page=1){
 
 // Tombol lihat memakai tautan native agar navigasi tetap berjalan
 // meskipun event handler halaman lain melakukan preventDefault.
-$('customerResult').addEventListener('click',event=>{
+$('customerResult').addEventListener('click',async event=>{
+ const refresh=event.target.closest('button.customer-action.refresh');
+ if(refresh){
+  const deviceId=refresh.dataset.deviceId;
+  if(!deviceId)return;
+  refresh.disabled=true;
+  refresh.classList.add('is-loading');
+  try{
+   const response=await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
+   showAdminToast(response.message||'Permintaan Summon All dikirim ke GenieACS.','success');
+  }catch(error){
+   showAdminToast('Summon All gagal: '+error.message,'error');
+  }finally{
+   refresh.disabled=false;
+   refresh.classList.remove('is-loading');
+  }
+  return;
+ }
  const link=event.target.closest('a.customer-action.view');
- if(!link)return;
- if(!link.getAttribute('href'))event.preventDefault();
+ if(link && !link.getAttribute('href'))event.preventDefault();
 });
 $('customers').onclick=()=>loadCustomers(customerPage);
 $('customerSearch').addEventListener('input',renderCustomers);
