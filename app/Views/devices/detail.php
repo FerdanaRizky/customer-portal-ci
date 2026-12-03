@@ -521,7 +521,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   root.querySelectorAll('[data-ssid-field-group]').forEach(group=>{
    const key=group.dataset.ssidFieldGroup;
    const available=fieldMappings[key]===true;
-   group.querySelectorAll('input,select,button').forEach(control=>control.disabled=!available);
+   // Data input must remain editable even while an ACS mapping is incomplete.
+   // Only the save action is blocked until a safe GenieACS parameter path exists.
+   group.querySelectorAll('input,select').forEach(control=>control.disabled=false);
+   group.querySelectorAll('[data-ssid-save-field]').forEach(control=>control.disabled=!available);
    const note=group.querySelector('.dd-ssid-mapping-note');
    if(note)note.hidden=available;
   });
