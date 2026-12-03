@@ -2098,3 +2098,22 @@ if (dashboardOnuModalElement && $('dashboardOltRefresh')) {
 
 
 
+
+
+// Auto refresh ONT Devices mengikuti interval Device Data Refresh pada ACS settings.
+(async function initOntAutoRefresh(){
+ const target=document.getElementById('customerResult');
+ if(!target || !document.getElementById('customers'))return;
+ try{
+  const config=await api('/api/admin/settings');
+  const minutes=Number(config.ontRefreshIntervals?.deviceData??5.5);
+  if(!Number.isFinite(minutes)||minutes<=0)return;
+  const intervalMs=Math.max(60000,minutes*60*1000);
+  window.setInterval(()=>{
+   if(document.hidden)return;
+   if(typeof loadCustomers==='function')loadCustomers(customerPage||1);
+  },intervalMs);
+ }catch(error){
+  console.warn('Konfigurasi auto refresh ONT tidak dapat dimuat:',error.message);
+ }
+})();
