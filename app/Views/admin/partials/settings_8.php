@@ -87,7 +87,22 @@
         <div class="vendor-modal-actions"><button type="button" id="resetAcsVendorProfile" class="secondary">Cancel</button><button type="button" id="saveAcsVendorProfile">Create Vendor</button></div>
     </div>
 </div>
+<script>
+(function () {
+    function moveVendorProfileModalToBody() {
+        const modal = document.getElementById('acsVendorProfileModal');
+        if (modal && modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+    }
+    moveVendorProfileModalToBody();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', moveVendorProfileModalToBody, { once: true });
+    }
+})();
+</script>
 <style>
+.vendor-profile-modal[hidden]{display:none!important}
 .vendor-management-table th{padding:16px 18px;text-align:left;background:var(--bg);color:var(--muted);font-size:12px;letter-spacing:.03em;border-top:1px solid var(--border);border-bottom:1px solid var(--border);white-space:nowrap}
 .vendor-management-table th:first-child{border-left:1px solid var(--border);border-radius:9px 0 0 0}.vendor-management-table th:last-child{border-right:1px solid var(--border);border-radius:0 9px 0 0}
 .vendor-management-table td{padding:17px 18px;border-bottom:1px solid var(--border);vertical-align:middle}
