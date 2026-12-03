@@ -57,7 +57,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  color:var(--dd-text);background:var(--dd-bg);min-height:100vh;padding:22px;
  box-sizing:border-box;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif
 }
-.device-detail-page *{box-sizing:border-box}.dd-container{max-width:1500px;margin:0 auto}.dd-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dd-titlebar h1{font-size:21px;margin:0;font-weight:750}.dd-card{background:var(--dd-card);border:1px solid var(--dd-line);border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow,0 8px 30px rgba(0,0,0,.16))}.dd-card-head{min-height:48px;padding:13px 16px;border-bottom:1px solid var(--dd-line);display:flex;align-items:center;justify-content:space-between;gap:12px}.dd-card-head h2{font-size:14px;margin:0;font-weight:700}.dd-card-body{padding:16px}.dd-btn{border:0;border-radius:7px;padding:8px 12px;background:#7c20dc;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;opacity:.82;cursor:default}.dd-grid{display:grid;gap:12px}.dd-info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dd-info,.dd-stat,.dd-tag,.dd-active-device,.dd-data-item{border:1px solid var(--dd-line);border-radius:9px;background:var(--dd-card);min-width:0}.dd-info{padding:12px;display:flex;align-items:center;gap:11px;border-top:3px solid var(--dd-blue)}.dd-info:nth-child(2){border-top-color:var(--dd-purple)}.dd-info:nth-child(3){border-top-color:var(--dd-green)}.dd-info-icon{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--dd-card-alt);color:var(--dd-blue);display:grid;place-items:center;font-size:17px}.dd-info small,.dd-stat small{display:block;color:var(--dd-muted);font-size:10px;text-transform:uppercase;letter-spacing:.035em}.dd-info strong{display:block;font-size:13px;overflow-wrap:anywhere}.dd-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.dd-tag{padding:12px;max-width:260px;border-top:3px solid var(--dd-blue)}.dd-tag small{color:var(--dd-muted);font-size:10px}.dd-tag strong{display:block;font-size:12px;overflow-wrap:anywhere}.dd-tag em{font-size:10px;color:#dc2626;font-style:normal}.dd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.dd-stat{padding:12px;border-top:3px solid var(--dd-blue);display:flex;justify-content:space-between;align-items:center;gap:8px}.dd-stat:nth-child(2){border-top-color:var(--dd-orange)}.dd-stat:nth-child(3){border-top-color:var(--dd-green)}.dd-stat:nth-child(4){border-top-color:var(--dd-purple)}.dd-stat strong{display:block;font-size:18px;line-height:1.2;margin:3px 0}.dd-stat-icon{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:var(--dd-blue);display:grid;place-items:center}.dd-pill{display:inline-block;border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;background:rgba(34,197,94,.16);color:#22c55e}.dd-pill.fair{background:rgba(234,179,8,.16);color:#eab308}.dd-pill.poor{background:rgba(239,68,68,.16);color:#f87171}.dd-pill.neutral{background:var(--dd-card-alt);color:var(--dd-muted)}.dd-active-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.dd-active-device{padding:12px}.dd-active-top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:12px;margin-bottom:10px}.dd-kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--dd-line);font-size:11px}.dd-kv span:first-child{color:var(--dd-muted)}.dd-tabs{display:flex;justify-content:center;gap:24px;border-bottom:1px solid var(--dd-line);padding:0 14px}.dd-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 5px;color:var(--dd-muted);font-weight:650;font-size:12px;cursor:pointer}.dd-tab[aria-selected=true]{color:var(--dd-blue);border-bottom-color:var(--dd-blue)}.dd-tab-panel{padding:16px}.dd-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dd-data-item{padding:12px}.dd-data-item small{display:block;color:var(--dd-muted);font-size:10px;margin-bottom:4px}.dd-data-item strong{font-size:12px;overflow-wrap:anywhere}.dd-empty{padding:18px;text-align:center;color:var(--dd-muted);font-size:12px;border:1px dashed var(--dd-line);border-radius:9px}.dd-muted{color:var(--dd-muted)}@media(max-width:760px){.device-detail-page{padding:12px}.dd-info-grid{grid-template-columns:1fr}.dd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-data-grid{grid-template-columns:1fr}.dd-card-body{padding:12px}.dd-titlebar h1{font-size:18px}}@media(max-width:420px){.dd-stats{grid-template-columns:1fr}.dd-tags{grid-template-columns:1fr}.dd-titlebar{align-items:flex-start}}
+.device-detail-page *{box-sizing:border-box}.dd-container{max-width:1500px;margin:0 auto}.dd-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dd-titlebar h1{font-size:21px;margin:0;font-weight:750}.dd-card{background:var(--dd-card);border:1px solid var(--dd-line);border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow,0 8px 30px rgba(0,0,0,.16))}.dd-card-head{min-height:48px;padding:13px 16px;border-bottom:1px solid var(--dd-line);display:flex;align-items:center;justify-content:space-between;gap:12px}.dd-card-head h2{font-size:14px;margin:0;font-weight:700}.dd-card-body{padding:16px}.dd-btn{border:0;border-radius:7px;padding:8px 12px;background:#7c20dc;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;opacity:.82;cursor:default}.dd-grid{display:grid;gap:12px}.dd-info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dd-info,.dd-stat,.dd-tag,.dd-active-device,.dd-data-item{border:1px solid var(--dd-line);border-radius:9px;background:var(--dd-card);min-width:0}.dd-info{padding:12px;display:flex;align-items:center;gap:11px;border-top:3px solid var(--dd-blue)}.dd-info:nth-child(2){border-top-color:var(--dd-purple)}.dd-info:nth-child(3){border-top-color:var(--dd-green)}.dd-info-icon{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--dd-card-alt);color:var(--dd-blue);display:grid;place-items:center;font-size:17px}.dd-info small,.dd-stat small{display:block;color:var(--dd-muted);font-size:10px;text-transform:uppercase;letter-spacing:.035em}.dd-info strong{display:block;font-size:13px;overflow-wrap:anywhere}.dd-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.dd-tag{padding:12px;max-width:260px;border-top:3px solid var(--dd-blue)}.dd-tag small{color:var(--dd-muted);font-size:10px}.dd-tag strong{display:block;font-size:12px;overflow-wrap:anywhere}.dd-tag-remove{display:inline-block;margin-top:6px;padding:0;border:0;background:transparent;color:#dc2626;font-size:10px;cursor:pointer}.dd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.dd-stat{padding:12px;border-top:3px solid var(--dd-blue);display:flex;justify-content:space-between;align-items:center;gap:8px}.dd-stat:nth-child(2){border-top-color:var(--dd-orange)}.dd-stat:nth-child(3){border-top-color:var(--dd-green)}.dd-stat:nth-child(4){border-top-color:var(--dd-purple)}.dd-stat strong{display:block;font-size:18px;line-height:1.2;margin:3px 0}.dd-stat-icon{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:var(--dd-blue);display:grid;place-items:center}.dd-pill{display:inline-block;border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;background:rgba(34,197,94,.16);color:#22c55e}.dd-pill.fair{background:rgba(234,179,8,.16);color:#eab308}.dd-pill.poor{background:rgba(239,68,68,.16);color:#f87171}.dd-pill.neutral{background:var(--dd-card-alt);color:var(--dd-muted)}.dd-active-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.dd-active-device{padding:12px}.dd-active-top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:12px;margin-bottom:10px}.dd-kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--dd-line);font-size:11px}.dd-kv span:first-child{color:var(--dd-muted)}.dd-tabs{display:flex;justify-content:center;gap:24px;border-bottom:1px solid var(--dd-line);padding:0 14px}.dd-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 5px;color:var(--dd-muted);font-weight:650;font-size:12px;cursor:pointer}.dd-tab[aria-selected=true]{color:var(--dd-blue);border-bottom-color:var(--dd-blue)}.dd-tab-panel{padding:16px}.dd-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dd-data-item{padding:12px}.dd-data-item small{display:block;color:var(--dd-muted);font-size:10px;margin-bottom:4px}.dd-data-item strong{font-size:12px;overflow-wrap:anywhere}.dd-empty{padding:18px;text-align:center;color:var(--dd-muted);font-size:12px;border:1px dashed var(--dd-line);border-radius:9px}.dd-muted{color:var(--dd-muted)}@media(max-width:760px){.device-detail-page{padding:12px}.dd-info-grid{grid-template-columns:1fr}.dd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-data-grid{grid-template-columns:1fr}.dd-card-body{padding:12px}.dd-titlebar h1{font-size:18px}}@media(max-width:420px){.dd-stats{grid-template-columns:1fr}.dd-tags{grid-template-columns:1fr}.dd-titlebar{align-items:flex-start}}
  
 /* WAN and System detail layouts */
 .dd-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
@@ -114,12 +114,12 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 
 </style>
 
-<div class="device-detail-page" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
+<div class="device-detail-page" data-device-id="<?= esc((string) ($device['device_id'] ?? '')) ?>" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
  <div class="dd-container">
-  <div class="dd-titlebar"><h1>Device Details</h1><button class="dd-btn" type="button" aria-disabled="true">▣ Summon All</button></div>
+  <div class="dd-titlebar"><h1>Device Details</h1><button class="dd-btn" type="button" data-device-action="refresh">▣ Summon All</button></div>
 
   <section class="dd-card">
-   <div class="dd-card-head"><h2>Device Information</h2><button class="dd-btn" type="button" aria-disabled="true">▣ Summon</button></div>
+   <div class="dd-card-head"><h2>Device Information</h2><button class="dd-btn" type="button" data-device-action="refresh">▣ Summon</button></div>
    <div class="dd-card-body">
     <div class="dd-grid dd-info-grid">
      <div class="dd-info"><span class="dd-info-icon">⚙</span><div><small>Serial Number</small><strong><?= esc($showValue($device['serial_number'] ?? null)) ?></strong></div></div>
@@ -136,11 +136,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   </section>
 
   <section class="dd-card">
-   <div class="dd-card-head"><h2>Device Logs</h2><div class="dd-muted" style="font-size:11px"><?= count($tags) ?> tags &nbsp; ◇ &nbsp; <button class="dd-btn" type="button" aria-disabled="true">＋ Add</button></div></div>
+   <div class="dd-card-head"><h2>Device Logs</h2><div class="dd-muted" style="font-size:11px"><?= count($tags) ?> tags &nbsp; ◇ &nbsp; <button class="dd-btn" type="button" data-device-action="add-tag">＋ Add</button></div></div>
    <div class="dd-card-body">
     <?php if ($tags): ?><div class="dd-tags">
      <?php foreach ($tags as $tag): ?>
-      <div class="dd-tag"><small><?= esc($showValue($tag['name'] ?? null, 'TAG')) ?></small><strong><?= esc($showValue($tag['value'] ?? null)) ?></strong><em>▣ Remove</em></div>
+      <div class="dd-tag"><small><?= esc($showValue($tag['name'] ?? null, 'TAG')) ?></small><strong><?= esc($showValue($tag['value'] ?? null)) ?></strong><button class="dd-tag-remove" type="button" data-device-action="remove-tag" data-tag="<?= esc((string) ($tag['name'] ?? 'Tag') . (isset($tag['value']) ? ':' . (string) $tag['value'] : '')) ?>">▣ Remove</button></div>
      <?php endforeach ?>
     </div><?php else: ?><div class="dd-empty">Belum ada tag perangkat.</div><?php endif ?>
    </div>
@@ -154,7 +154,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   </div>
 
   <section class="dd-card" style="margin-top:14px">
-   <div class="dd-card-head"><h2>Active Device List</h2><button class="dd-btn" type="button" aria-disabled="true">▣ Summon</button></div>
+   <div class="dd-card-head"><h2>Active Device List</h2><button class="dd-btn" type="button" data-device-action="refresh">▣ Summon</button></div>
    <div class="dd-card-body">
     <?php if ($activeDevices): ?><div class="dd-grid dd-active-grid">
      <?php foreach ($activeDevices as $index => $item): ?>
@@ -174,7 +174,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <button class="dd-tab" type="button" role="tab" aria-selected="true" data-device-tab="ssid">SSID</button>
     <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="system">System</button>
    </div>
-   <div class="dd-card-head" id="deviceTabHeading" hidden><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn summon" type="button" aria-disabled="true">▣ Summon</button></div>
+   <div class="dd-card-head" id="deviceTabHeading" hidden><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn summon" type="button" data-device-action="refresh">▣ Summon</button></div>
    <div class="dd-tab-panel" data-device-panel="wan" hidden>
     <div class="dd-section-heading"><h3>WAN Connections</h3><div class="dd-inline-actions"><button class="dd-btn add-wan" type="button" aria-disabled="true">＋ Add WAN</button><button class="dd-btn summon" type="button" aria-disabled="true">⟳ Summon</button></div></div>
     <?php
@@ -314,6 +314,34 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   },refreshMs);
  }
 
+
+ const deviceId=root.dataset.deviceId||'';
+ const sendDeviceAction=async(action,payload={})=>{
+  if(!deviceId){alert('Device ID GenieACS tidak tersedia.');return;}
+  const endpoint=action==='refresh'?"<?= site_url('api/admin/genieacs/device/refresh') ?>":"<?= site_url('api/admin/genieacs/device/tag') ?>";
+  const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({deviceId,...payload})});
+  const result=await response.json().catch(()=>({success:false,message:'Respons server tidak valid.'}));
+  if(!response.ok||!result.success)throw new Error(result.message||'Aksi gagal.');
+  return result;
+ };
+ root.querySelectorAll('[data-device-action="refresh"]').forEach(button=>button.addEventListener('click',async()=>{
+  const label=button.textContent;button.disabled=true;button.textContent='Mengirim...';
+  try{const result=await sendDeviceAction('refresh');alert(result.message||'Refresh dikirim ke GenieACS.');}
+  catch(error){alert(error.message||'Gagal mengirim refresh.');}
+  finally{button.disabled=false;button.textContent=label;}
+ }));
+ root.querySelectorAll('[data-device-action="add-tag"]').forEach(button=>button.addEventListener('click',async()=>{
+  const tag=window.prompt('Masukkan tag perangkat (contoh: customer:628123456789):');
+  if(tag===null||!tag.trim())return;
+  try{const result=await sendDeviceAction('tag',{action:'add',tag:tag.trim()});alert(result.message);window.location.reload();}
+  catch(error){alert(error.message||'Gagal menambahkan tag.');}
+ }));
+ root.querySelectorAll('[data-device-action="remove-tag"]').forEach(button=>button.addEventListener('click',async()=>{
+  const tag=button.dataset.tag||'';
+  if(!tag||!window.confirm('Hapus tag '+tag+' dari perangkat GenieACS?'))return;
+  try{const result=await sendDeviceAction('tag',{action:'remove',tag});alert(result.message);window.location.reload();}
+  catch(error){alert(error.message||'Gagal menghapus tag.');}
+ }));
  root.querySelectorAll('[data-device-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const selected=tab.dataset.deviceTab;
   root.querySelectorAll('[data-device-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===tab)));
