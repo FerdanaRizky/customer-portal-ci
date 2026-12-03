@@ -169,7 +169,7 @@ class AdminController extends BaseController
                 ->orderBy('id', 'ASC')
                 ->get()->getResultArray();
             $deviceProductClass = (string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '');
-            $vendorProfile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+            $vendorProfile = \App\Libraries\AcsVendorProfileResolver::resolve(
                 $vendorProfiles,
                 $manufacturer,
                 $deviceProductClass,
