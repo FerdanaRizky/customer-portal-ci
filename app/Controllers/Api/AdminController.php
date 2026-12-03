@@ -1823,26 +1823,54 @@ class AdminController extends BaseController
                     'product_class' => trim((string) $readValue($deviceInfo, 'ProductClass', $deviceId['_ProductClass'] ?? '')),
                     'model' => trim((string) $readValue($deviceInfo, 'ModelName', '')),
                 ];
+                $productText = trim($identity['product_class'] . ' ' . $identity['model']);
 
                 foreach ($profiles as $profile) {
-                    $checks = [
-                        'manufacturer' => trim((string) ($profile['manufacturer'] ?? '')),
-                        'oui' => strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? ''))),
-                        'product_class' => trim((string) ($profile['product_class'] ?? '')),
-                        'model' => trim((string) ($profile['model'] ?? '')),
-                    ];
-                    $matched = true;
-                    $hasCriteria = false;
-                    foreach ($checks as $key => $expected) {
-                        if ($expected === '') continue;
-                        $hasCriteria = true;
-                        $actual = (string) ($identity[$key] ?? '');
-                        if ($actual === '' || strcasecmp($actual, $expected) !== 0) {
-                            $matched = false;
+                    $manufacturerPatterns = array_values(array_filter(array_map(
+                        'trim',
+                        explode(',', (string) ($profile['manufacturer_patterns'] ?? ''))
+                    )));
+                    $productPatterns = array_values(array_filter(array_map(
+                        'trim',
+                        explode(',', (string) ($profile['product_patterns'] ?? ''))
+                    )));
+
+                    // Pola comma-separated menjadi mekanisme utama yang sama
+                    // dengan halaman Detail Device; kolom lama tetap fallback.
+                    if (!$manufacturerPatterns && trim((string) ($profile['manufacturer'] ?? '')) !== '') {
+                        $manufacturerPatterns[] = trim((string) $profile['manufacturer']);
+                    }
+                    if (!$productPatterns) {
+                        foreach (['product_class', 'model'] as $legacyKey) {
+                            $legacyValue = trim((string) ($profile[$legacyKey] ?? ''));
+                            if ($legacyValue !== '') $productPatterns[] = $legacyValue;
+                        }
+                    }
+
+                    $manufacturerMatched = !$manufacturerPatterns;
+                    foreach ($manufacturerPatterns as $pattern) {
+                        if ($identity['manufacturer'] !== '' && stripos($identity['manufacturer'], $pattern) !== false) {
+                            $manufacturerMatched = true;
                             break;
                         }
                     }
-                    if ($matched && $hasCriteria) return $profile;
+
+                    $productMatched = !$productPatterns;
+                    foreach ($productPatterns as $pattern) {
+                        if ($productText !== '' && stripos($productText, $pattern) !== false) {
+                            $productMatched = true;
+                            break;
+                        }
+                    }
+
+                    $ouiExpected = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? '')));
+                    $ouiMatched = $ouiExpected === ''
+                        || ($identity['oui'] !== '' && strcasecmp($identity['oui'], $ouiExpected) === 0);
+
+                    if ($manufacturerMatched && $productMatched && $ouiMatched
+                        && ($manufacturerPatterns || $productPatterns || $ouiExpected !== '')) {
+                        return $profile;
+                    }
                 }
                 return null;
             };
