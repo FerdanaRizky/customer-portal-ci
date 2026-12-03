@@ -447,12 +447,16 @@ class AdminController extends BaseController
                         }
                     }
                 }
-                $enabledValue = $mappedSsidEnabled ?? $params['Enable'] ?? null;
-                if ($enabledValue === null) {
-                    $enabledValue = $params['Status'] ?? null;
-                }
+                $enabledValue = $mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? null;
                 $enabledText = strtolower(trim((string) ($enabledValue ?? '')));
-                $ssidIsActive = !in_array($enabledText, ['false', '0', 'no', 'off', 'disabled', 'disable', 'down'], true);
+
+                // Jangan anggap SSID aktif hanya karena nilai Enable/Status tidak
+                // ditemukan. Status harus dibuktikan oleh nilai aktual dari ACS.
+                // Beberapa vendor mengirim boolean/numerik, lainnya mengirim teks.
+                $ssidIsActive = in_array($enabledText, [
+                    '1', 'true', 'yes', 'on', 'enabled', 'enable',
+                    'up', 'active', 'available',
+                ], true);
 
                 // Gunakan counter perangkat terkait jika tersedia; bila tidak, hitung
                 // instance AssociatedDevice dari tree GenieACS untuk SSID yang sama.
