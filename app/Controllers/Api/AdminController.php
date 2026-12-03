@@ -2024,7 +2024,30 @@ class AdminController extends BaseController
             $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_channel'])->get()->getResultArray();
             $definitionIds = [];
             foreach ($definitions as $definition) $definitionIds[$definition['parameter_key']] = (int) $definition['id'];
-            $mappingRows = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $profile['id'])->where('is_active', 1)->get()->getResultArray();
+            $genericProfile = $db->table('acs_vendor_profiles')
+                ->where('vendor_name', 'Default / Generic')
+                ->where('is_active', 1)->get()->getRowArray();
+            $mappingRows = $db->table('acs_vendor_parameter_mappings')
+                ->where('vendor_profile_id', (int) $profile['id'])
+                ->where('is_active', 1)->get()->getResultArray();
+            if ($genericProfile && (int) $genericProfile['id'] !== (int) $profile['id']) {
+                $genericRows = $db->table('acs_vendor_parameter_mappings')
+                    ->where('vendor_profile_id', (int) $genericProfile['id'])
+                    ->where('is_active', 1)->get()->getResultArray();
+                $byDefinition = [];
+                foreach ($mappingRows as $row) {
+                    if (trim((string) ($row['parameter_path'] ?? '')) !== '') {
+                        $byDefinition[(int) $row['parameter_definition_id']] = $row;
+                    }
+                }
+                foreach ($genericRows as $row) {
+                    $definitionId = (int) $row['parameter_definition_id'];
+                    if (!isset($byDefinition[$definitionId])) {
+                        $byDefinition[$definitionId] = $row;
+                    }
+                }
+                $mappingRows = array_values($byDefinition);
+            }
             $mappedPaths = [];
             foreach ($mappingRows as $mapping) {
                 $key = array_search((int) $mapping['parameter_definition_id'], $definitionIds, true);
