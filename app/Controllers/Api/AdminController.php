@@ -1833,10 +1833,10 @@ class AdminController extends BaseController
         $family = strtolower(trim((string) ($data['family'] ?? '')));
         $index = trim((string) ($data['index'] ?? ''));
         $values = is_array($data['values'] ?? null) ? $data['values'] : [];
-        $allowed = ['ssid_name', 'ssid_enable', 'ssid_security'];
+        $allowed = ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_password'];
         if ($deviceId === '' || mb_strlen($deviceId) > 512
             || !in_array($family, ['wlan', 'wifi'], true)
-            || !preg_match('/^\d{1,4}$/', $index) || !$values || count($values) > 3) {
+            || !preg_match('/^\d{1,4}$/', $index) || !$values || count($values) > 4) {
             return $this->json(['success' => false, 'message' => 'Data SSID tidak valid.'], 422);
         }
         foreach ($values as $key => $value) {
@@ -1848,6 +1848,9 @@ class AdminController extends BaseController
             }
             if ($key === 'ssid_enable' && !in_array(strtolower((string) $value), ['true', 'false'], true)) {
                 return $this->json(['success' => false, 'message' => 'Status SSID tidak valid.'], 422);
+            }
+            if ($key === 'ssid_password' && (mb_strlen((string) $value) < 8 || mb_strlen((string) $value) > 63)) {
+                return $this->json(['success' => false, 'message' => 'Password WiFi harus 8-63 karakter.'], 422);
             }
             if ($key === 'ssid_security' && mb_strlen((string) $value) > 80) {
                 return $this->json(['success' => false, 'message' => 'Mode keamanan terlalu panjang.'], 422);
@@ -1880,7 +1883,7 @@ class AdminController extends BaseController
             }
             if (!$profile) return $this->json(['success' => false, 'message' => 'Profil vendor aktif untuk perangkat ini tidak ditemukan.'], 422);
 
-            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', $allowed)->get()->getResultArray();
+            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security'])->get()->getResultArray();
             $definitionIds = [];
             foreach ($definitions as $definition) $definitionIds[$definition['parameter_key']] = (int) $definition['id'];
             $mappingRows = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $profile['id'])->where('is_active', 1)->get()->getResultArray();
@@ -1912,8 +1915,23 @@ class AdminController extends BaseController
                         return $this->json(['success' => false, 'message' => 'Mode keamanan tidak termasuk Security Types Mapping untuk Product Class ini.'], 422);
                     }
                 }
-                $paths = $mappedPaths[$key] ?? [];
-                if (!$paths) return $this->json(['success' => false, 'message' => 'Mapping aktif untuk ' . $key . ' belum dikonfigurasi pada profil vendor.'], 422);
+                if ($key === 'ssid_password') {
+                    $securityConfig = $db->table('acs_vendor_wifi_security_configs')->orderBy('id', 'DESC')->get()->getResultArray();
+                    $paths = [];
+                    foreach ($securityConfig as $config) {
+                        $classes = array_filter(array_map('trim', explode(',', (string) ($config['product_classes'] ?? ''))));
+                        foreach ($classes as $classPattern) {
+                            $regex = '/^' . str_replace('\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
+                            if ($productClass !== '' && preg_match($regex, $productClass)) {
+                                $paths = array_filter(array_map('trim', explode(',', (string) ($config['password_parameter_path'] ?? ''))));
+                                break 2;
+                            }
+                        }
+                    }
+                } else {
+                    $paths = $mappedPaths[$key] ?? [];
+                }
+                if (!$paths) return $this->json(['success' => false, 'message' => 'Path konfigurasi ' . $key . ' belum tersedia pada pengaturan ACS untuk profil vendor ini.'], 422);
                 $resolved = null;
                 foreach ($paths as $configuredPath) {
                     $pattern = str_replace('\*', '([^.]+)', preg_quote($configuredPath, '/'));
