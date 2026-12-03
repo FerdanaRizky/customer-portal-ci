@@ -442,8 +442,13 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const sendDeviceAction=async(action,payload={})=>{
   if(!deviceId){await showActionDialog('Perangkat tidak valid','Device ID GenieACS tidak tersedia.');throw new Error('Device ID GenieACS tidak tersedia.');}
   const endpoint=action==='refresh'?"<?= site_url('api/admin/genieacs/device/refresh') ?>":"<?= site_url('api/admin/genieacs/device/tag') ?>";
+  const fallbackEndpoint=action==='refresh'?"<?= base_url('index.php/api/admin/genieacs/device/refresh') ?>":"<?= base_url('index.php/api/admin/genieacs/device/tag') ?>";
   const headers={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'};
-  const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,...payload})});
+  const options={method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,...payload})};
+  let response=await fetch(endpoint,options);
+  if(response.status===404&&!String(response.headers.get('content-type')||'').includes('application/json')){
+   response=await fetch(fallbackEndpoint,options);
+  }
   const raw=await response.text();
   let result;
   try{result=JSON.parse(raw);}catch(e){
@@ -548,7 +553,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   ssidError.classList.remove('is-visible');if(submitButton)submitButton.disabled=true;
   try{
    const headers={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'};
-   const response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,family,index,values})});
+   const options={method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,family,index,values})};
+   let response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",options);
+   if(response.status===404&&!String(response.headers.get('content-type')||'').includes('application/json')){
+    response=await fetch("<?= base_url('index.php/api/admin/genieacs/device/ssid') ?>",options);
+   }
    const raw=await response.text();let result;
    try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
    if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
