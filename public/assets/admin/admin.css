@@ -2807,22 +2807,36 @@ body.ont-confirm-open{overflow:hidden}
 }
 
 
-/* Keep desktop sidebar fixed while the main content scrolls */
+/* Fixed sidebar override removed; sticky grid layout is restored below. */
+
+
+/* FIX: restore sidebar to the desktop grid; keep it sticky below the global header */
 @media(min-width:761px){
- .admin-sidebar{
-  position:fixed;
-  top:18px;
-  bottom:18px;
-  left:24px;
-  width:245px;
-  height:calc(100vh - 36px);
-  min-height:0;
-  max-height:calc(100vh - 36px);
-  overflow-y:auto;
-  overflow-x:hidden;
-  z-index:900;
-  overscroll-behavior:contain;
+ .admin-shell{
+  display:grid!important;
+  grid-template-columns:245px minmax(0,1fr)!important;
+  gap:22px!important;
+  align-items:start!important;
+  width:100%!important;
+  min-width:0!important;
  }
- .admin-sidebar .tabs{flex:1 0 auto;}
- .admin-sidebar .sidebar-footer{flex:none;}
+ .admin-sidebar{
+  position:sticky!important;
+  top:104px!important;
+  left:auto!important;
+  bottom:auto!important;
+  width:auto!important;
+  height:calc(100vh - 122px)!important;
+  min-height:0!important;
+  max-height:calc(100vh - 122px)!important;
+  align-self:start!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+ }
+ .admin-content{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+ }
 }
