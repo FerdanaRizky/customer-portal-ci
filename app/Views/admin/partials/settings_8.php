@@ -40,6 +40,38 @@
     </div>
 </div>
 
+<div class="card" style="margin-bottom:18px">
+    <div class="settings-card-heading">
+        <div>
+            <h2>Mapping Parameter GenieACS per Vendor</h2>
+            <p class="muted">Hubungkan setiap Master Parameter ACS dengan path parameter pada perangkat vendor yang dipilih. Isi beberapa path dipisahkan koma sebagai urutan alternatif.</p>
+        </div>
+    </div>
+    <div class="row" style="align-items:end">
+        <div class="field" style="flex:1">
+            <label>Pilih Profil Vendor</label>
+            <select id="acsVendorMappingProfile"><option value="">Pilih profil vendor...</option></select>
+        </div>
+        <button type="button" class="secondary" id="loadAcsVendorMappings">Muat Mapping</button>
+    </div>
+    <p class="muted" id="acsVendorMappingProfileInfo">Pilih profil vendor untuk mengatur path GenieACS.</p>
+    <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:680px">
+            <thead><tr>
+                <th style="text-align:left;padding:9px">Grup</th>
+                <th style="text-align:left;padding:9px">Master Parameter</th>
+                <th style="text-align:left;padding:9px">Path GenieACS (bisa alternatif koma)</th>
+                <th style="text-align:center;padding:9px">Aktif</th>
+            </tr></thead>
+            <tbody id="acsVendorMappingsBody"><tr><td colspan="4" class="muted">Pilih profil vendor terlebih dahulu.</td></tr></tbody>
+        </table>
+    </div>
+    <div style="margin-top:12px">
+        <button type="button" id="saveAcsVendorMappings">Simpan Mapping Parameter</button>
+        <span class="message" id="acsVendorMappingsMsg"></span>
+    </div>
+</div>
+
 <div class="card">
     <div class="settings-card-heading">
         <h2>HIOSO OLT</h2>
