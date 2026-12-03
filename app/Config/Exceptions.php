@@ -11,7 +11,7 @@ class Exceptions extends BaseConfig
 {
     public bool $log = true;
 
-    public bool $sensitiveDataInTrace = false;
+    public array $sensitiveDataInTrace = [];
 
     public array $ignoreCodes = [404];
 
