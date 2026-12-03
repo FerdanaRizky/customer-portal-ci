@@ -2460,14 +2460,34 @@ if (dashboardOnuModalElement && $('dashboardOltRefresh')) {
  if(!target || !document.getElementById('customers'))return;
  try{
   const config=await api('/api/admin/settings');
-  const minutes=Number(config.ontRefreshIntervals?.deviceData??5.5);
-  if(!Number.isFinite(minutes)||minutes<=0)return;
-  const intervalMs=Math.max(60000,minutes*60*1000);
+  const minutes=Number(config.ontRefreshIntervals?.deviceData??5);
+  if(!Number.isFinite(minutes)||minutes<0.5)return;
+  const intervalMs=Math.max(30000,minutes*60*1000);
   window.setInterval(()=>{
-   if(document.hidden)return;
-   if(typeof loadCustomers==='function')loadCustomers(customerPage||1);
+   if(document.hidden || typeof loadCustomers!=='function')return;
+   loadCustomers(customerPage||1);
   },intervalMs);
  }catch(error){
   console.warn('Konfigurasi auto refresh ONT tidak dapat dimuat:',error.message);
+ }
+})();
+
+// Dashboard Data Refresh memperbarui ringkasan sistem dan data ONU HIOSO
+// hanya ketika halaman dashboard sedang aktif.
+(async function initDashboardAutoRefresh(){
+ const overview=document.getElementById('dashboardOverviewRefresh');
+ const olt=document.getElementById('dashboardOltRefresh');
+ if(!overview && !olt)return;
+ try{
+  const config=await api('/api/admin/settings');
+  const minutes=Number(config.ontRefreshIntervals?.dashboardData??5);
+  if(!Number.isFinite(minutes)||minutes<0.5)return;
+  window.setInterval(()=>{
+   if(document.hidden)return;
+   if(overview && typeof loadDashboardOverview==='function')loadDashboardOverview();
+   if(olt && typeof loadDashboardOnus==='function')loadDashboardOnus();
+  },Math.max(30000,minutes*60*1000));
+ }catch(error){
+  console.warn('Konfigurasi dashboard auto refresh tidak dapat dimuat:',error.message);
  }
 })();
