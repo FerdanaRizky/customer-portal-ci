@@ -208,8 +208,11 @@ class AdminController extends BaseController
                                 $resolved = $flat[$candidatePath];
                                 break 2;
                             }
-                            if (array_key_exists($candidatePath, $virtualFlat)) {
-                                $resolved = $virtualFlat[$candidatePath];
+                            $virtualKey = str_starts_with($candidatePath, 'VirtualParameters.')
+                                ? substr($candidatePath, strlen('VirtualParameters.'))
+                                : $candidatePath;
+                            if (array_key_exists($virtualKey, $virtualFlat)) {
+                                $resolved = $virtualFlat[$virtualKey];
                                 break 2;
                             }
                         }
