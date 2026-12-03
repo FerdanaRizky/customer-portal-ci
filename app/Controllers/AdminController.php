@@ -442,8 +442,6 @@ class AdminController extends BaseController
 
                 // Vendor mapping mengoverride field WAN pada instance yang tepat,
                 // tanpa mengambil nilai dari koneksi WAN lain.
-                $wanInstancePattern = '/(?:^|\\.)WANConnectionDevice\\.('
-                    . preg_quote((string) (explode(':', array_search($group, $wanConnectionGroups, true) ?: '')[1] ?? ''), '/') . ')\\./i';
                 $groupName = (string) ($group['name'] ?? '');
                 if (preg_match('/^(\\d+)_WAN(IP|PPP)Connection_(\\d+)$/i', $groupName, $groupParts)) {
                     $wanIndexPattern = '/(?:^|\\.)WANConnectionDevice\\.' . preg_quote($groupParts[1], '/') .
