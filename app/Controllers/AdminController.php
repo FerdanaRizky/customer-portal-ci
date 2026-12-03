@@ -574,7 +574,7 @@ class AdminController extends BaseController
             ];
             $configuredVirtual = json_decode((string) $configStore->get('genieacs_virtual_parameters', ''), true);
             $configuredVirtual = is_array($configuredVirtual) ? array_merge($virtualDefaults, $configuredVirtual) : $virtualDefaults;
-            $getConfiguredVirtual = static function (string $key) use ($flat, $configuredVirtual) {
+            $getConfiguredVirtual = static function (string $key) use ($flat, $virtualFlat, $configuredVirtual) {
                 $path = trim((string) ($configuredVirtual[$key] ?? ''));
                 if ($path === '') return null;
                 if (array_key_exists($path, $flat)) return $flat[$path];
