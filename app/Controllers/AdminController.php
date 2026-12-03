@@ -25,6 +25,91 @@ class AdminController extends BaseController
         ]);
     }
 
+
+    /**
+     * Menampilkan detail ONT berdasarkan serial number dan PPPoE.
+     * Slug dibuat dari serial-number + "-" + username-pppoe.
+     */
+    public function deviceDetail(string $slug = '')
+    {
+        $sessionAdmin = $this->requireAdmin();
+
+        if (!$sessionAdmin || empty($sessionAdmin['id'])) {
+            return redirect()->to(site_url('admin/login'));
+        }
+
+        $admin = db_connect()->table('admins')
+            ->where('id', (int) $sessionAdmin['id'])
+            ->get()
+            ->getRowArray();
+
+        if (!$admin || !(int) $admin['is_active']) {
+            session()->remove('admin');
+            return redirect()->to(site_url('admin/login'));
+        }
+
+        try {
+            $client = new \\App\\Libraries\\GenieAcsClient();
+            $projection = '_id,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
+            $devices = $client->request('GET', 'devices/?projection=' . $projection);
+
+            $read = static function ($source, string $key, $fallback = null) {
+                $value = is_array($source) ? ($source[$key] ?? $fallback) : $fallback;
+                return is_array($value) && array_key_exists('_value', $value)
+                    ? $value['_value'] : $value;
+            };
+
+            $matched = null;
+            foreach ($devices as $candidate) {
+                $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
+                $virtual = $candidate['VirtualParameters'] ?? [];
+                $serial = (string) $read($info, 'SerialNumber', '');
+                $pppoe = (string) $read($virtual, 'pppoeUsername2', '');
+                if ($serial !== '' && $pppoe !== '' && hash_equals($serial . '-' . $pppoe, $slug)) {
+                    $matched = $candidate;
+                    break;
+                }
+            }
+
+            if (!$matched) {
+                return $this->response->setStatusCode(404)->setBody(
+                    view('errors/html/error_404', ['message' => 'Perangkat ONT tidak ditemukan.'])
+                );
+            }
+
+            $info = $matched['InternetGatewayDevice']['DeviceInfo'] ?? [];
+            $virtual = $matched['VirtualParameters'] ?? [];
+            $rx = $read($virtual, 'RXPower');
+            $activeCount = $read($virtual, 'activedevices', 0);
+            $tags = [];
+            foreach (($matched['_tags'] ?? []) as $tag) {
+                $tags[] = ['name' => 'Tag', 'value' => (string) $tag];
+            }
+
+            return view('devices/detail', [
+                'device' => [
+                    'serial_number' => $read($info, 'SerialNumber'),
+                    'product_class' => $read($info, 'ProductClass', $read($info, 'ModelName')),
+                    'parameter_prefix' => 'InternetGatewayDevice',
+                    'tags' => $tags,
+                    'active_devices' => [],
+                    'active_device_count' => is_numeric($activeCount) ? (int) $activeCount : 0,
+                    'temperature' => $read($info, 'TemperatureStatus'),
+                    'rx_power' => is_numeric($rx) ? (float) $rx : null,
+                    'last_inform' => $matched['_lastInform'] ?? '',
+                    'wan' => [],
+                    'ssid' => [],
+                    'system' => [],
+                ],
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'ONT detail failed: {error}', ['error' => $e->getMessage()]);
+            return $this->response->setStatusCode(502)->setBody(
+                '<h1>Data GenieACS tidak dapat dimuat</h1><p>Periksa koneksi GenieACS lalu coba kembali.</p>'
+            );
+        }
+    }
+
     public function dashboard()
     {
         return $this->adminPage(
