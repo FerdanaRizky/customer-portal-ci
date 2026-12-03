@@ -2337,11 +2337,27 @@ function setupAdminAccountMenu(admin){
 }
 
 async function init(){
+ let d={admin:{}};
+ let statusError=null;
+
  try{
-  const d=await api('/api/admin/status');
+  d=await api('/api/admin/status');
   setupAdminAccountMenu(d.admin||{});
   currentAdminId=Number(d.admin?.id||0);
-  const page=document.body.dataset.adminPage || 'dashboard';
+ }catch(error){
+  if(error && error.status===401){
+   window.location.replace('/admin/login?next='+encodeURIComponent(location.pathname));
+   return;
+  }
+  statusError=error;
+  console.error('Admin status check failed:',error);
+ }
+
+ const page=document.body.dataset.adminPage || 'dashboard';
+
+ // Halaman ONU tetap harus mencoba memuat daftar GenieACS meskipun
+ // endpoint status admin mengalami gangguan; sebelumnya init berhenti di sini.
+ try{
   if(page==='dashboard'){
    await loadDashboardOnus();
   }else if(page==='onu'){
@@ -2370,13 +2386,11 @@ async function init(){
    await loadAdminManagement();
   }
  }catch(error){
-  // Redirect hanya untuk sesi yang secara eksplisit ditolak server.
-  // Gangguan jaringan/500 tidak boleh memicu redirect loop ke dashboard.
-  if(error && error.status===401){
-   window.location.replace('/admin/login?next='+encodeURIComponent(location.pathname));
-   return;
-  }
+  statusError=statusError||error;
   console.error('Admin page initialization failed:',error);
+ }
+
+ if(statusError){
   let notice=document.getElementById('adminInitError');
   if(!notice){
    notice=document.createElement('div');
@@ -2386,7 +2400,7 @@ async function init(){
    const content=document.querySelector('.admin-page-content')||document.querySelector('.admin-content')||document.body;
    content.prepend(notice);
   }
-  notice.textContent='Sebagian data admin gagal dimuat. Halaman tidak akan diarahkan berulang. Periksa koneksi server/API lalu muat ulang setelah koneksi normal. Detail: '+(error?.message||'Kesalahan tidak diketahui');
+  notice.textContent='Sebagian data admin gagal dimuat. Halaman tetap mencoba memuat data utama. Detail: '+(statusError?.message||'Kesalahan tidak diketahui');
  }
 }
 
