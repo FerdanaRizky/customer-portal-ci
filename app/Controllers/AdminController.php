@@ -168,67 +168,14 @@ class AdminController extends BaseController
                 ->orderBy('match_priority', 'DESC')
                 ->orderBy('id', 'ASC')
                 ->get()->getResultArray();
-            $vendorProfile = null;
-            $manufacturer = (string) $read($info, 'Manufacturer', $idInfo['_Manufacturer'] ?? '');
-            $deviceOui = strtoupper(preg_replace(
-                '/[^A-Fa-f0-9]/',
-                '',
-                (string) ($idInfo['_OUI'] ?? $read($info, 'OUI', ''))
-            ));
-            $deviceModel = (string) $read($info, 'ModelName', '');
-            foreach ($vendorProfiles as $profile) {
-                // Samakan aturan identifikasi vendor dengan daftar ONT agar
-                // profil yang terpilih konsisten di kedua halaman.
-                $manufacturerPatterns = array_values(array_filter(array_map(
-                    'trim',
-                    explode(',', (string) ($profile['manufacturer_patterns'] ?? ''))
-                )));
-                $productPatterns = array_values(array_filter(array_map(
-                    'trim',
-                    explode(',', (string) ($profile['product_patterns'] ?? ''))
-                )));
-
-                // Kolom lama tetap didukung untuk profil yang belum memakai pola.
-                if (!$manufacturerPatterns && trim((string) ($profile['manufacturer'] ?? '')) !== '') {
-                    $manufacturerPatterns[] = trim((string) $profile['manufacturer']);
-                }
-                if (!$productPatterns) {
-                    foreach (['product_class', 'model'] as $legacyKey) {
-                        $legacyValue = trim((string) ($profile[$legacyKey] ?? ''));
-                        if ($legacyValue !== '') $productPatterns[] = $legacyValue;
-                    }
-                }
-
-                $manufacturerMatched = !$manufacturerPatterns;
-                foreach ($manufacturerPatterns as $pattern) {
-                    if ($manufacturer !== '' && stripos($manufacturer, $pattern) !== false) {
-                        $manufacturerMatched = true;
-                        break;
-                    }
-                }
-
-                $productText = trim(
-                    (string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '')
-                    . ' ' . $deviceModel
-                );
-                $productMatched = !$productPatterns;
-                foreach ($productPatterns as $pattern) {
-                    if ($productText !== '' && stripos($productText, $pattern) !== false) {
-                        $productMatched = true;
-                        break;
-                    }
-                }
-
-                $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? '')));
-                $ouiMatched = $profileOui === ''
-                    || ($deviceOui !== '' && strcasecmp($deviceOui, $profileOui) === 0);
-
-                if ($manufacturerMatched && $productMatched && $ouiMatched
-                    && ($manufacturerPatterns || $productPatterns || $profileOui !== '')) {
-                    $vendorProfile = $profile;
-                    break;
-                }
-            }
+            $deviceProductClass = (string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '');
+            $vendorProfile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+                $vendorProfiles,
+                $manufacturer,
+                $deviceProductClass,
+                $deviceModel,
+                $deviceOui
+            );
 
             $mappedParameters = [];
             $mappingRows = [];
