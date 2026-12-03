@@ -72,7 +72,15 @@ final class AcsWifiSecurityConfigResolver
         }
 
         if ($specific !== null) {
-            return array_replace($shared, $specific);
+            $merged = $shared;
+            foreach ($specific as $key => $value) {
+                // Empty per-vendor fields inherit the shared default; non-empty
+                // values remain explicit overrides for that vendor.
+                if ($value !== null && (!is_string($value) || trim($value) !== '')) {
+                    $merged[$key] = $value;
+                }
+            }
+            return $merged;
         }
         return $shared;
     }
