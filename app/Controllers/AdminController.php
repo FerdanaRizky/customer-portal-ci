@@ -325,7 +325,7 @@ class AdminController extends BaseController
                     if (!in_array(strtolower((string) ($mapping['parameter_key'] ?? '')), $keys, true)) continue;
                     foreach (array_filter(array_map('trim', explode(',', (string) ($mapping['parameter_path'] ?? '')))) as $path) {
                         $path = preg_replace('/^(?:InternetGatewayDevice|Device)\\./i', '', $path);
-                        $pattern = '/^' . str_replace('\\*', '([^.]+)', preg_quote($path, '/')) . '$/i';
+                        $pattern = '/(?:^|.*\\.)' . str_replace('\\*', '([^.]+)', preg_quote($path, '/')) . '$/i';
                         foreach ($flat as $actualPath => $value) {
                             if (!preg_match($pattern, (string) $actualPath)) continue;
                             if (preg_match($instancePattern, (string) $actualPath, $instanceMatch)
