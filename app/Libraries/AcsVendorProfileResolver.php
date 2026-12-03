@@ -115,24 +115,13 @@ final class AcsVendorProfileResolver
         }
 
         if (!$candidates) {
-            // Built-in generic profile: unknown/new vendors can still use the
-            // standard TR-098/TR-181 mappings. It is deliberately not persisted
-            // to the database and has no vendor-specific overrides.
-            if ($manufacturer !== '' || $productClass !== '' || $model !== '' || $oui !== '') {
-                return [
-                    'id' => 0,
-                    'vendor_name' => 'Generic (TR-098 / TR-181)',
-                    'manufacturer' => $manufacturer,
-                    'manufacturer_patterns' => '',
-                    'product_class' => $productClass,
-                    'product_patterns' => '',
-                    'model' => $model,
-                    'oui' => '',
-                    'parameter_prefix' => 'InternetGatewayDevice',
-                    'match_priority' => -1,
-                    'is_active' => 1,
-                    '_is_generic_fallback' => true,
-                ];
+            // The generic profile is a normal database record managed from
+            // ACS Settings. It is selected only as the configured fallback.
+            foreach ($profiles as $profile) {
+                if (!(int) ($profile['is_active'] ?? 0)) continue;
+                if (strcasecmp(trim((string) ($profile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
+                    return $profile;
+                }
             }
             return null;
         }
