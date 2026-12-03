@@ -700,6 +700,12 @@ class AdminController extends BaseController
             return view('devices/detail', [
                 'device' => [
                     'serial_number' => $read($info, 'SerialNumber', $idInfo['_SerialNumber'] ?? ''),
+                    'manufacturer' => $manufacturer,
+                    'oui' => $deviceOui,
+                    'model' => $deviceModel,
+                    'hardware_version' => $read($info, 'HardwareVersion', ''),
+                    'software_version' => $read($info, 'SoftwareVersion', ''),
+                    'device_id' => (string) ($matched['_id'] ?? ''),
                     'product_class' => $read($info, 'ProductClass',
                         $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')),
                     'pppoe_username' => $getConfiguredVirtual('pppoe'),
