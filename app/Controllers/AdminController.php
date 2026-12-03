@@ -452,6 +452,8 @@ class AdminController extends BaseController
 
                 $ssidItems[] = [
                     'name' => 'SSID ' . $index,
+                    'index' => (string) $index,
+                    'family' => $ssidFamily,
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index),
