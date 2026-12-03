@@ -1982,7 +1982,7 @@ class AdminController extends BaseController
                 ->orderBy('match_priority', 'DESC')
                 ->orderBy('id', 'ASC')
                 ->get()->getResultArray();
-            $profile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+            $profile = \App\Libraries\AcsVendorProfileResolver::resolve(
                 $profiles,
                 $manufacturer,
                 $productClass,
