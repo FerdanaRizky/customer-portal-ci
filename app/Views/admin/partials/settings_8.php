@@ -78,6 +78,15 @@
             <div class="field"><label>HTTP WAN Enable Path</label><input id="acsVendorHttpWanEnablePath" maxlength="500" placeholder="InternetGatewayDevice.X_HW_Security..."></div>
             <div class="field"><label>Firewall Level Path</label><input id="acsVendorFirewallLevelPath" maxlength="500" placeholder="InternetGatewayDevice.X_HW_Security..."></div>
         </div></div>
+        <div class="vendor-form-section"><h3>System Admin Credential Paths</h3>
+            <p class="muted">Path username dan password perangkat untuk tab System. Gunakan parameter GenieACS sesuai model/vendor; password tidak akan ditampilkan sebagai teks.</p>
+            <div class="vendor-form-grid">
+                <div class="field"><label>Super Admin Username Path</label><input id="acsVendorSuperAdminUsernamePath" maxlength="500" placeholder="InternetGatewayDevice.X_...SuperAdminUsername"></div>
+                <div class="field"><label>Super Admin Password Path</label><input id="acsVendorSuperAdminPasswordPath" maxlength="500" placeholder="InternetGatewayDevice.X_...SuperAdminPassword"></div>
+                <div class="field"><label>User Admin Username Path</label><input id="acsVendorUserAdminUsernamePath" maxlength="500" placeholder="InternetGatewayDevice.X_...UserAdminUsername"></div>
+                <div class="field"><label>User Admin Password Path</label><input id="acsVendorUserAdminPasswordPath" maxlength="500" placeholder="InternetGatewayDevice.X_...UserAdminPassword"></div>
+            </div>
+        </div>
         <div class="vendor-form-grid vendor-form-three vendor-form-footer">
             <div class="field"><label>Priority</label><input id="acsVendorPriority" type="number" min="0" max="9999" value="10"></div>
             <div class="field"><label>Status</label><select id="acsVendorActive"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
