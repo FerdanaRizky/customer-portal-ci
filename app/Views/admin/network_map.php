@@ -315,7 +315,7 @@ $('nmExport').addEventListener('click',exportMap);$('nmExportSettings').addEvent
 $('nmExportKml').addEventListener('click',()=>{
  const placemarks=data.nodes.map(n=>'<Placemark><name>'+esc(n.name)+'</name><Point><coordinates>'+n.longitude+','+n.latitude+',0</coordinates></Point></Placemark>');
  const paths=data.lines.map(l=>{let pts=[];try{pts=JSON.parse(l.coordinates);}catch(e){}return '<Placemark><name>'+esc(l.name)+'</name><LineString><tessellate>1</tessellate><coordinates>'+pts.map(p=>p.lng+','+p.lat+',0').join(' ')+'</coordinates></LineString></Placemark>';});
- download('network-map.kml','<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+paths.join('')+'</Document></kml>','application/vnd.google-earth.kml+xml');
+ download('network-map.kml','<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+paths.join('')+'</Document></kml>','application/vnd.google-earth.kml+xml');
 });
 $('nmImport').addEventListener('click',()=>$('nmImportFile').click());
 $('nmImportFile').addEventListener('change',async e=>{
