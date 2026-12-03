@@ -3677,6 +3677,9 @@ class AdminController extends BaseController
         $db = db_connect();
         $id = (int) ($d['id'] ?? 0);
         if ($id > 0) {
+            if (!$db->table('network_map_lines')->where('id', $id)->countAllResults()) {
+                return $this->json(['success' => false, 'message' => 'Fiber Line tidak ditemukan.'], 404);
+            }
             $db->table('network_map_lines')->where('id', $id)->update($row);
         } else {
             $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
