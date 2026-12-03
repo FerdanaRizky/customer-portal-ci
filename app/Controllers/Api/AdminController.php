@@ -2213,7 +2213,18 @@ class AdminController extends BaseController
                 foreach ($rows as $mappingRow) {
                     foreach (explode(',', (string) $mappingRow['parameter_path']) as $candidatePath) {
                         $candidatePath = trim($candidatePath);
-                        if ($candidatePath !== '' && preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $candidatePath)) {
+                        if ($candidatePath === '' || !preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $candidatePath)) {
+                            continue;
+                        }
+
+                        // Ask GenieACS for the configured parent branch instead of
+                        // sending a wildcard path as a projection. Resolve '*' later
+                        // against the concrete instance numbers returned by the ACS.
+                        if (str_contains($candidatePath, '*')) {
+                            $wildcardAt = strpos($candidatePath, '*');
+                            $parentPath = rtrim(substr($candidatePath, 0, $wildcardAt), '.');
+                            if ($parentPath !== '') $vendorProjectionPaths[] = $parentPath;
+                        } else {
                             $vendorProjectionPaths[] = $candidatePath;
                         }
                     }
@@ -2226,11 +2237,6 @@ class AdminController extends BaseController
                     '_tags',
                     '_lastInform',
                     'InternetGatewayDevice.DeviceInfo.*',
-                    // SSID umum untuk perangkat TR-098 dan TR-181.
-                    'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.SSID',
-                    'InternetGatewayDevice.WLANConfiguration.*.SSID',
-                    'Device.WiFi.SSID.*.SSID',
-                    'Device.WiFi.AccessPoint.*.SSID',
                 ],
                 $parameterPaths,
                 $vendorProjectionPaths
