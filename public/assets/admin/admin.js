@@ -1792,7 +1792,9 @@ function renderCustomers(){
     '<td>'+escapeOtpHtml(item.pppoe||'-')+'</td>'+
     '<td>'+escapeOtpHtml(item.ssid||'-')+'</td>'+
     '<td>'+escapeOtpHtml(item.device??'-')+'</td>'+
-    '<td><span class="customer-bridge unavailable">—</span></td>'+
+    '<td>'+(item.wanBridge!==null&&item.wanBridge!==undefined&&String(item.wanBridge).trim()!==''
+     ? '<span class="customer-bridge">'+escapeOtpHtml(item.wanBridge)+'</span>'
+     : '<span class="customer-bridge unavailable">—</span>')+'</td>'+
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" data-device-id="'+escapeOtpHtml(item.id||'')+'" title="Summon All - Refresh seluruh parameter" aria-label="Summon All" '+(!item.id?'disabled':'')+'>↻</button>'+
