@@ -156,7 +156,7 @@ async function loadSettings(){
  const vpFields={pppoe:'vpPppoe',wanBridge:'vpWanBridge',rxPower:'vpRxPower',temperature:'vpTemperature',activeDevices:'vpActiveDevices',superAdmin:'vpSuperAdmin',superPassword:'vpSuperPassword',userAdmin:'vpUserAdmin',userPassword:'vpUserPassword'};
  Object.entries(vpFields).forEach(([key,id])=>{if($(id)&&vp[key]!==undefined)$(id).value=vp[key];});
  const wanParameters=d.wanParameters||{};
- const wanParameterFields={vlan:'wanParamVlan',ipAddress:'wanParamIpAddress',username:'wanParamUsername',service:'wanParamService',type:'wanParamType',nat:'wanParamNat',status:'wanParamStatus',lanBindings:'wanParamLanBindings',wifiBindings:'wanParamWifiBindings'};
+ const wanParameterFields={name:'wanParamName',vlan:'wanParamVlan',ipAddress:'wanParamIpAddress',username:'wanParamUsername',service:'wanParamService',type:'wanParamType',nat:'wanParamNat',status:'wanParamStatus',lanBindings:'wanParamLanBindings',wifiBindings:'wanParamWifiBindings'};
  Object.entries(wanParameterFields).forEach(([key,id])=>{if($(id))$(id).value=wanParameters[key]??'';});
  const ranges=d.rxPowerRanges||{};
  if($('rxExcellent'))$('rxExcellent').value=ranges.excellent??-25;
@@ -772,6 +772,7 @@ $('saveWanParameters').onclick=async()=>{
  const button=$('saveWanParameters');button.disabled=true;
  $('wanParametersMsg').textContent='Menyimpan WAN Parameter Mapping...';
  const wanParameters={
+  name:$('wanParamName').value,
   vlan:$('wanParamVlan').value,
   ipAddress:$('wanParamIpAddress').value,
   username:$('wanParamUsername').value,
