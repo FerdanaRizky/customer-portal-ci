@@ -70,28 +70,6 @@
  <p class="message" id="wanParametersMsg"></p>
 </div>
 
-<div class="card" id="acsParameterDefinitionsCard">
- <div class="settings-card-heading"><h2>ACS Master Parameter Definitions</h2></div>
- <p class="muted">Kelola daftar field standar yang akan digunakan oleh mapping vendor. Master ini tersimpan di database dan tidak mengubah parameter perangkat GenieACS secara langsung. Tambahkan field baru di sini tanpa mengubah kode PHP.</p>
- <div style="overflow-x:auto">
-  <table style="width:100%;border-collapse:collapse;min-width:760px">
-   <thead><tr>
-    <th style="text-align:left;padding:10px">Parameter Key</th><th style="text-align:left;padding:10px">Label</th>
-    <th style="text-align:left;padding:10px">Grup</th><th style="text-align:left;padding:10px">Tipe</th>
-    <th style="text-align:center;padding:10px">Aktif</th><th style="text-align:left;padding:10px">Urutan</th>
-    <th style="padding:10px"></th>
-   </tr></thead>
-   <tbody id="acsParameterDefinitionsBody"></tbody>
-  </table>
- </div>
- <div class="actions">
-  <button type="button" class="secondary" id="addAcsParameterDefinition">＋ Tambah Field</button>
-  <button type="button" id="saveAcsParameterDefinitions">Simpan Master Parameter</button>
- </div>
- <p class="message" id="acsParameterDefinitionsMsg"></p>
- <small>Key hanya menggunakan huruf kecil, angka, dan underscore. Key yang sudah tersimpan akan diperbarui, bukan dihapus, agar konfigurasi yang sudah merujuknya tetap aman.</small>
-</div>
-
 <div class="card">
  <div class="settings-card-heading"><h2>Range RX Power Configuration</h2></div>
  <p class="muted">Atur batas kategori kualitas sinyal ONT berdasarkan nilai RX Power dalam dBm.</p>
