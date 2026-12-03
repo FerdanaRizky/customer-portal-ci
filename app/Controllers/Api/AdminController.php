@@ -1384,6 +1384,10 @@ class AdminController extends BaseController
             'vlan_id_path' => 500,
             'http_wan_enable_path' => 500,
             'firewall_level_path' => 500,
+            'super_admin_username_path' => 500,
+            'super_admin_password_path' => 500,
+            'user_admin_username_path' => 500,
+            'user_admin_password_path' => 500,
         ];
         $extra = [];
         foreach ($fields as $key => $max) {
@@ -1909,6 +1913,108 @@ class AdminController extends BaseController
                 'success' => false,
                 'message' => 'Gagal menghapus perangkat dari GenieACS. Periksa koneksi ACS dan log aplikasi.',
             ], 502);
+        }
+    }
+
+    /**
+     * Mengirim perubahan kredensial admin ONT berdasarkan path pada Vendor Profile.
+     */
+    public function updateDeviceSystemCredentials()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+        $account = strtolower(trim((string) ($data['account'] ?? '')));
+        $username = trim((string) ($data['username'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+
+        if ($deviceId === '' || mb_strlen($deviceId) > 512
+            || !in_array($account, ['super_admin', 'user_admin'], true)
+            || $username === '' || mb_strlen($username) > 128
+            || mb_strlen($password) > 128) {
+            return $this->json(['success' => false, 'message' => 'Data akun perangkat tidak valid.'], 422);
+        }
+
+        try {
+            $db = db_connect();
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $devices = $client->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,InternetGatewayDevice,Device&limit=1');
+            $device = $devices[0] ?? null;
+            if (!is_array($device)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
+
+            $read = static function ($value): string {
+                if (is_array($value)) $value = $value['_value'] ?? $value['value'] ?? '';
+                return is_scalar($value) ? trim((string) $value) : '';
+            };
+            $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
+            $identity = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
+            $manufacturer = $read($info['Manufacturer'] ?? $identity['_Manufacturer'] ?? '');
+            $productClass = $read($info['ProductClass'] ?? $identity['_ProductClass'] ?? '');
+            $model = $read($info['ModelName'] ?? $identity['_ModelName'] ?? '');
+            $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $read($identity['_OUI'] ?? '')));
+            $profiles = $db->table('acs_vendor_profiles')->where('is_active', 1)
+                ->orderBy('match_priority', 'DESC')->orderBy('id', 'ASC')->get()->getResultArray();
+            $profile = \\App\\Libraries\\AcsVendorProfileResolver::resolve($profiles, $manufacturer, $productClass, $model, $oui);
+            if (!$profile) return $this->json(['success' => false, 'message' => 'Vendor Profile aktif untuk perangkat ini tidak ditemukan.'], 422);
+
+            $prefix = $account === 'super_admin' ? 'super_admin' : 'user_admin';
+            $usernamePath = trim((string) ($profile[$prefix . '_username_path'] ?? ''));
+            $passwordPath = trim((string) ($profile[$prefix . '_password_path'] ?? ''));
+            $validPath = static fn (string $path): bool =>
+                $path !== '' && mb_strlen($path) <= 500
+                && preg_match('/^[A-Za-z0-9_.-]+$/', $path)
+                && (str_starts_with($path, 'InternetGatewayDevice.')
+                    || str_starts_with($path, 'Device.')
+                    || str_starts_with($path, 'VirtualParameters.'));
+            if (!$validPath($usernamePath) || ($password !== '' && !$validPath($passwordPath))) {
+                return $this->json(['success' => false, 'message' => 'Path username/password belum diatur dengan benar pada Vendor Profile ' . ($profile['vendor_name'] ?? '') . '.'], 422);
+            }
+
+            $parameters = [[$usernamePath, $username, 'xsd:string']];
+            if ($password !== '') $parameters[] = [$passwordPath, $password, 'xsd:string'];
+            $result = $client->command($deviceId, 'setParameterValues', $parameters);
+            $this->audit('acs.device_system_credentials_update_requested', session('admin.username'), [
+                'deviceId' => $deviceId, 'vendorProfileId' => (int) $profile['id'],
+                'account' => $account, 'updatedFields' => $password !== '' ? ['username', 'password'] : ['username'],
+            ]);
+            return $this->json([
+                'success' => true,
+                'message' => 'Perubahan kredensial ' . ($account === 'super_admin' ? 'Super Admin' : 'User Admin') . ' dikirim ke GenieACS.',
+                'taskId' => (string) ($result['_id'] ?? ''),
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Update system credentials ONT gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal mengirim perubahan kredensial ke GenieACS. Periksa koneksi ACS dan log aplikasi.'], 502);
+        }
+    }
+
+    /**
+     * Mengirim perintah reboot ke perangkat ONT dari tab System.
+     */
+    public function rebootDeviceDetail()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+        if ($deviceId === '' || mb_strlen($deviceId) > 512) {
+            return $this->json(['success' => false, 'message' => 'Device ID tidak valid.'], 422);
+        }
+        try {
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
+            if (empty($matches)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
+            $result = $client->command($deviceId, 'reboot');
+            $this->audit('acs.device_detail_reboot_requested', session('admin.username'), ['deviceId' => $deviceId]);
+            return $this->json([
+                'success' => true,
+                'message' => 'Perintah reboot berhasil dikirim ke GenieACS. Perangkat akan terputus sementara.',
+                'taskId' => (string) ($result['_id'] ?? ''),
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Device detail reboot gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'GenieACS gagal menerima perintah reboot. Periksa koneksi ACS dan log aplikasi.'], 502);
         }
     }
 
