@@ -328,8 +328,13 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   if(!deviceId){alert('Device ID GenieACS tidak tersedia.');return;}
   const endpoint=action==='refresh'?"<?= site_url('api/admin/genieacs/device/refresh') ?>":"<?= site_url('api/admin/genieacs/device/tag') ?>";
   const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({deviceId,...payload})});
-  const result=await response.json().catch(()=>({success:false,message:'Respons server tidak valid.'}));
-  if(!response.ok||!result.success)throw new Error(result.message||'Aksi gagal.');
+  const raw=await response.text();
+  let result;
+  try{result=JSON.parse(raw);}catch(e){
+   const detail=raw.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim().slice(0,220);
+   throw new Error('Server tidak mengirim JSON (HTTP '+response.status+'). '+(detail||'Periksa log CodeIgniter/PHP.'));
+  }
+  if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
   return result;
  };
  root.querySelectorAll('[data-device-action="refresh"]').forEach(button=>button.addEventListener('click',async()=>{
@@ -378,8 +383,13 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     headers:{'Content-Type':'application/json','Accept':'application/json'},
     body:JSON.stringify({deviceId,family,index,values})
    });
-   const result=await response.json().catch(()=>({success:false,message:'Respons server tidak valid.'}));
-   if(!response.ok||!result.success)throw new Error(result.message||'Gagal mengubah SSID.');
+   const raw=await response.text();
+   let result;
+   try{result=JSON.parse(raw);}catch(e){
+    const detail=raw.replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim().slice(0,220);
+    throw new Error('Server tidak mengirim JSON (HTTP '+response.status+'). '+(detail||'Periksa log CodeIgniter/PHP.'));
+   }
+   if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
    alert(result.message||'Perintah perubahan SSID dikirim.');
    window.location.reload();
   }catch(error){alert(error.message||'Gagal mengubah SSID.');}
