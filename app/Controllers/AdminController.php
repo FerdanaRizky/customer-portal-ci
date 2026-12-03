@@ -346,6 +346,42 @@ class AdminController extends BaseController
             };
 
             $ssidItems = [];
+            // Pilih WiFi Security Config berdasarkan Product Class perangkat.
+            $deviceProductClass = trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? ''));
+            $wifiSecurityConfig = null;
+            $wifiConfigs = $db->table('acs_vendor_wifi_security_configs')->get()->getResultArray();
+            foreach ($wifiConfigs as $wifiConfig) {
+                $classes = array_values(array_filter(array_map('trim', explode(',', (string) ($wifiConfig['product_classes'] ?? '')))));
+                foreach ($classes as $classPattern) {
+                    if ($classPattern !== '' && $deviceProductClass !== ''
+                        && strcasecmp($deviceProductClass, $classPattern) === 0) {
+                        $wifiSecurityConfig = $wifiConfig;
+                        break 2;
+                    }
+                }
+            }
+            $resolveWifiPassword = static function (string $ssidIndex) use ($wifiSecurityConfig, $flat, $virtualFlat) {
+                if (!$wifiSecurityConfig) return null;
+                $configuredPaths = array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['password_parameter_path'] ?? ''))));
+                foreach ($configuredPaths as $configuredPath) {
+                    $path = str_replace('*', $ssidIndex, $configuredPath);
+                    $candidates = [$path];
+                    if (!str_starts_with($path, 'InternetGatewayDevice.')
+                        && !str_starts_with($path, 'Device.')
+                        && !str_starts_with($path, 'VirtualParameters.')) {
+                        $candidates[] = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.' . $ssidIndex . '.' . $path;
+                        $candidates[] = 'InternetGatewayDevice.WLANConfiguration.' . $ssidIndex . '.' . $path;
+                        $candidates[] = 'WLANConfiguration.' . $ssidIndex . '.' . $path;
+                    }
+                    foreach ($candidates as $candidate) {
+                        if (array_key_exists($candidate, $flat) && is_scalar($flat[$candidate])) return $flat[$candidate];
+                        $virtualKey = str_starts_with($candidate, 'VirtualParameters.')
+                            ? substr($candidate, strlen('VirtualParameters.')) : $candidate;
+                        if (array_key_exists($virtualKey, $virtualFlat) && is_scalar($virtualFlat[$virtualKey])) return $virtualFlat[$virtualKey];
+                    }
+                }
+                return null;
+            };
             foreach ($ssidMap as $index => $params) {
                 $ssidPrefixPattern = '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
                 $mappedSsidName = $readMappedInstance(['ssid_name', 'network_name', 'ssid'], $ssidPrefixPattern, (string) $index);
@@ -356,6 +392,7 @@ class AdminController extends BaseController
                     'name' => 'SSID ' . $index,
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? '',
+                    'password' => $resolveWifiPassword((string) $index),
                     'connected_devices' => $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? '0',
                     'active' => strtolower((string) ($mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
                 ];
