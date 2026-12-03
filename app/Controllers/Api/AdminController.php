@@ -1491,8 +1491,10 @@ class AdminController extends BaseController
     public function vendorWifiSecurityConfigs()
     {
         if ($r = $this->guard()) return $r;
-        $rows = db_connect()->table('acs_vendor_wifi_security_configs')
-            ->orderBy('id', 'DESC')->get()->getResultArray();
+        $rows = db_connect()->table('acs_vendor_wifi_security_configs w')
+            ->select('w.*, v.vendor_name')
+            ->join('acs_vendor_profiles v', 'v.id = w.vendor_profile_id', 'left')
+            ->orderBy('w.id', 'DESC')->get()->getResultArray();
         return $this->json(['success' => true, 'configs' => $rows]);
     }
 
@@ -1503,9 +1505,19 @@ class AdminController extends BaseController
         if (!is_array($d)) return $this->json(['success' => false, 'message' => 'Format konfigurasi tidak valid.'], 422);
 
         $id = (int) ($d['id'] ?? 0);
+        $vendorProfileId = (int) ($d['vendor_profile_id'] ?? 0);
         $classes = trim((string) ($d['product_classes'] ?? ''));
         $path = trim((string) ($d['password_parameter_path'] ?? ''));
         $security = trim((string) ($d['security_types_mapping'] ?? ''));
+        $db = db_connect();
+        $vendorProfile = null;
+        if ($vendorProfileId > 0) {
+            $vendorProfile = $db->table('acs_vendor_profiles')->where('id', $vendorProfileId)->where('is_active', 1)->get()->getRowArray();
+            if (!$vendorProfile) return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan atau tidak aktif.'], 422);
+            if ($classes === '') {
+                $classes = trim((string) (($vendorProfile['product_patterns'] ?? '') ?: ($vendorProfile['product_class'] ?? '')));
+            }
+        }
         if ($classes === '' || $path === '' || mb_strlen($classes) > 3000 || mb_strlen($path) > 1000 || mb_strlen($security) > 1000
             || !preg_match('/^[A-Za-z0-9_.*:,()\/+ -]+$/', $classes)
             || !preg_match('/^[A-Za-z0-9_.*:, -]+$/', $path)
@@ -1513,8 +1525,8 @@ class AdminController extends BaseController
             return $this->json(['success' => false, 'message' => 'Product Class, path, atau security mapping tidak valid.'], 422);
         }
 
-        $db = db_connect();
         $row = [
+            'vendor_profile_id' => $vendorProfileId > 0 ? $vendorProfileId : null,
             'product_classes' => $classes,
             'password_parameter_path' => $path,
             'security_types_mapping' => $security,
