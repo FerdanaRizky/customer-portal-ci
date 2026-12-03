@@ -869,6 +869,7 @@ class AdminController extends BaseController
             'onlineThreshold' => 10,
         ];
         $wanParameterDefaults = [
+            'name' => 'Name',
             'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
             'ipAddress' => 'ExternalIPAddress',
             'username' => 'Username',
@@ -981,6 +982,7 @@ class AdminController extends BaseController
 
         if (array_key_exists('wanParameters', $d)) {
             $defaults = [
+                'name' => 'Name',
                 'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
                 'ipAddress' => 'ExternalIPAddress',
                 'username' => 'Username',
