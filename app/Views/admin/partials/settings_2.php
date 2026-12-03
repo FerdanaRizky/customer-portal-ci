@@ -63,17 +63,65 @@
  <p class="message" id="rxPowerRangesMsg"></p>
 </div>
 
-<div class="card">
+<style>
+ .refresh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+ .refresh-field{min-width:0;margin:13px 0}
+ .refresh-input-wrap{display:flex;align-items:center;gap:10px}
+ .refresh-input-wrap input{flex:1;min-width:0}
+ .refresh-unit{color:var(--muted);min-width:24px;font-size:13px}
+ .refresh-default{display:block;margin-top:5px;color:var(--muted);font-size:12px}
+ .refresh-help{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+ .refresh-help .refresh-info-icon{font-size:17px;line-height:1.4}
+ .refresh-help strong{display:block;margin-bottom:7px}
+ .refresh-help ul{margin:0;padding-left:19px;line-height:1.85}
+ .refresh-help .refresh-note{margin:8px 0 0;font-size:12px}
+ @media(max-width:760px){.refresh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:520px){.refresh-grid{grid-template-columns:minmax(0,1fr)}}
+ </style>
+ <div class="card">
  <div class="settings-card-heading"><h2>Auto Refresh Intervals Configuration</h2></div>
- <p class="muted">Atur interval pembaruan data ONT. Nilai lebih rendah membuat data lebih sering diperbarui dan dapat meningkatkan beban server serta GenieACS.</p>
- <div class="row">
-  <div class="field"><label>Device Data Refresh (minutes) <span class="required">*</span></label><input id="refreshDeviceData" type="number" min="0.1" max="1440" step="0.1" value="5.5"></div>
-  <div class="field"><label>Mapping Data Refresh (minutes) <span class="required">*</span></label><input id="refreshMappingData" type="number" min="0.1" max="1440" step="0.1" value="5.5"></div>
-  <div class="field"><label>Dashboard Data Refresh (minutes) <span class="required">*</span></label><input id="refreshDashboardData" type="number" min="0.1" max="1440" step="0.1" value="5.5"></div>
-  <div class="field"><label>Device Status Refresh (minutes) <span class="required">*</span></label><input id="refreshDeviceStatus" type="number" min="0.1" max="1440" step="0.1" value="0.5"></div>
-  <div class="field"><label>Device Online Threshold (minutes) <span class="required">*</span></label><input id="deviceOnlineThreshold" type="number" min="1" max="10080" step="1" value="10"></div>
+ <p class="muted">Configure how often the application refreshes data automatically. Lower values provide more real-time updates but may increase server load.</p>
+ <div class="refresh-grid">
+  <div class="refresh-field">
+   <label for="refreshDeviceData">Device Data Refresh <span class="required">*</span></label>
+   <div class="refresh-input-wrap"><input id="refreshDeviceData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <small class="refresh-default">🔄 Default: 5 minutes</small>
+  </div>
+  <div class="refresh-field">
+   <label for="refreshMappingData">Mapping Data Refresh <span class="required">*</span></label>
+   <div class="refresh-input-wrap"><input id="refreshMappingData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <small class="refresh-default">🔄 Default: 5 minutes</small>
+  </div>
+  <div class="refresh-field">
+   <label for="refreshDashboardData">Dashboard Data Refresh <span class="required">*</span></label>
+   <div class="refresh-input-wrap"><input id="refreshDashboardData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <small class="refresh-default">🔄 Default: 5 minutes</small>
+  </div>
+  <div class="refresh-field">
+   <label for="refreshDeviceStatus">Device Status Refresh <span class="required">*</span></label>
+   <div class="refresh-input-wrap"><input id="refreshDeviceStatus" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <small class="refresh-default">⚡ Default: 0.5 min (30 seconds)</small>
+  </div>
+  <div class="refresh-field">
+   <label for="deviceOnlineThreshold">Device Online Threshold <span class="required">*</span></label>
+   <div class="refresh-input-wrap"><input id="deviceOnlineThreshold" type="number" min="1" max="10080" step="1" inputmode="numeric" required><span class="refresh-unit">min</span></div>
+   <small class="refresh-default">⏱ Default: 10 minutes</small>
+  </div>
  </div>
- <div class="status"><span class="dot ok"></span><div><strong>Catatan</strong><p class="muted" style="margin:6px 0 0">Device Online Threshold menentukan batas waktu Last Inform untuk menentukan status online atau offline.</p></div></div>
- <div class="actions" style="justify-content:flex-end"><button type="button" id="saveOntRefreshIntervals">Simpan Refresh Intervals</button></div>
- <p class="message" id="ontRefreshIntervalsMsg"></p>
+ <div class="refresh-help">
+  <span class="refresh-info-icon">ℹ️</span>
+  <div>
+   <strong>How Auto Refresh Works:</strong>
+   <ul>
+    <li><b>Device Data:</b> Auto-refresh device list every 0.5 minutes</li>
+    <li><b>Mapping Data:</b> Auto-refresh mapping table every 5.5 minutes</li>
+    <li><b>Dashboard Data:</b> Auto-refresh statistics every 5.5 minutes</li>
+    <li><b>Device Status:</b> Real-time status check every 30 seconds</li>
+    <li><b>Online Threshold:</b> Devices are marked offline after 10 minutes of inactivity</li>
+   </ul>
+   <p class="refresh-note">💡 Lower intervals = more real-time updates but higher server load. Recommended: Keep status check ≤ 1 minute for real-time monitoring.</p>
+  </div>
+ </div>
+ <div class="actions" style="justify-content:flex-end"><button type="button" id="saveOntRefreshIntervals">✓ Simpan Refresh Intervals</button></div>
+ <p class="message" id="ontRefreshIntervalsMsg" role="status" aria-live="polite"></p>
 </div>
