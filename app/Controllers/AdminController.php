@@ -159,20 +159,28 @@ class AdminController extends BaseController
             ));
             $deviceModel = (string) $read($info, 'ModelName', '');
             foreach ($vendorProfiles as $profile) {
-                $criteria = [
-                    'manufacturer' => trim((string) ($profile['manufacturer'] ?? '')),
-                    'oui' => strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? ''))),
-                    'product_class' => trim((string) ($profile['product_class'] ?? '')),
-                    'model' => trim((string) ($profile['model'] ?? '')),
-                ];
-                $actual = [
-                    'manufacturer' => trim($manufacturer),
-                    'oui' => $deviceOui,
-                    'product_class' => trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '')),
-                    'model' => trim($deviceModel),
-                ];
-                $manufacturerPatterns = array_values(array_filter(array_map('trim', explode(',', (string) ($profile['manufacturer_patterns'] ?? '')))));
-                $productPatterns = array_values(array_filter(array_map('trim', explode(',', (string) ($profile['product_patterns'] ?? '')))));
+                // Samakan aturan identifikasi vendor dengan daftar ONT agar
+                // profil yang terpilih konsisten di kedua halaman.
+                $manufacturerPatterns = array_values(array_filter(array_map(
+                    'trim',
+                    explode(',', (string) ($profile['manufacturer_patterns'] ?? ''))
+                )));
+                $productPatterns = array_values(array_filter(array_map(
+                    'trim',
+                    explode(',', (string) ($profile['product_patterns'] ?? ''))
+                )));
+
+                // Kolom lama tetap didukung untuk profil yang belum memakai pola.
+                if (!$manufacturerPatterns && trim((string) ($profile['manufacturer'] ?? '')) !== '') {
+                    $manufacturerPatterns[] = trim((string) $profile['manufacturer']);
+                }
+                if (!$productPatterns) {
+                    foreach (['product_class', 'model'] as $legacyKey) {
+                        $legacyValue = trim((string) ($profile[$legacyKey] ?? ''));
+                        if ($legacyValue !== '') $productPatterns[] = $legacyValue;
+                    }
+                }
+
                 $manufacturerMatched = !$manufacturerPatterns;
                 foreach ($manufacturerPatterns as $pattern) {
                     if ($manufacturer !== '' && stripos($manufacturer, $pattern) !== false) {
@@ -180,32 +188,25 @@ class AdminController extends BaseController
                         break;
                     }
                 }
+
+                $productText = trim(
+                    (string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '')
+                    . ' ' . $deviceModel
+                );
                 $productMatched = !$productPatterns;
-                $deviceProductText = trim($actual['product_class'] . ' ' . $actual['model']);
                 foreach ($productPatterns as $pattern) {
-                    if ($deviceProductText !== '' && stripos($deviceProductText, $pattern) !== false) {
+                    if ($productText !== '' && stripos($productText, $pattern) !== false) {
                         $productMatched = true;
                         break;
                     }
                 }
-                $legacyMatched = true;
-                $hasLegacyCriteria = false;
-                foreach ($criteria as $key => $expected) {
-                    if ($expected === '') continue;
-                    $hasLegacyCriteria = true;
-                    if (($actual[$key] ?? '') === '' || strcasecmp($actual[$key], $expected) !== 0) {
-                        $legacyMatched = false;
-                        break;
-                    }
-                }
+
                 $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? '')));
                 $ouiMatched = $profileOui === ''
                     || ($deviceOui !== '' && strcasecmp($deviceOui, $profileOui) === 0);
-                $patternCriteria = !empty($manufacturerPatterns) || !empty($productPatterns);
-                $matchedProfile = $patternCriteria
-                    ? ($manufacturerMatched && $productMatched && $ouiMatched)
-                    : ($legacyMatched && $hasLegacyCriteria);
-                if ($matchedProfile) {
+
+                if ($manufacturerMatched && $productMatched && $ouiMatched
+                    && ($manufacturerPatterns || $productPatterns || $profileOui !== '')) {
                     $vendorProfile = $profile;
                     break;
                 }
