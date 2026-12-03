@@ -868,11 +868,24 @@ class AdminController extends BaseController
             'deviceStatus' => 0.5,
             'onlineThreshold' => 10,
         ];
+        $wanParameterDefaults = [
+            'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
+            'ipAddress' => 'ExternalIPAddress',
+            'username' => 'Username',
+            'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST',
+            'type' => 'ConnectionType',
+            'nat' => 'NATEnabled',
+            'status' => 'ConnectionStatus',
+            'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND',
+            'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND',
+        ];
 
         $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
         $rxPowerRanges = json_decode((string) $store->get('ont_rx_power_ranges', ''), true);
         $ontRefreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
+        $wanParameters = json_decode((string) $store->get('genieacs_wan_parameters', ''), true);
         $virtualParameters = is_array($virtualParameters) ? array_merge($virtualParameterDefaults, $virtualParameters) : $virtualParameterDefaults;
+        $wanParameters = is_array($wanParameters) ? array_merge($wanParameterDefaults, $wanParameters) : $wanParameterDefaults;
         $rxPowerRanges = is_array($rxPowerRanges) ? array_merge($rxPowerDefaults, $rxPowerRanges) : $rxPowerDefaults;
         $ontRefreshIntervals = is_array($ontRefreshIntervals) ? array_merge($refreshDefaults, $ontRefreshIntervals) : $refreshDefaults;
 
@@ -880,6 +893,7 @@ class AdminController extends BaseController
             'virtualParameters' => $virtualParameters,
             'rxPowerRanges' => $rxPowerRanges,
             'ontRefreshIntervals' => $ontRefreshIntervals,
+            'wanParameters' => $wanParameters,
             'appName' => $m->setting('app_name', 'Pesona Wifi'),
             'appUrl' => $m->setting('app_url', ''),
             'logoUrl' => $m->setting('logo_url'),
@@ -963,6 +977,42 @@ class AdminController extends BaseController
                 $values[$key] = $value;
             }
             $store->set('genieacs_virtual_parameters', json_encode(array_intersect_key($values, $defaults), JSON_UNESCAPED_SLASHES));
+        }
+
+        if (array_key_exists('wanParameters', $d)) {
+            $defaults = [
+                'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
+                'ipAddress' => 'ExternalIPAddress',
+                'username' => 'Username',
+                'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST',
+                'type' => 'ConnectionType',
+                'nat' => 'NATEnabled',
+                'status' => 'ConnectionStatus',
+                'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND',
+                'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND',
+            ];
+            $values = $d['wanParameters'];
+            if (!is_array($values)) {
+                return $this->json(['success' => false, 'message' => 'Format WAN Parameter Mapping tidak valid.'], 422);
+            }
+
+            $clean = [];
+            foreach ($defaults as $key => $default) {
+                $raw = trim((string) ($values[$key] ?? $default));
+                if ($raw === '' || !preg_match('/^[A-Za-z0-9_.,-]+$/', $raw)) {
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Mapping WAN ' . $key . ' tidak valid. Gunakan nama parameter GenieACS, pisahkan beberapa alternatif dengan koma.',
+                    ], 422);
+                }
+                $aliases = array_values(array_unique(array_filter(array_map('trim', explode(',', $raw)))));
+                if (!$aliases) {
+                    return $this->json(['success' => false, 'message' => 'Mapping WAN ' . $key . ' wajib diisi.'], 422);
+                }
+                $clean[$key] = implode(',', $aliases);
+            }
+
+            $store->set('genieacs_wan_parameters', json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         }
 
         if (array_key_exists('rxPowerRanges', $d)) {
