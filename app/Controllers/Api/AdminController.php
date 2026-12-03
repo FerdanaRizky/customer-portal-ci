@@ -1405,6 +1405,43 @@ class AdminController extends BaseController
             $db->table('acs_vendor_profiles')->insert($row);
             $id = (int) $db->insertID();
         }
+
+        // Pastikan setiap profil vendor memiliki satu baris mapping untuk setiap master parameter aktif.
+        // Mapping yang sudah diisi tidak pernah ditimpa saat profil diedit atau master parameter bertambah.
+        $definitions = $db->table('acs_parameter_definitions')
+            ->select('id')
+            ->where('is_active', 1)
+            ->get()->getResultArray();
+        if ($definitions) {
+            $existingIds = array_map('intval', array_column(
+                $db->table('acs_vendor_parameter_mappings')
+                    ->select('parameter_definition_id')
+                    ->where('vendor_profile_id', $id)
+                    ->get()->getResultArray(),
+                'parameter_definition_id'
+            ));
+            $existingLookup = array_fill_keys($existingIds, true);
+            $now = date('Y-m-d H:i:s');
+            $missing = [];
+            foreach ($definitions as $definition) {
+                $definitionId = (int) $definition['id'];
+                if (isset($existingLookup[$definitionId])) {
+                    continue;
+                }
+                $missing[] = [
+                    'vendor_profile_id' => $id,
+                    'parameter_definition_id' => $definitionId,
+                    'parameter_path' => '',
+                    'is_active' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+            if ($missing) {
+                $db->table('acs_vendor_parameter_mappings')->insertBatch($missing);
+            }
+        }
+
         $this->audit('acs.vendor_profile_saved', session('admin.username'), [
             'profileId' => $id, 'vendor' => $vendor, 'manufacturerPatterns' => $manufacturerPatterns,
             'productPatterns' => $productPatterns, 'active' => $active,
