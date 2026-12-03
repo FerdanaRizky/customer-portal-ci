@@ -2758,3 +2758,50 @@ body.customer-modal-open{overflow:hidden}
 .ont-confirm-actions .danger:hover{background:#b91c1c}
 body.ont-confirm-open{overflow:hidden}
 @media(max-width:520px){.ont-confirm-dialog{padding:18px;gap:11px}.ont-confirm-actions button{flex:1}}
+
+
+/* Sidebar version and copyright footer */
+.admin-sidebar{
+ display:flex;
+ flex-direction:column;
+ min-height:calc(100vh - 36px);
+}
+.admin-sidebar .tabs{
+ flex:1 0 auto;
+}
+.sidebar-footer{
+ margin-top:auto;
+ padding:18px 12px 4px;
+ border-top:1px solid var(--border);
+}
+.sidebar-version{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin-bottom:8px;
+}
+.sidebar-version-label{
+ color:var(--muted);
+ font-size:12px;
+}
+.sidebar-version-value{
+ display:inline-flex;
+ align-items:center;
+ padding:3px 8px;
+ border:1px solid rgba(22,196,176,.25);
+ border-radius:20px;
+ background:rgba(22,196,176,.10);
+ color:var(--accent);
+ font-size:11px;
+ font-weight:700;
+ letter-spacing:.03em;
+}
+.sidebar-copyright{
+ color:var(--muted);
+ font-size:11px;
+ line-height:1.5;
+}
+@media(max-width:760px){
+ .admin-sidebar{min-height:calc(100vh - 24px);}
+}
