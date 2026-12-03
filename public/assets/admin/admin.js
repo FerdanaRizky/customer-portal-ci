@@ -1754,6 +1754,32 @@ function updateCustomerOdpOptions(){
  customerOdpOptionsLoaded=true;
 }
 
+function formatLastInformRelative(value){
+ const date=value instanceof Date?value:new Date(value);
+ if(Number.isNaN(date.getTime()))return '-';
+ const seconds=Math.max(0,Math.floor((Date.now()-date.getTime())/1000));
+ if(seconds<60)return 'now';
+ const minutes=Math.floor(seconds/60);
+ if(minutes<60)return minutes+' menit lalu';
+ const hours=Math.floor(minutes/60);
+ if(hours<24){
+  const remainingMinutes=minutes%60;
+  return hours+' jam'+(remainingMinutes?' '+remainingMinutes+' menit':'')+' lalu';
+ }
+ const days=Math.floor(hours/24);
+ if(days<30){
+  const remainingHours=hours%24;
+  return days+' hari'+(remainingHours?' '+remainingHours+' jam':'')+' lalu';
+ }
+ return date.toLocaleString('id-ID');
+}
+
+function updateLastInformLabels(){
+ document.querySelectorAll('[data-last-inform]').forEach(element=>{
+  element.textContent=formatLastInformRelative(element.getAttribute('data-last-inform'));
+ });
+}
+
 function renderCustomers(){
  const result=$('customerResult');
  const query=$('customerSearch').value.trim();
@@ -1770,11 +1796,9 @@ function renderCustomers(){
   result.innerHTML='<div class="customer-empty">'+(query?'Tidak ditemukan perangkat yang cocok di seluruh data GenieACS.':'Belum ada perangkat pada halaman ini.')+'</div>';
  }else{
   const rows=filtered.map(item=>{
-   let lastInform='-';
-   if(item.lastInform){
-    const date=new Date(item.lastInform);
-    if(!Number.isNaN(date.getTime())) lastInform=date.toLocaleString('id-ID');
-   }
+   const lastInform=item.lastInform
+    ? '<span data-last-inform="'+escapeOtpHtml(item.lastInform)+'" title="'+escapeOtpHtml(new Date(item.lastInform).toLocaleString('id-ID'))+'">'+escapeOtpHtml(formatLastInformRelative(item.lastInform))+'</span>'
+    : '-';
    const rx=Number.isFinite(Number(item.rxPower)) && item.rxPower!==null
     ? Number(item.rxPower) : null;
    const signalClass=rx===null?'unavailable':(rx>=-23?'excellent':(rx>=-26?'fair':'poor'));
@@ -1795,7 +1819,7 @@ function renderCustomers(){
     '<td>'+(item.wanBridge!==null&&item.wanBridge!==undefined&&String(item.wanBridge).trim()!==''
      ? '<span class="customer-bridge">'+escapeOtpHtml(item.wanBridge)+'</span>'
      : '<span class="customer-bridge unavailable">—</span>')+'</td>'+
-    '<td>'+escapeOtpHtml(lastInform)+'</td>'+
+    '<td>'+lastInform+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" data-device-id="'+escapeOtpHtml(item.id||'')+'" title="Summon All - Refresh seluruh parameter" aria-label="Summon All" '+(!item.id?'disabled':'')+'>↻</button>'+
      (customerDeviceDetailUrl(item)
@@ -1838,7 +1862,7 @@ function openCustomerSignalModal(type){
  }else{
   body.innerHTML='<div class="customer-signal-modal-count">'+rows.length+' perangkat</div><div class="customer-signal-modal-table-wrap"><table class="customer-signal-modal-table"><thead><tr><th>Nomor WhatsApp</th><th>ProductClass</th><th>RX Power</th><th>Status</th><th>PPPoE</th><th>Device</th><th>Last Inform</th></tr></thead><tbody>'+
    rows.map(item=>{
-    const last=item.lastInform?new Date(item.lastInform).toLocaleString('id-ID'):'-';
+    const last=item.lastInform?formatLastInformRelative(item.lastInform):'-';
     return '<tr><td>'+escapeOtpHtml(item.phone||'N/A')+'</td><td>'+escapeOtpHtml(item.model||'-')+'</td><td>'+escapeOtpHtml(item.rxPower??'-')+' dBm</td><td>'+escapeOtpHtml(item.status||'offline')+'</td><td>'+escapeOtpHtml(item.pppoe||'-')+'</td><td>'+escapeOtpHtml(item.device??'-')+'</td><td>'+escapeOtpHtml(last)+'</td></tr>';
    }).join('')+'</tbody></table></div>';
  }
@@ -2802,3 +2826,7 @@ if (dashboardOnuModalElement && $('dashboardOltRefresh')) {
   console.warn('Konfigurasi dashboard auto refresh tidak dapat dimuat:',error.message);
  }
 })();
+
+
+// Refresh relative Inform ages without reloading the ONT list.
+setInterval(updateLastInformLabels,30000);
