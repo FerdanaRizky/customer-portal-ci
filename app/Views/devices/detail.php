@@ -568,10 +568,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   try{
    const headers={'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'};
    const options={method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,family,index,values})};
-   let response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",options);
-   if(response.status===404&&!String(response.headers.get('content-type')||'').includes('application/json')){
-    response=await fetch("<?= base_url('index.php/api/admin/genieacs/device/ssid') ?>",options);
-   }
+   // aaPanel/Nginx does not reliably rewrite extensionless API paths.
+   // Route through front controller explicitly, matching the verified admin status URL.
+   const endpoint="<?= base_url('index.php/api/admin/genieacs/device/ssid') ?>";
+   const response=await fetch(endpoint,options);
    const raw=await response.text();let result;
    try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
    if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
