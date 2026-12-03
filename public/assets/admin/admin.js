@@ -2454,21 +2454,40 @@ if (dashboardOnuModalElement && $('dashboardOltRefresh')) {
 
 
 
-// Auto refresh ONT Devices mengikuti interval Device Data Refresh pada ACS settings.
-(async function initOntAutoRefresh(){
+// Device Status Refresh memperbarui status perangkat pada halaman ONT.
+(async function initDeviceStatusAutoRefresh(){
  const target=document.getElementById('customerResult');
  if(!target || !document.getElementById('customers'))return;
  try{
   const config=await api('/api/admin/settings');
-  const minutes=Number(config.ontRefreshIntervals?.deviceData??5);
+  const minutes=Number(config.ontRefreshIntervals?.deviceStatus??0.5);
   if(!Number.isFinite(minutes)||minutes<0.5)return;
-  const intervalMs=Math.max(30000,minutes*60*1000);
   window.setInterval(()=>{
    if(document.hidden || typeof loadCustomers!=='function')return;
    loadCustomers(customerPage||1);
-  },intervalMs);
+  },Math.max(30000,minutes*60*1000));
  }catch(error){
-  console.warn('Konfigurasi auto refresh ONT tidak dapat dimuat:',error.message);
+  console.warn('Konfigurasi Device Status Refresh tidak dapat dimuat:',error.message);
+ }
+})();
+
+// Mapping Data Refresh memperbarui daftar profil, pemetaan vendor, dan WiFi Security
+// pada halaman pengaturan tanpa menimpa nilai form yang mungkin sedang diedit.
+(async function initAcsMappingAutoRefresh(){
+ const vendorBody=document.getElementById('acsVendorProfilesBody');
+ const wifiBody=document.getElementById('acsWifiSecurityConfigsBody');
+ if(!vendorBody && !wifiBody)return;
+ try{
+  const config=await api('/api/admin/settings');
+  const minutes=Number(config.ontRefreshIntervals?.mappingData??5);
+  if(!Number.isFinite(minutes)||minutes<0.5)return;
+  window.setInterval(()=>{
+   if(document.hidden)return;
+   if(vendorBody && typeof loadAcsVendorProfiles==='function')loadAcsVendorProfiles();
+   if(wifiBody && typeof loadAcsWifiSecurityConfigs==='function')loadAcsWifiSecurityConfigs();
+  },Math.max(30000,minutes*60*1000));
+ }catch(error){
+  console.warn('Konfigurasi Mapping Data Refresh tidak dapat dimuat:',error.message);
  }
 })();
 
