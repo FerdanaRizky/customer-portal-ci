@@ -2084,7 +2084,16 @@ class AdminController extends BaseController
             $this->audit('acs.device_ssid_updated', session('admin.username'), ['deviceId' => $deviceId, 'ssidIndex' => $index, 'fields' => array_keys($values)]);
             return $this->json(['success' => true, 'message' => 'Perintah perubahan SSID dikirim ke GenieACS.', 'taskId' => (string) ($result['_id'] ?? '')]);
         } catch (\Throwable $e) {
-            log_message('error', 'Update SSID device gagal: {error}', ['error' => $e->getMessage()]);
+            // Catat lokasi dan stack trace agar error pada perangkat/vendor tertentu
+            // dapat ditelusuri tanpa menampilkan detail internal kepada pengguna.
+            log_message('error', 'Update SSID device gagal: {error} | file={file} | line={line}', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            log_message('error', 'Update SSID device stack trace: {trace}', [
+                'trace' => $e->getTraceAsString(),
+            ]);
             return $this->json(['success' => false, 'message' => 'Gagal mengirim perubahan SSID ke GenieACS. Periksa log aplikasi.'], 502);
         }
     }
