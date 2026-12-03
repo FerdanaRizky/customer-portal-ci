@@ -68,6 +68,9 @@
  .refresh-field{min-width:0;margin:13px 0}
  .refresh-input-wrap{display:flex;align-items:center;gap:10px}
  .refresh-input-wrap input{flex:1;min-width:0}
+ .refresh-spinner-only{cursor:default;caret-color:transparent;user-select:none;-webkit-user-select:none}
+ .refresh-spinner-only:focus{outline:2px solid var(--accent);outline-offset:1px}
+ .refresh-spinner-only::-webkit-inner-spin-button,.refresh-spinner-only::-webkit-outer-spin-button{-webkit-appearance:inner-spin-button;opacity:1}
  .refresh-unit{color:var(--muted);min-width:24px;font-size:13px}
  .refresh-default{display:block;margin-top:5px;color:var(--muted);font-size:12px}
  .refresh-help{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
@@ -84,27 +87,27 @@
  <div class="refresh-grid">
   <div class="refresh-field">
    <label for="refreshDeviceData">Device Data Refresh <span class="required">*</span></label>
-   <div class="refresh-input-wrap"><input id="refreshDeviceData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <div class="refresh-input-wrap"><input id="refreshDeviceData" class="refresh-spinner-only" type="number" min="0.5" max="1440" step="0.1" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Gunakan tombol panah untuk mengubah nilai" title="Gunakan tombol panah naik/turun untuk mengubah nilai" required><span class="refresh-unit">min</span></div>
    <small class="refresh-default">🔄 Default: 5 minutes</small>
   </div>
   <div class="refresh-field">
    <label for="refreshMappingData">Mapping Data Refresh <span class="required">*</span></label>
-   <div class="refresh-input-wrap"><input id="refreshMappingData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <div class="refresh-input-wrap"><input id="refreshMappingData" class="refresh-spinner-only" type="number" min="0.5" max="1440" step="0.1" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Gunakan tombol panah untuk mengubah nilai" title="Gunakan tombol panah naik/turun untuk mengubah nilai" required><span class="refresh-unit">min</span></div>
    <small class="refresh-default">🔄 Default: 5 minutes</small>
   </div>
   <div class="refresh-field">
    <label for="refreshDashboardData">Dashboard Data Refresh <span class="required">*</span></label>
-   <div class="refresh-input-wrap"><input id="refreshDashboardData" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <div class="refresh-input-wrap"><input id="refreshDashboardData" class="refresh-spinner-only" type="number" min="0.5" max="1440" step="0.1" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Gunakan tombol panah untuk mengubah nilai" title="Gunakan tombol panah naik/turun untuk mengubah nilai" required><span class="refresh-unit">min</span></div>
    <small class="refresh-default">🔄 Default: 5 minutes</small>
   </div>
   <div class="refresh-field">
    <label for="refreshDeviceStatus">Device Status Refresh <span class="required">*</span></label>
-   <div class="refresh-input-wrap"><input id="refreshDeviceStatus" type="number" min="0.5" max="1440" step="0.1" inputmode="decimal" required><span class="refresh-unit">min</span></div>
+   <div class="refresh-input-wrap"><input id="refreshDeviceStatus" class="refresh-spinner-only" type="number" min="0.5" max="1440" step="0.1" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Gunakan tombol panah untuk mengubah nilai" title="Gunakan tombol panah naik/turun untuk mengubah nilai" required><span class="refresh-unit">min</span></div>
    <small class="refresh-default">⚡ Default: 0.5 min (30 seconds)</small>
   </div>
   <div class="refresh-field">
    <label for="deviceOnlineThreshold">Device Online Threshold <span class="required">*</span></label>
-   <div class="refresh-input-wrap"><input id="deviceOnlineThreshold" type="number" min="1" max="10080" step="1" inputmode="numeric" required><span class="refresh-unit">min</span></div>
+   <div class="refresh-input-wrap"><input id="deviceOnlineThreshold" class="refresh-spinner-only" type="number" min="1" max="10080" step="1" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Gunakan tombol panah untuk mengubah nilai" title="Gunakan tombol panah naik/turun untuk mengubah nilai" required><span class="refresh-unit">min</span></div>
    <small class="refresh-default">⏱ Default: 10 minutes</small>
   </div>
  </div>
