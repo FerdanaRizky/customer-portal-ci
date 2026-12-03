@@ -215,6 +215,25 @@ class AdminController extends BaseController
                                 $resolved = $virtualFlat[$virtualKey];
                                 break 2;
                             }
+
+                            // Dukung pola wildcard (*) untuk parameter berindeks,
+                            // misalnya WANConnectionDevice.*.WANPPPConnection.*.Username.
+                            if (str_contains($candidatePath, '*')) {
+                                $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidatePath, '/')) . '$/i';
+                                foreach ($flat as $actualPath => $actualValue) {
+                                    if (preg_match($pattern, (string) $actualPath)) {
+                                        $resolved = $actualValue;
+                                        break 3;
+                                    }
+                                }
+                                foreach ($virtualFlat as $actualPath => $actualValue) {
+                                    if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
+                                        || preg_match($pattern, (string) $actualPath)) {
+                                        $resolved = $actualValue;
+                                        break 3;
+                                    }
+                                }
+                            }
                         }
                     }
                     $mappedParameters[] = [
@@ -226,6 +245,11 @@ class AdminController extends BaseController
                     ];
                 }
             }
+            $mappedByKey = [];
+            foreach ($mappedParameters as $parameter) {
+                $mappedByKey[strtolower((string) ($parameter['key'] ?? ''))] = $parameter['value'] ?? null;
+            }
+
             $flat += array_map(
                 static fn($value) => $value,
                 array_combine(
@@ -462,9 +486,18 @@ class AdminController extends BaseController
                 return is_string($path) ? ($flat[$path] ?? null) : null;
             };
 
-            $rx = $getConfiguredVirtual('rxPower');
-            $activeCount = $getConfiguredVirtual('activeDevices');
-            $temperature = $getConfiguredVirtual('temperature');
+            // Mapping vendor menjadi sumber utama; konfigurasi virtual lama tetap
+            // menjadi fallback agar perangkat/profil yang belum dimapping tidak rusak.
+            $rx = $mappedByKey['rx_power']
+                ?? $mappedByKey['optical_rx_power']
+                ?? $mappedByKey['rxpower']
+                ?? $getConfiguredVirtual('rxPower');
+            $activeCount = $mappedByKey['active_devices']
+                ?? $mappedByKey['connected_devices']
+                ?? $getConfiguredVirtual('activeDevices');
+            $temperature = $mappedByKey['temperature']
+                ?? $mappedByKey['ont_temperature']
+                ?? $getConfiguredVirtual('temperature');
             $wanBridge = $getConfiguredVirtual('wanBridge');
             if ($wanBridge !== null && $wanBridge !== '') {
                 $wanItems[] = ['label' => 'WAN Bridge', 'value' => $wanBridge];
