@@ -551,3 +551,82 @@
     }
 }
 </style>
+
+
+<style>
+/* Correct the action column: compact labeled buttons, never clip or overlap text. */
+#settingsPanelVendor .vendor-management-table{
+    table-layout:auto!important;
+}
+#settingsPanelVendor .vendor-management-table thead th:last-child,
+#settingsPanelVendor .vendor-management-table tbody td:last-child{
+    width:156px!important;
+    min-width:156px!important;
+    max-width:156px!important;
+    box-sizing:border-box;
+    text-align:center!important;
+    white-space:nowrap!important;
+}
+#settingsPanelVendor .vendor-management-table tbody td:last-child{
+    padding:9px 8px!important;
+}
+#settingsPanelVendor .vendor-management-table .vendor-row-actions,
+#settingsPanelVendor .vendor-management-table tbody td:last-child .vendor-row-actions{
+    display:flex!important;
+    width:100%;
+    min-width:0;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:6px!important;
+    margin:0!important;
+}
+#settingsPanelVendor .vendor-management-table .vendor-row-actions button,
+#settingsPanelVendor .vendor-management-table tbody td:last-child .vendor-row-actions button,
+#settingsPanelVendor .vendor-management-table tbody td:last-child button{
+    display:inline-flex!important;
+    flex:0 0 66px!important;
+    width:66px!important;
+    min-width:66px!important;
+    max-width:66px!important;
+    height:32px!important;
+    min-height:32px!important;
+    max-height:32px!important;
+    box-sizing:border-box!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:5px!important;
+    padding:0 7px!important;
+    margin:0!important;
+    border-radius:7px!important;
+    font-size:11px!important;
+    line-height:1!important;
+    font-weight:600!important;
+    white-space:nowrap!important;
+    overflow:hidden;
+}
+#settingsPanelVendor .vendor-management-table .vendor-row-actions button svg,
+#settingsPanelVendor .vendor-management-table tbody td:last-child button svg{
+    display:block;
+    flex:0 0 13px;
+    width:13px!important;
+    height:13px!important;
+    min-width:13px!important;
+    min-height:13px!important;
+}
+#settingsPanelVendor .wifi-security-table thead th:last-child,
+#settingsPanelVendor .wifi-security-table tbody td:last-child{
+    width:150px!important;
+    min-width:150px!important;
+    max-width:150px!important;
+}
+@media(max-width:700px){
+    #settingsPanelVendor .vendor-management-table thead th:last-child,
+    #settingsPanelVendor .vendor-management-table tbody td:last-child{
+        width:150px!important;
+        min-width:150px!important;
+        max-width:150px!important;
+    }
+}
+</style>
