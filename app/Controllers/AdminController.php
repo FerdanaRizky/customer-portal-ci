@@ -184,6 +184,7 @@ class AdminController extends BaseController
             }
 
             $mappedParameters = [];
+            $mappingRows = [];
             if ($vendorProfile) {
                 $mappingRows = $db->table('acs_vendor_parameter_mappings m')
                     ->select('m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type')
@@ -295,14 +296,44 @@ class AdminController extends BaseController
                     $ssidMap[$m[1]][$m[2]] = $value;
                 }
             }
+            $readMappedInstance = static function (array $keys, string $instancePattern, string $instanceIndex) use ($mappingRows, $flat, $virtualFlat) {
+                foreach ($mappingRows as $mapping) {
+                    if (!in_array(strtolower((string) ($mapping['parameter_key'] ?? '')), $keys, true)) continue;
+                    foreach (array_filter(array_map('trim', explode(',', (string) ($mapping['parameter_path'] ?? '')))) as $path) {
+                        $path = preg_replace('/^(?:InternetGatewayDevice|Device)\\./i', '', $path);
+                        $pattern = '/^' . str_replace('\\*', '([^.]+)', preg_quote($path, '/')) . '$/i';
+                        foreach ($flat as $actualPath => $value) {
+                            if (!preg_match($pattern, (string) $actualPath)) continue;
+                            if (preg_match($instancePattern, (string) $actualPath, $instanceMatch)
+                                && (string) ($instanceMatch[1] ?? '') === (string) $instanceIndex) {
+                                return $value;
+                            }
+                        }
+                        foreach ($virtualFlat as $actualPath => $value) {
+                            if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
+                                && preg_match($instancePattern, 'VirtualParameters.' . (string) $actualPath, $instanceMatch)
+                                && (string) ($instanceMatch[1] ?? '') === (string) $instanceIndex) {
+                                return $value;
+                            }
+                        }
+                    }
+                }
+                return null;
+            };
+
             $ssidItems = [];
             foreach ($ssidMap as $index => $params) {
+                $ssidPrefixPattern = '/(?:^|\\.)WLANConfiguration\\.(' . preg_quote((string) $index, '/') . ')\\./i';
+                $mappedSsidName = $readMappedInstance(['ssid_name', 'network_name', 'ssid'], $ssidPrefixPattern, (string) $index);
+                $mappedSsidSecurity = $readMappedInstance(['ssid_security', 'security'], $ssidPrefixPattern, (string) $index);
+                $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
+                $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
                 $ssidItems[] = [
                     'name' => 'SSID ' . $index,
-                    'network_name' => $params['SSID'] ?? $params['X_CT-COM_SSID'] ?? '',
-                    'security' => $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? '',
-                    'connected_devices' => $params['AssociatedDeviceNumberOfEntries'] ?? '0',
-                    'active' => strtolower((string) ($params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
+                    'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['X_CT-COM_SSID'] ?? '',
+                    'security' => $mappedSsidSecurity ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? '',
+                    'connected_devices' => $mappedSsidClients ?? $params['AssociatedDeviceNumberOfEntries'] ?? '0',
+                    'active' => strtolower((string) ($mappedSsidEnabled ?? $params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
                 ];
             }
 
@@ -407,6 +438,25 @@ class AdminController extends BaseController
                 foreach ($wanFieldMap as $key => $label) {
                     $value = $readWanParameter($source, $wanAliases($key));
                     if ($value !== null) $summary[$label] = $value;
+                }
+
+                // Vendor mapping mengoverride field WAN pada instance yang tepat,
+                // tanpa mengambil nilai dari koneksi WAN lain.
+                $wanInstancePattern = '/(?:^|\\.)WANConnectionDevice\\.('
+                    . preg_quote((string) (explode(':', array_search($group, $wanConnectionGroups, true) ?: '')[1] ?? ''), '/') . ')\\./i';
+                $groupName = (string) ($group['name'] ?? '');
+                if (preg_match('/^(\\d+)_WAN(IP|PPP)Connection_(\\d+)$/i', $groupName, $groupParts)) {
+                    $wanIndexPattern = '/(?:^|\\.)WANConnectionDevice\\.' . preg_quote($groupParts[1], '/') .
+                        '\\.(WAN(?:IP|PPP)Connection)\\.' . preg_quote($groupParts[3], '/') . '\\./i';
+                    $wanMappedKeys = [
+                        'connection_name' => 'Name', 'vlan' => 'VLAN', 'ip_address' => 'IP Address',
+                        'username' => 'Username', 'service' => 'Service', 'connection_type' => 'Type',
+                        'nat' => 'NAT',
+                    ];
+                    foreach ($wanMappedKeys as $mappedKey => $label) {
+                        $mappedValue = $readMappedInstance([$mappedKey], $wanIndexPattern, $groupParts[1]);
+                        if ($mappedValue !== null && $mappedValue !== '') $summary[$label] = $mappedValue;
+                    }
                 }
 
                 $lanBindings = $parseWanBindings(
