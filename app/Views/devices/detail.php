@@ -196,7 +196,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
           $fields = is_array($entry['fields'] ?? null) ? $entry['fields'] : [];
           $orderedFields = $kind === 'PPP' ? ['VLAN','Username','IP Address','Service','Type','NAT'] : ['VLAN','IP Address','Service','Type','NAT'];
           $fieldCount = 0;
-          echo '<article class="dd-wan-card ' . ($kind === 'PPP' ? 'ppp' : 'ip') . '"><div class="dd-wan-card-head"><div><span class="dd-wan-icon">' . ($kind === 'PPP' ? 'ϟ' : '◎') . '</span><div><strong>' . esc($instance) . '</strong><small>' . ($kind === 'PPP' ? 'PPP Connection' : 'IP Connection') . '</small></div></div><span class="dd-pill ' . (!empty($entry['active']) ? '' : 'neutral') . '">● ' . (!empty($entry['active']) ? 'Active' : 'Inactive') . '</span></div><div class="dd-wan-fields">';
+          $statusLabel = !array_key_exists('active', $entry) || $entry['active'] === null
+            ? 'Unknown' : (!empty($entry['active']) ? 'Active' : 'Inactive');
+          $statusClass = $statusLabel === 'Active' ? '' : 'neutral';
+          echo '<article class="dd-wan-card ' . ($kind === 'PPP' ? 'ppp' : 'ip') . '"><div class="dd-wan-card-head"><div><span class="dd-wan-icon">' . ($kind === 'PPP' ? 'ϟ' : '◎') . '</span><div><strong>' . esc($instance) . '</strong><small>' . ($kind === 'PPP' ? 'PPP Connection' : 'IP Connection') . '</small></div></div><span class="dd-pill ' . $statusClass . '">● ' . esc($statusLabel) . '</span></div><div class="dd-wan-fields">';
           foreach ($orderedFields as $fieldName) {
             $fieldValue = $fields[$fieldName] ?? 'N/A';
             if ($fieldName === 'NAT') {
