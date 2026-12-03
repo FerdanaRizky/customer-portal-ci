@@ -216,6 +216,7 @@ class AdminController extends BaseController
 
             $wanConfigStore = new ConfigStore();
             $wanParameterDefaults = [
+                'name' => 'Name',
                 'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
                 'ipAddress' => 'ExternalIPAddress',
                 'username' => 'Username',
@@ -321,9 +322,13 @@ class AdminController extends BaseController
                     || in_array($statusText, ['connected', 'up', 'enabled', 'true', '1'], true);
 
                 $serviceValue = (string) ($summary['Service'] ?? '');
+                $connectionName = $readWanParameter($source, $wanAliases('name'));
+                $displayName = is_scalar($connectionName) && trim((string) $connectionName) !== ''
+                    ? trim((string) $connectionName)
+                    : $group['name'];
                 $wanItems[] = [
                     'kind' => $group['kind'],
-                    'name' => $group['name'],
+                    'name' => $displayName,
                     'fields' => $summary,
                     'active' => $active,
                     'management' => $group['kind'] === 'IP' && (
