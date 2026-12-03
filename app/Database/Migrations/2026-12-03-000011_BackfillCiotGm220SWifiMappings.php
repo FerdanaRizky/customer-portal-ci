@@ -20,7 +20,7 @@ class BackfillCiotGm220SWifiMappings extends Migration
 
         $matches = static function (string $value, string $patterns): bool {
             foreach (array_filter(array_map('trim', explode(',', $patterns))) as $pattern) {
-                $regex = '/^' . str_replace('\\*', '.*', preg_quote($pattern, '/')) . '$/i';
+                $regex = '/^' . str_replace('\*', '.*', preg_quote($pattern, '/')) . '$/i';
                 if (preg_match($regex, $value)) {
                     return true;
                 }
