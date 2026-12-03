@@ -1822,6 +1822,121 @@ class AdminController extends BaseController
         }
     }
 
+    /**
+     * Ubah field SSID melalui path yang disimpan pada ACS Vendor Parameter Mapping.
+     */
+    public function updateDeviceSsid()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+        $family = strtolower(trim((string) ($data['family'] ?? '')));
+        $index = trim((string) ($data['index'] ?? ''));
+        $values = is_array($data['values'] ?? null) ? $data['values'] : [];
+        $allowed = ['ssid_name', 'ssid_enable', 'ssid_security'];
+        if ($deviceId === '' || mb_strlen($deviceId) > 512
+            || !in_array($family, ['wlan', 'wifi'], true)
+            || !preg_match('/^\d{1,4}$/', $index) || !$values || count($values) > 3) {
+            return $this->json(['success' => false, 'message' => 'Data SSID tidak valid.'], 422);
+        }
+        foreach ($values as $key => $value) {
+            if (!in_array($key, $allowed, true) || !is_scalar($value)) {
+                return $this->json(['success' => false, 'message' => 'Field SSID tidak diizinkan.'], 422);
+            }
+            if ($key === 'ssid_name' && (trim((string) $value) === '' || mb_strlen((string) $value) > 32)) {
+                return $this->json(['success' => false, 'message' => 'Nama SSID harus 1-32 karakter.'], 422);
+            }
+            if ($key === 'ssid_enable' && !in_array(strtolower((string) $value), ['true', 'false'], true)) {
+                return $this->json(['success' => false, 'message' => 'Status SSID tidak valid.'], 422);
+            }
+            if ($key === 'ssid_security' && mb_strlen((string) $value) > 80) {
+                return $this->json(['success' => false, 'message' => 'Mode keamanan terlalu panjang.'], 422);
+            }
+        }
+
+        try {
+            $db = db_connect();
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $devices = $client->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,_lastInform,InternetGatewayDevice,Device,VirtualParameters&limit=1');
+            $device = $devices[0] ?? null;
+            if (!is_array($device)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan.'], 404);
+
+            $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
+            $productClass = (string) ($info['ProductClass']['_value'] ?? $device['_deviceId']['_ProductClass'] ?? '');
+            $manufacturer = (string) ($info['Manufacturer']['_value'] ?? $device['_deviceId']['_Manufacturer'] ?? '');
+            $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($device['_deviceId']['_OUI'] ?? '')));
+            $profiles = $db->table('acs_vendor_profiles')->where('is_active', 1)->orderBy('match_priority', 'DESC')->orderBy('id', 'ASC')->get()->getResultArray();
+            $profile = null;
+            foreach ($profiles as $candidate) {
+                $manufacturerPatterns = array_filter(array_map('trim', explode(',', (string) ($candidate['manufacturer_patterns'] ?: $candidate['manufacturer']))));
+                $productPatterns = array_filter(array_map('trim', explode(',', (string) ($candidate['product_patterns'] ?: $candidate['product_class']))));
+                $manufacturerOk = !$manufacturerPatterns;
+                foreach ($manufacturerPatterns as $pattern) if ($manufacturer !== '' && stripos($manufacturer, $pattern) !== false) {$manufacturerOk = true; break;}
+                $productOk = !$productPatterns;
+                foreach ($productPatterns as $pattern) if ($productClass !== '' && stripos($productClass, $pattern) !== false) {$productOk = true; break;}
+                $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($candidate['oui'] ?? '')));
+                if ($manufacturerOk && $productOk && ($profileOui === '' || $profileOui === $oui)) {$profile = $candidate; break;}
+            }
+            if (!$profile) return $this->json(['success' => false, 'message' => 'Profil vendor aktif untuk perangkat ini tidak ditemukan.'], 422);
+
+            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', $allowed)->get()->getResultArray();
+            $definitionIds = [];
+            foreach ($definitions as $definition) $definitionIds[$definition['parameter_key']] = (int) $definition['id'];
+            $mappingRows = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $profile['id'])->where('is_active', 1)->get()->getResultArray();
+            $mappedPaths = [];
+            foreach ($mappingRows as $mapping) {
+                $key = array_search((int) $mapping['parameter_definition_id'], $definitionIds, true);
+                if ($key !== false) $mappedPaths[$key] = array_values(array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path']))));
+            }
+
+            $flatten = static function ($node, string $prefix = '') use (&$flatten): array {
+                $result = [];
+                if (!is_array($node)) return $result;
+                foreach ($node as $key => $value) {
+                    if ($key === '_value') {if ($prefix !== '') $result[$prefix] = $value; continue;}
+                    if (in_array($key, ['_timestamp', '_type', '_writable'], true)) continue;
+                    $path = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+                    if (is_array($value)) $result += $flatten($value, $path);
+                    elseif (is_scalar($value)) $result[$path] = $value;
+                }
+                return $result;
+            };
+            $flat = $flatten($device);
+            $valuesToSet = [];
+            foreach ($values as $key => $value) {
+                if ($key === 'ssid_security') {
+                    $securityConfig = $db->table('acs_vendor_wifi_security_configs')->like('product_classes', $productClass)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $allowedSecurity = array_filter(array_map('trim', explode(',', (string) ($securityConfig['security_types_mapping'] ?? ''))));
+                    if ($allowedSecurity && !in_array((string) $value, $allowedSecurity, true)) {
+                        return $this->json(['success' => false, 'message' => 'Mode keamanan tidak termasuk Security Types Mapping untuk Product Class ini.'], 422);
+                    }
+                }
+                $paths = $mappedPaths[$key] ?? [];
+                if (!$paths) return $this->json(['success' => false, 'message' => 'Mapping aktif untuk ' . $key . ' belum dikonfigurasi pada profil vendor.'], 422);
+                $resolved = null;
+                foreach ($paths as $configuredPath) {
+                    $pattern = str_replace('\*', '([^.]+)', preg_quote($configuredPath, '/'));
+                    foreach ($flat as $actualPath => $actualValue) {
+                        if (!preg_match('/(?:^|.*\.)' . $pattern . '$/i', (string) $actualPath)) continue;
+                        $scope = $family === 'wifi'
+                            ? preg_match('/^Device\.WiFi\.(?:SSID|AccessPoint)\.' . preg_quote($index, '/') . '\./i', (string) $actualPath)
+                            : preg_match('/^InternetGatewayDevice\.(?:LANDevice\.\d+\.)?WLANConfiguration\.' . preg_quote($index, '/') . '\./i', (string) $actualPath);
+                        if ($scope) {$resolved = $actualPath; break 2;}
+                    }
+                }
+                if (!$resolved) return $this->json(['success' => false, 'message' => 'Path mapping ' . $key . ' tidak ditemukan pada data perangkat.'], 422);
+                $valuesToSet[] = [$resolved, (string) $value, 'xsd:' . ($key === 'ssid_enable' ? 'boolean' : 'string')];
+            }
+            $result = $client->command($deviceId, 'setParameterValues', $valuesToSet);
+            $this->audit('acs.device_ssid_updated', session('admin.username'), ['deviceId' => $deviceId, 'ssidIndex' => $index, 'fields' => array_keys($values)]);
+            return $this->json(['success' => true, 'message' => 'Perintah perubahan SSID dikirim ke GenieACS.', 'taskId' => (string) ($result['_id'] ?? '')]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Update SSID device gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal mengirim perubahan SSID ke GenieACS. Periksa log aplikasi.'], 502);
+        }
+    }
+
     public function genieacsDevices()
     {
         if ($response = $this->guard()) {
