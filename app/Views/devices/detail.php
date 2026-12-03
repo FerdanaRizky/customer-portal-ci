@@ -485,6 +485,65 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   catch(error){await showActionDialog('Summon gagal',error.message||'Gagal mengirim refresh ke GenieACS.');}
   finally{finishLoading();}
  }));
+ const systemCredentialModal=root.querySelector('#ddSystemCredentialModal');
+ const systemCredentialForm=root.querySelector('#ddSystemCredentialForm');
+ const systemCredentialUsername=root.querySelector('#ddSystemUsername');
+ const systemCredentialPassword=root.querySelector('#ddSystemPassword');
+ const systemCredentialError=root.querySelector('#ddSystemCredentialError');
+ const systemCredentialSubmit=root.querySelector('#ddSystemCredentialSubmit');
+ let activeSystemAccount='super_admin';
+ const closeSystemCredentialModal=()=>{
+  systemCredentialModal.classList.remove('is-open');
+  systemCredentialModal.setAttribute('aria-hidden','true');
+  systemCredentialForm.reset();systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');
+ };
+ root.querySelectorAll('[data-system-account]').forEach(button=>button.addEventListener('click',()=>{
+  activeSystemAccount=button.dataset.systemAccount||'super_admin';
+  const card=button.closest('.dd-system-card');
+  const values=card?.querySelectorAll('.dd-system-value')||[];
+  systemCredentialUsername.value=values[0]?.textContent.trim()==='N/A'?'':(values[0]?.textContent.trim()||'');
+  systemCredentialPassword.value='';
+  root.querySelector('#ddSystemCredentialTitle').textContent='Edit '+(activeSystemAccount==='super_admin'?'Super Admin':'User Admin');
+  systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');
+  systemCredentialModal.classList.add('is-open');systemCredentialModal.setAttribute('aria-hidden','false');
+  window.setTimeout(()=>systemCredentialUsername.focus(),30);
+ }));
+ root.querySelector('#ddSystemCredentialCancel').addEventListener('click',closeSystemCredentialModal);
+ systemCredentialModal.addEventListener('click',event=>{if(event.target===systemCredentialModal)closeSystemCredentialModal();});
+ systemCredentialForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const username=systemCredentialUsername.value.trim();
+  const password=systemCredentialPassword.value;
+  if(!username){systemCredentialError.textContent='Username wajib diisi.';systemCredentialError.classList.add('is-visible');return;}
+  if(password.length>128){systemCredentialError.textContent='Password maksimal 128 karakter.';systemCredentialError.classList.add('is-visible');return;}
+  const finishLoading=setButtonLoading(systemCredentialSubmit,'Mengirim...');
+  try{
+   const endpoint="<?= base_url('index.php/api/admin/genieacs/device/system-credentials') ?>";
+   const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'},body:JSON.stringify({deviceId,account:activeSystemAccount,username,password})});
+   const raw=await response.text();let result;
+   try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
+   if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
+   closeSystemCredentialModal();
+   await showActionDialog('Perubahan dikirim',result.message||'Perubahan kredensial telah dikirim ke GenieACS.');
+   window.location.reload();
+  }catch(error){systemCredentialError.textContent=error.message||'Gagal mengirim perubahan.';systemCredentialError.classList.add('is-visible');}
+  finally{finishLoading();}
+ });
+ const rebootButton=root.querySelector('[data-device-action="reboot"]');
+ if(rebootButton)rebootButton.addEventListener('click',async()=>{
+  const confirmed=await showActionDialog('Konfirmasi Reboot','Perangkat akan restart dan koneksi pelanggan terputus sementara. Lanjutkan?',true);
+  if(!confirmed)return;
+  const finishLoading=setButtonLoading(rebootButton,'Mengirim...');
+  try{
+   const endpoint="<?= base_url('index.php/api/admin/genieacs/device/reboot') ?>";
+   const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'<?= esc(csrf_hash(), 'js') ?>'},body:JSON.stringify({deviceId})});
+   const raw=await response.text();let result;
+   try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
+   if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
+   await showActionDialog('Reboot dikirim',result.message||'Perintah reboot berhasil dikirim ke GenieACS.');
+  }catch(error){await showActionDialog('Reboot gagal',error.message||'Gagal mengirim perintah reboot.');}
+  finally{finishLoading();}
+ });
  const addTagModal=root.querySelector('#ddAddTagModal');
  const addTagForm=root.querySelector('#ddAddTagForm');
  const addTagInput=root.querySelector('#ddAddTagInput');
