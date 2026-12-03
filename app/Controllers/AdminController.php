@@ -63,7 +63,8 @@ class AdminController extends BaseController
             foreach ($devices as $candidate) {
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
                 $virtual = $candidate['VirtualParameters'] ?? [];
-                $deviceIdInfo = $candidate['_deviceId'] ?? [];\n                $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
+                $deviceIdInfo = $candidate['_deviceId'] ?? [];
+                $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
                 $pppoe = (string) $read($virtual, 'pppoeUsername2', '');
                 if ($serial !== '' && $pppoe !== '' && hash_equals($serial . '-' . $pppoe, $slug)) {
                     $matched = $candidate;
