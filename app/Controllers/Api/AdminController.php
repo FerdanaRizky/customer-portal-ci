@@ -2028,7 +2028,7 @@ class AdminController extends BaseController
             $flat = $flatten($device);
             $wifiConfigs = $db->table('acs_vendor_wifi_security_configs')
                 ->orderBy('id', 'DESC')->get()->getResultArray();
-            $wifiSecurityConfig = \\App\\Libraries\\AcsWifiSecurityConfigResolver::resolve(
+            $wifiSecurityConfig = \App\Libraries\AcsWifiSecurityConfigResolver::resolve(
                 $wifiConfigs,
                 (int) $profile['id'],
                 $productClass
