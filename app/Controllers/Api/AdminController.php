@@ -1379,7 +1379,28 @@ class AdminController extends BaseController
 
         try {
             $client = new GenieAcsClient();
-            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.*,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
+            $store = new ConfigStore();
+            $virtualDefaults = [
+                'pppoe' => 'VirtualParameters.pppoeUsername2',
+                'wanBridge' => 'VirtualParameters.WANBridge',
+                'rxPower' => 'VirtualParameters.RXPower',
+                'temperature' => 'VirtualParameters.gettemp',
+                'activeDevices' => 'VirtualParameters.activedevices',
+                'superAdmin' => 'VirtualParameters.superAdmin',
+                'superPassword' => 'VirtualParameters.superPassword',
+                'userAdmin' => 'VirtualParameters.userAdmin',
+                'userPassword' => 'VirtualParameters.userPassword',
+            ];
+            $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
+            $virtualParameters = is_array($virtualParameters) ? array_merge($virtualDefaults, $virtualParameters) : $virtualDefaults;
+            $rxRanges = json_decode((string) $store->get('ont_rx_power_ranges', ''), true);
+            $rxRanges = is_array($rxRanges) ? array_merge(['excellent' => -25, 'fair' => -26], $rxRanges) : ['excellent' => -25, 'fair' => -26];
+            $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
+            $refreshIntervals = is_array($refreshIntervals) ? array_merge(['onlineThreshold' => 10], $refreshIntervals) : ['onlineThreshold' => 10];
+            $parameterPaths = array_values(array_unique(array_filter($virtualParameters, static fn ($path) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path))));
+            $projectionFields = array_merge(['_id', '_deviceId', '_tags', '_lastInform', 'InternetGatewayDevice.DeviceInfo.*'], $parameterPaths);
+            $projection = implode(',', $projectionFields);
+            $onlineThresholdSeconds = max(60, (float) ($refreshIntervals['onlineThreshold'] ?? 10) * 60);
             $batchSize = 500;
             $allDevices = [];
             $offset = 0;
@@ -1396,6 +1417,20 @@ class AdminController extends BaseController
                 }
 
                 return $item ?? $fallback;
+            };
+
+            $readConfigured = static function (array $source, string $path, $fallback = null) {
+                $value = $source;
+                foreach (explode('.', $path) as $segment) {
+                    if (!is_array($value) || !array_key_exists($segment, $value)) {
+                        return $fallback;
+                    }
+                    $value = $value[$segment];
+                }
+                if (is_array($value) && array_key_exists('_value', $value)) {
+                    return $value['_value'];
+                }
+                return $value ?? $fallback;
             };
 
             // Ambil seluruh perangkat secara bertahap agar ringkasan tidak
@@ -1424,11 +1459,11 @@ class AdminController extends BaseController
                         }
                     }
 
-                    $rxPowerRaw = $readValue($virtual, 'RXPower');
+                    $rxPowerRaw = $readConfigured($device, (string) $virtualParameters['rxPower']);
                     $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
                     $lastInform = $device['_lastInform'] ?? null;
                     $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
-                    $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= 300;
+                    $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= $onlineThresholdSeconds;
 
                     $allDevices[] = [
                         'id' => (string) ($device['_id'] ?? ''),
@@ -1438,8 +1473,14 @@ class AdminController extends BaseController
                         'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
                         'rxPower' => $rxPower,
                         'status' => $isOnline ? 'online' : 'offline',
-                        'pppoe' => $readValue($virtual, 'pppoeUsername2'),
-                        'device' => $readValue($virtual, 'activedevices'),
+                        'pppoe' => $readConfigured($device, (string) $virtualParameters['pppoe']),
+                        'device' => $readConfigured($device, (string) $virtualParameters['activeDevices']),
+                        'wanBridge' => $readConfigured($device, (string) $virtualParameters['wanBridge']),
+                        'temperature' => $readConfigured($device, (string) $virtualParameters['temperature']),
+                        'superAdmin' => $readConfigured($device, (string) $virtualParameters['superAdmin']),
+                        'superPassword' => $readConfigured($device, (string) $virtualParameters['superPassword']),
+                        'userAdmin' => $readConfigured($device, (string) $virtualParameters['userAdmin']),
+                        'userPassword' => $readConfigured($device, (string) $virtualParameters['userPassword']),
                         'lastInform' => $lastInform,
                     ];
                 }
@@ -1458,9 +1499,9 @@ class AdminController extends BaseController
             foreach ($allDevices as $device) {
                 if ($device['status'] === 'offline') {
                     $signalSummary['offline']++;
-                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= -23) {
+                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= (float) $rxRanges['excellent']) {
                     $signalSummary['excellent']++;
-                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= -26) {
+                } elseif ($device['rxPower'] !== null && $device['rxPower'] >= (float) $rxRanges['fair']) {
                     $signalSummary['fair']++;
                 } elseif ($device['rxPower'] !== null) {
                     $signalSummary['poor']++;
