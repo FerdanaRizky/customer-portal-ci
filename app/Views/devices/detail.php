@@ -54,6 +54,48 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  box-sizing:border-box;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif
 }
 .device-detail-page *{box-sizing:border-box}.dd-container{max-width:1500px;margin:0 auto}.dd-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dd-titlebar h1{font-size:21px;margin:0;font-weight:750}.dd-card{background:var(--dd-card);border:1px solid var(--dd-line);border-radius:12px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow,0 8px 30px rgba(0,0,0,.16))}.dd-card-head{min-height:48px;padding:13px 16px;border-bottom:1px solid var(--dd-line);display:flex;align-items:center;justify-content:space-between;gap:12px}.dd-card-head h2{font-size:14px;margin:0;font-weight:700}.dd-card-body{padding:16px}.dd-btn{border:0;border-radius:7px;padding:8px 12px;background:#7c20dc;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;opacity:.82;cursor:default}.dd-grid{display:grid;gap:12px}.dd-info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dd-info,.dd-stat,.dd-tag,.dd-active-device,.dd-data-item{border:1px solid var(--dd-line);border-radius:9px;background:var(--dd-card);min-width:0}.dd-info{padding:12px;display:flex;align-items:center;gap:11px;border-top:3px solid var(--dd-blue)}.dd-info:nth-child(2){border-top-color:var(--dd-purple)}.dd-info:nth-child(3){border-top-color:var(--dd-green)}.dd-info-icon{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--dd-card-alt);color:var(--dd-blue);display:grid;place-items:center;font-size:17px}.dd-info small,.dd-stat small{display:block;color:var(--dd-muted);font-size:10px;text-transform:uppercase;letter-spacing:.035em}.dd-info strong{display:block;font-size:13px;overflow-wrap:anywhere}.dd-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.dd-tag{padding:12px;max-width:260px;border-top:3px solid var(--dd-blue)}.dd-tag small{color:var(--dd-muted);font-size:10px}.dd-tag strong{display:block;font-size:12px;overflow-wrap:anywhere}.dd-tag em{font-size:10px;color:#dc2626;font-style:normal}.dd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.dd-stat{padding:12px;border-top:3px solid var(--dd-blue);display:flex;justify-content:space-between;align-items:center;gap:8px}.dd-stat:nth-child(2){border-top-color:var(--dd-orange)}.dd-stat:nth-child(3){border-top-color:var(--dd-green)}.dd-stat:nth-child(4){border-top-color:var(--dd-purple)}.dd-stat strong{display:block;font-size:18px;line-height:1.2;margin:3px 0}.dd-stat-icon{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:var(--dd-blue);display:grid;place-items:center}.dd-pill{display:inline-block;border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;background:rgba(34,197,94,.16);color:#22c55e}.dd-pill.fair{background:rgba(234,179,8,.16);color:#eab308}.dd-pill.poor{background:rgba(239,68,68,.16);color:#f87171}.dd-pill.neutral{background:var(--dd-card-alt);color:var(--dd-muted)}.dd-active-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.dd-active-device{padding:12px}.dd-active-top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:12px;margin-bottom:10px}.dd-kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--dd-line);font-size:11px}.dd-kv span:first-child{color:var(--dd-muted)}.dd-tabs{display:flex;justify-content:center;gap:24px;border-bottom:1px solid var(--dd-line);padding:0 14px}.dd-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:12px 5px;color:var(--dd-muted);font-weight:650;font-size:12px;cursor:pointer}.dd-tab[aria-selected=true]{color:var(--dd-blue);border-bottom-color:var(--dd-blue)}.dd-tab-panel{padding:16px}.dd-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dd-data-item{padding:12px}.dd-data-item small{display:block;color:var(--dd-muted);font-size:10px;margin-bottom:4px}.dd-data-item strong{font-size:12px;overflow-wrap:anywhere}.dd-empty{padding:18px;text-align:center;color:var(--dd-muted);font-size:12px;border:1px dashed var(--dd-line);border-radius:9px}.dd-muted{color:var(--dd-muted)}@media(max-width:760px){.device-detail-page{padding:12px}.dd-info-grid{grid-template-columns:1fr}.dd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-data-grid{grid-template-columns:1fr}.dd-card-body{padding:12px}.dd-titlebar h1{font-size:18px}}@media(max-width:420px){.dd-stats{grid-template-columns:1fr}.dd-tags{grid-template-columns:1fr}.dd-titlebar{align-items:flex-start}}
+ 
+/* WAN and System detail layouts */
+.dd-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.dd-section-heading h3,.dd-config-group h3{font-size:13px;margin:0;font-weight:750}
+.dd-inline-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dd-config-group{margin:0 0 18px}
+.dd-config-group>h3{margin:0 0 12px}
+.dd-wan-card{border:1px solid var(--dd-line);border-radius:11px;padding:14px;margin:0 0 14px;background:var(--dd-card);border-top:3px solid #06b6d4}
+.dd-wan-card.ppp{border-top-color:var(--dd-purple)}
+.dd-wan-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.dd-wan-card-head>div{display:flex;align-items:center;gap:10px;min-width:0}
+.dd-wan-card-head strong,.dd-wan-card-head small{display:block}
+.dd-wan-card-head small{font-size:10px;color:var(--dd-muted);margin-top:3px}
+.dd-wan-icon,.dd-system-heading>span{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--dd-card-alt);color:var(--dd-blue);font-weight:800;flex:none}
+.dd-wan-card.ppp .dd-wan-icon{color:var(--dd-purple)}
+.dd-wan-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.dd-wan-field{min-width:0;border:1px solid var(--dd-line);border-radius:8px;padding:10px}
+.dd-wan-field small{display:block;color:var(--dd-muted);font-size:10px;margin-bottom:4px}
+.dd-wan-field strong{display:block;font-size:11px;overflow-wrap:anywhere}
+.dd-notice{margin-top:12px;padding:11px;border:1px solid rgba(234,179,8,.45);background:rgba(234,179,8,.07);color:#eab308;border-radius:8px;font-size:10px}
+.dd-notice span{color:var(--dd-muted)}
+.dd-wan-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--dd-line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px}
+.dd-wan-footer .dd-inline-actions{margin-left:auto}
+.dd-system-stack{display:grid;gap:14px}
+.dd-system-card{border:1px solid var(--dd-line);border-radius:11px;padding:14px;background:var(--dd-card);border-top:3px solid var(--dd-purple)}
+.dd-system-card.user{border-top-color:var(--dd-green)}
+.dd-system-card.reboot{border-top-color:var(--dd-danger,#ef4444)}
+.dd-system-card.faults{border-top-color:#f59e0b}
+.dd-system-heading{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dd-system-heading h3{font-size:13px;margin:0}
+.dd-system-heading p{font-size:10px;color:var(--dd-muted);margin:5px 0 0}
+.dd-system-heading>div{min-width:0;flex:1}
+.dd-system-card label{display:block;color:var(--dd-muted);font-size:9px;text-transform:uppercase;margin:9px 0 4px}
+.dd-system-value{padding:9px 10px;border:1px solid var(--dd-line);border-radius:7px;background:var(--dd-card-alt);font-size:11px;min-height:34px;overflow-wrap:anywhere}
+.dd-system-actions{display:flex;justify-content:flex-end;margin-top:10px}
+.dd-btn.danger{background:#dc2626;color:#fff}
+.dd-fault-empty{min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--dd-muted);font-size:10px}
+.dd-fault-empty strong{font-size:24px;color:#22c55e;background:rgba(34,197,94,.12);width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.dd-fault-empty b{color:var(--dd-text);font-size:11px}
+@media(max-width:760px){.dd-wan-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-system-heading{align-items:flex-start}.dd-system-heading .dd-btn{white-space:nowrap}}
+@media(max-width:480px){.dd-wan-fields{grid-template-columns:1fr}.dd-system-heading{flex-wrap:wrap}.dd-system-heading>.dd-btn{margin-left:44px}}
+
 </style>
 
 <div class="device-detail-page">
@@ -112,7 +154,47 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    </div>
    <div class="dd-card-head"><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn" type="button" aria-disabled="true">▣ Summon</button></div>
    <div class="dd-tab-panel" data-device-panel="wan" hidden>
-    <?php if ($wanItems): ?><div class="dd-data-grid"><?php foreach ($wanItems as $item): ?><div class="dd-data-item"><small><?= esc($showValue($item['label'] ?? null, 'WAN Parameter')) ?></small><strong><?= esc($showValue($item['value'] ?? null)) ?></strong></div><?php endforeach ?></div><?php else: ?><div class="dd-empty">Data WAN belum tersedia.</div><?php endif ?>
+    <div class="dd-section-heading"><h3>WAN Connections</h3><div class="dd-inline-actions"><button class="dd-btn" type="button" aria-disabled="true">＋ Add WAN</button><button class="dd-btn" type="button" aria-disabled="true">⟳ Summon</button></div></div>
+    <?php
+      $wanIpItems = []; $wanPppItems = [];
+      foreach ($wanItems as $wanItem) {
+        $wanLabel = strtolower((string) ($wanItem['label'] ?? $wanItem['name'] ?? ''));
+        if (str_contains($wanLabel, 'wanppp') || str_contains($wanLabel, 'pppconnection') || str_contains($wanLabel, 'ppp connection')) $wanPppItems[] = $wanItem;
+        else $wanIpItems[] = $wanItem;
+      }
+      $renderWanGroup = static function(array $items, string $heading, string $kind) use ($showValue): void {
+        echo '<section class="dd-config-group"><h3>' . esc($heading) . '</h3>';
+        if (!$items) { echo '<div class="dd-empty">Data ' . esc($heading) . ' belum tersedia.</div></section>'; return; }
+        $groups = [];
+        foreach ($items as $entry) {
+          $label = (string) ($entry['label'] ?? $entry['name'] ?? 'WAN Parameter');
+          $value = $entry['value'] ?? null;
+          if (isset($entry['fields']) && is_array($entry['fields'])) {
+            $instance = (string) ($entry['name'] ?? $entry['instance'] ?? ($kind . ' Connection'));
+            foreach ($entry['fields'] as $field => $fieldValue) $groups[$instance][] = ['label' => (string) $field, 'value' => $fieldValue];
+          } else {
+            $instance = preg_replace('/\\s*[-.]\\s*[^-.]+$/', '', $label);
+            if (!$instance || $instance === $label) $instance = (string) ($entry['instance'] ?? ($kind . ' Connection'));
+            $groups[$instance][] = ['label' => preg_replace('/^.*?[-.]\\s*/', '', $label), 'value' => $value];
+          }
+        }
+        foreach ($groups as $instance => $fields) {
+          echo '<article class="dd-wan-card ' . ($kind === 'PPP' ? 'ppp' : 'ip') . '"><div class="dd-wan-card-head"><div><span class="dd-wan-icon">' . ($kind === 'PPP' ? 'ϟ' : '◎') . '</span><div><strong>' . esc($instance) . '</strong><small>' . ($kind === 'PPP' ? 'PPP Connection' : 'Management Interface') . '</small></div></div><span class="dd-pill">● Active</span></div><div class="dd-wan-fields">';
+          foreach ($fields as $field) {
+            $fieldName = trim((string) ($field['label'] ?? 'Parameter'));
+            $fieldValue = $field['value'] ?? null;
+            echo '<div class="dd-wan-field"><small>' . esc($fieldName) . '</small><strong>' . esc($showValue($fieldValue)) . '</strong></div>';
+          }
+          echo '</div>';
+          if ($kind === 'IP') echo '<div class="dd-notice">ⓘ TR-069 Management Interface<br><span>This connection is reserved for device management.</span></div>';
+          else echo '<div class="dd-wan-footer"><span>Interface Bindings</span><span class="dd-muted">LAN Ports · WiFi Networks</span><div class="dd-inline-actions"><button class="dd-btn" type="button" aria-disabled="true">▣ Delete</button><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></div>';
+          echo '</article>';
+        }
+        echo '</section>';
+      };
+      $renderWanGroup($wanIpItems, 'WAN IP Configuration', 'IP');
+      $renderWanGroup($wanPppItems, 'WAN PPP Configuration', 'PPP');
+    ?>
    </div>
    <div class="dd-tab-panel" data-device-panel="ssid">
     <?php if ($ssidItems): ?><div class="dd-grid dd-data-grid"><?php foreach ($ssidItems as $index => $item): ?>
@@ -124,7 +206,31 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <?php endforeach ?></div><?php else: ?><div class="dd-empty">Data SSID belum tersedia.</div><?php endif ?>
    </div>
    <div class="dd-tab-panel" data-device-panel="system" hidden>
-    <?php if ($systemItems): ?><div class="dd-data-grid"><?php foreach ($systemItems as $item): ?><div class="dd-data-item"><small><?= esc($showValue($item['label'] ?? null, 'System Parameter')) ?></small><strong><?= esc($showValue($item['value'] ?? null)) ?></strong></div><?php endforeach ?></div><?php else: ?><div class="dd-empty">Data System belum tersedia.</div><?php endif ?>
+    <?php
+      $systemMap = [];
+      foreach ($systemItems as $systemItem) {
+        $key = strtolower((string) ($systemItem['key'] ?? $systemItem['label'] ?? $systemItem['name'] ?? ''));
+        $systemMap[$key] = $systemItem['value'] ?? null;
+      }
+      $findSystemValue = static function(array $needles, $fallback = null) use ($systemMap) {
+        foreach ($systemMap as $key => $value) foreach ($needles as $needle) if (str_contains($key, strtolower($needle))) return $value;
+        return $fallback;
+      };
+      $superUser = $findSystemValue(['superadmin.username','super admin username','administrator.username']);
+      $superPass = $findSystemValue(['superadmin.password','super admin password','administrator.password']);
+      $userUser = $findSystemValue(['useradmin.username','user admin username']);
+      $userPass = $findSystemValue(['useradmin.password','user admin password']);
+      $faultItems = array_values(array_filter($systemItems, static function($item) {
+        $label = strtolower((string) ($item['label'] ?? $item['key'] ?? ''));
+        return str_contains($label, 'fault') || str_contains($label, 'alarm');
+      }));
+    ?>
+    <div class="dd-system-stack">
+     <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password"><?= $superPass !== null && $superPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value"><?= $userPass !== null && $userPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card reboot"><div class="dd-system-heading"><span>⟳</span><div><h3>Reboot Device</h3><p>Restart the device to apply changes or resolve issues. This will temporarily disconnect all connected clients.</p></div><button class="dd-btn danger" type="button" aria-disabled="true">⟳ Reboot Now</button></div><div class="dd-notice">⚠ Warning<br><span>Make sure you have saved all configurations before rebooting. Active connections will be interrupted during the reboot process.</span></div></section>
+     <section class="dd-system-card faults"><div class="dd-system-heading"><span>⚠</span><div><h3>Device Faults</h3><p><?= count($faultItems) ?> faults detected</p></div></div><?php if ($faultItems): ?><div class="dd-data-grid"><?php foreach ($faultItems as $fault): ?><div class="dd-data-item"><small><?= esc($showValue($fault['label'] ?? $fault['key'] ?? null, 'Fault')) ?></small><strong><?= esc($showValue($fault['value'] ?? null)) ?></strong></div><?php endforeach ?></div><?php else: ?><div class="dd-fault-empty"><strong>✓</strong><b>No faults detected</b><span>The device is operating normally</span></div><?php endif ?></section>
+    </div>
    </div>
   </section>
  </div>
