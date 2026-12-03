@@ -999,7 +999,7 @@ function renderAcsVendorProfiles(profiles){
   const profile=items[0],row=document.createElement('tr');
   const manufacturers=[...new Set(items.flatMap(p=>String(p.manufacturer_patterns||p.manufacturer||'-').split(',').map(x=>x.trim()).filter(Boolean)))];
   const products=[...new Set(items.flatMap(p=>String(p.product_patterns||p.product_class||p.model||'-').split(',').map(x=>x.trim()).filter(Boolean)))];
-  const values=[profile.vendor_name||'-',manufacturers.join(', ')||'-',products.join(', ')||'-',String(Math.min(...items.map(p=>Number(p.match_priority??10))),items.every(p=>Number(p.is_active))?'Enabled':'Disabled'];
+  const values=[profile.vendor_name||'-',manufacturers.join(', ')||'-',products.join(', ')||'-',String(Math.min(...items.map(p=>Number(p.match_priority??10)))),items.every(p=>Number(p.is_active))?'Enabled':'Disabled'];
   values.forEach((value,index)=>{const cell=document.createElement('td');cell.style.cssText='padding:10px;border-top:1px solid var(--border)';cell.textContent=value;if(index===3||index===4)cell.style.textAlign='center';row.append(cell);});
   const actions=document.createElement('td');actions.style.cssText='padding:8px;text-align:right;border-top:1px solid var(--border)';
   const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent=items.length>1?'Edit Group':'Edit';
