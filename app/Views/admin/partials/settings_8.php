@@ -123,27 +123,25 @@
 </style>
 
 <div class="card" data-vendor-subpanel="wifi" hidden style="margin-bottom:18px">
-    <div class="settings-card-heading">
+    <div class="settings-card-heading vendor-list-heading">
         <div>
             <h2>WiFi Security Config</h2>
-            <p class="muted">Atur path password WiFi dan pemetaan tipe keamanan berdasarkan Product Class perangkat ONT/ONU.</p>
+            <p class="muted">Manage WiFi password paths and security types for ONT/ONU Product Classes.</p>
         </div>
         <div class="connection-actions">
-            <button type="button" class="secondary" id="exportAcsWifiConfig">Export</button>
-            <button type="button" class="secondary" id="importAcsWifiConfig">Import</button>
-            <button type="button" id="addAcsWifiConfig">＋ Add WiFi Config</button>
+            <button type="button" id="exportAcsWifiConfig" class="vendor-export-btn">⇩ Export</button>
+            <button type="button" id="importAcsWifiConfig" class="vendor-import-btn">♧ Import</button>
+            <button type="button" id="addAcsWifiConfig" class="vendor-add-btn">＋ Add WiFi Config</button>
             <input type="file" id="importAcsWifiConfigFile" accept="application/json,.json" hidden>
         </div>
     </div>
-    <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:760px">
+    <div style="overflow-x:auto;margin-top:18px">
+        <table class="vendor-management-table wifi-security-table" style="width:100%;border-collapse:separate;border-spacing:0;min-width:900px">
             <thead><tr>
-                <th style="text-align:left;padding:9px">Product Class</th>
-                <th style="text-align:left;padding:9px">Password Parameter Path</th>
-                <th style="text-align:left;padding:9px">Security Types</th>
-                <th style="text-align:right;padding:9px">Actions</th>
+                <th>WIFI CONFIGURATION</th><th>PASSWORD CONFIGURATION</th><th>SECURITY TYPES</th>
+                <th>STATUS</th><th style="text-align:center">ACTIONS</th>
             </tr></thead>
-            <tbody id="acsWifiSecurityConfigsBody"><tr><td colspan="4" class="muted">Memuat konfigurasi WiFi...</td></tr></tbody>
+            <tbody id="acsWifiSecurityConfigsBody"><tr><td colspan="5" class="muted">Memuat konfigurasi WiFi...</td></tr></tbody>
         </table>
     </div>
 </div>
