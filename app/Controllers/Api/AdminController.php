@@ -1967,8 +1967,16 @@ class AdminController extends BaseController
                 && (str_starts_with($path, 'InternetGatewayDevice.')
                     || str_starts_with($path, 'Device.')
                     || str_starts_with($path, 'VirtualParameters.'));
-            if (!$validPath($usernamePath) || ($password !== '' && !$validPath($passwordPath))) {
-                return $this->json(['success' => false, 'message' => 'Path username/password belum diatur dengan benar pada Vendor Profile ' . ($profile['vendor_name'] ?? '') . '.'], 422);
+            $missingPaths = [];
+            if (!$validPath($usernamePath)) $missingPaths[] = 'Super/User Admin Username Path';
+            if ($password !== '' && !$validPath($passwordPath)) $missingPaths[] = 'Super/User Admin Password Path';
+            if ($missingPaths) {
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Konfigurasi ' . implode(' dan ', $missingPaths)
+                        . ' belum diisi dengan path GenieACS yang valid pada Vendor Profile "' . ($profile['vendor_name'] ?? '') . '".'
+                        . ($password === '' ? ' Password tidak dikirim karena kolom Password Baru dikosongkan.' : ''),
+                ], 422);
             }
 
             $parameters = [[$usernamePath, $username, 'xsd:string']];
