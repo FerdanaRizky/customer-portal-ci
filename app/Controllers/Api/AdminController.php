@@ -3493,7 +3493,7 @@ class AdminController extends BaseController
             // GenieACS is read-only for the map: use this list only to associate ONT records with coordinates.
             $genieacsDevices = [];
             try {
-                $client = new \\App\Libraries\GenieAcsClient();
+                $client = new \App\Libraries\GenieAcsClient();
                 $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo');
                 foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
                     if (!is_array($device)) continue;
