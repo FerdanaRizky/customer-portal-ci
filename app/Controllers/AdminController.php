@@ -50,7 +50,7 @@ class AdminController extends BaseController
 
         try {
             $client = new \App\Libraries\GenieAcsClient();
-            $projection = '_id,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
+            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
             $devices = $client->request('GET', 'devices/?projection=' . $projection);
 
             $read = static function ($source, string $key, $fallback = null) {
@@ -63,7 +63,7 @@ class AdminController extends BaseController
             foreach ($devices as $candidate) {
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
                 $virtual = $candidate['VirtualParameters'] ?? [];
-                $serial = (string) $read($info, 'SerialNumber', '');
+                $deviceIdInfo = $candidate['_deviceId'] ?? [];\n                $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
                 $pppoe = (string) $read($virtual, 'pppoeUsername2', '');
                 if ($serial !== '' && $pppoe !== '' && hash_equals($serial . '-' . $pppoe, $slug)) {
                     $matched = $candidate;
@@ -89,7 +89,7 @@ class AdminController extends BaseController
             return view('devices/detail', [
                 'device' => [
                     'serial_number' => $read($info, 'SerialNumber'),
-                    'product_class' => $read($info, 'ProductClass', $read($info, 'ModelName')),
+                    'product_class' => $read($info, 'ProductClass', $deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName')),
                     'parameter_prefix' => 'InternetGatewayDevice',
                     'tags' => $tags,
                     'active_devices' => [],
