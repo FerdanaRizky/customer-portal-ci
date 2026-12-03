@@ -31,7 +31,7 @@ class UseAcsSettingsAsGenericWifiDefaults extends Migration
                 'product_class' => '',
                 'model' => '',
                 'description' => 'Konfigurasi bersama yang dikelola melalui Pengaturan ACS. Digunakan jika profil vendor khusus tidak memiliki mapping.',
-                'match_priority' => -999,
+                'match_priority' => 0,
                 'is_active' => 1,
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
