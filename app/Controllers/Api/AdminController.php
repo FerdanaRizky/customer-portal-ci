@@ -1234,6 +1234,107 @@ class AdminController extends BaseController
         return $this->json(['success' => true]);
     }
 
+    public function vendorProfiles()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $rows = db_connect()->table('acs_vendor_profiles')
+            ->orderBy('match_priority', 'ASC')
+            ->orderBy('vendor_name', 'ASC')
+            ->get()->getResultArray();
+
+        return $this->json(['success' => true, 'profiles' => $rows]);
+    }
+
+    public function saveVendorProfile()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        if (!is_array($d)) {
+            return $this->json(['success' => false, 'message' => 'Format profil vendor tidak valid.'], 422);
+        }
+
+        $vendor = trim((string) ($d['vendor_name'] ?? ''));
+        $manufacturer = trim((string) ($d['manufacturer'] ?? ''));
+        $oui = strtoupper(preg_replace('/[^0-9A-F]/i', '', (string) ($d['oui'] ?? '')));
+        $productClass = trim((string) ($d['product_class'] ?? ''));
+        $model = trim((string) ($d['model'] ?? ''));
+        $description = trim((string) ($d['description'] ?? ''));
+        $priority = (int) ($d['match_priority'] ?? 100);
+        $active = filter_var($d['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+
+        if ($vendor === '' || mb_strlen($vendor) > 100
+            || mb_strlen($manufacturer) > 150 || mb_strlen($productClass) > 150
+            || mb_strlen($model) > 150 || mb_strlen($description) > 255
+            || ($oui !== '' && !preg_match('/^[0-9A-F]{6,12}$/', $oui))
+            || $priority < 0 || $priority > 9999) {
+            return $this->json(['success' => false, 'message' => 'Nama vendor wajib diisi. Panjang data, format OUI (6–12 digit heksadesimal), atau prioritas tidak valid.'], 422);
+        }
+
+        $db = db_connect();
+        $id = (int) ($d['id'] ?? 0);
+        $row = [
+            'vendor_name' => $vendor,
+            'manufacturer' => $manufacturer,
+            'oui' => $oui,
+            'product_class' => $productClass,
+            'model' => $model,
+            'description' => $description,
+            'match_priority' => $priority,
+            'is_active' => $active ? 1 : 0,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        if ($id > 0) {
+            $exists = $db->table('acs_vendor_profiles')->where('id', $id)->countAllResults();
+            if (!$exists) {
+                return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+            }
+            $db->table('acs_vendor_profiles')->where('id', $id)->update($row);
+        } else {
+            $row['created_at'] = date('Y-m-d H:i:s');
+            $db->table('acs_vendor_profiles')->insert($row);
+            $id = (int) $db->insertID();
+        }
+
+        $this->audit('acs.vendor_profile_saved', session('admin.username'), [
+            'profileId' => $id,
+            'vendor' => $vendor,
+            'manufacturer' => $manufacturer,
+            'productClass' => $productClass,
+            'active' => $active,
+        ]);
+
+        return $this->json(['success' => true, 'id' => $id, 'message' => 'Profil vendor berhasil disimpan.']);
+    }
+
+    public function deleteVendorProfile($id)
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $id = (int) $id;
+        $db = db_connect();
+        $profile = $db->table('acs_vendor_profiles')->where('id', $id)->get()->getRowArray();
+        if (!$profile) {
+            return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+        }
+
+        $db->table('acs_vendor_profiles')->where('id', $id)->delete();
+        $this->audit('acs.vendor_profile_deleted', session('admin.username'), [
+            'profileId' => $id,
+            'vendor' => $profile['vendor_name'],
+        ]);
+
+        return $this->json(['success' => true, 'message' => 'Profil vendor berhasil dihapus.']);
+    }
+
     /**
      * Menguji koneksi HIOSO dengan request GET read-only.
      */
