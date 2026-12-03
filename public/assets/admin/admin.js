@@ -150,6 +150,7 @@ async function loadSettings(){
   settingsCache=d;
   renderPortalDisplayConfig(d.portalDisplayConfig);
   renderAcsParameterDefinitions(d.acsParameterDefinitions||[]);
+  loadAcsVendorProfiles();
   $('appName').value=d.appName||'';
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
@@ -916,6 +917,94 @@ $('toggleGowaPassword').onclick=()=>{
  const field=$('gowaPassword');
  field.type=field.type==='password'?'text':'password';
 };
+
+// Manajemen profil identitas vendor ONT/ONU untuk konfigurasi ACS.
+function resetAcsVendorProfileForm(){
+ $('acsVendorProfileId').value='';
+ $('acsVendorName').value='';
+ $('acsVendorManufacturer').value='';
+ $('acsVendorOui').value='';
+ $('acsVendorProductClass').value='';
+ $('acsVendorModel').value='';
+ $('acsVendorPriority').value='100';
+ $('acsVendorDescription').value='';
+ $('acsVendorActive').checked=true;
+}
+function renderAcsVendorProfiles(profiles){
+ const body=$('acsVendorProfilesBody');
+ if(!body||!body.replaceChildren)return;
+ body.replaceChildren();
+ if(!profiles.length){
+  const row=document.createElement('tr'),cell=document.createElement('td');
+  cell.colSpan=6;cell.className='muted';cell.textContent='Belum ada profil vendor. Tambahkan profil melalui formulir di atas.';
+  row.append(cell);body.append(row);return;
+ }
+ profiles.forEach(profile=>{
+  const row=document.createElement('tr');
+  const values=[
+   profile.vendor_name||'-',
+   (profile.manufacturer||'-')+' / '+(profile.oui||'OUI tidak ditentukan'),
+   (profile.product_class||'Semua Product Class')+' / '+(profile.model||'Semua Model'),
+   String(profile.match_priority??100),
+   Number(profile.is_active)?'Aktif':'Nonaktif'
+  ];
+  values.forEach((value,index)=>{
+   const cell=document.createElement('td');cell.style.cssText='padding:10px;border-top:1px solid var(--border)';cell.textContent=value;
+   if(index===3||index===4)cell.style.textAlign='center';
+   row.append(cell);
+  });
+  const actions=document.createElement('td');actions.style.cssText='padding:8px;text-align:right;border-top:1px solid var(--border)';
+  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';
+  edit.addEventListener('click',()=>{
+   $('acsVendorProfileId').value=profile.id;
+   $('acsVendorName').value=profile.vendor_name||'';
+   $('acsVendorManufacturer').value=profile.manufacturer||'';
+   $('acsVendorOui').value=profile.oui||'';
+   $('acsVendorProductClass').value=profile.product_class||'';
+   $('acsVendorModel').value=profile.model||'';
+   $('acsVendorPriority').value=profile.match_priority??100;
+   $('acsVendorDescription').value=profile.description||'';
+   $('acsVendorActive').checked=!!Number(profile.is_active);
+   $('acsVendorProfileMsg').textContent='Mengedit profil '+(profile.vendor_name||'')+'.';
+   $('acsVendorName').focus();
+  });
+  const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus';del.style.marginLeft='6px';
+  del.addEventListener('click',async()=>{
+   if(!confirm('Hapus profil vendor '+(profile.vendor_name||'')+'?'))return;
+   try{await api('/api/admin/acs/vendors/'+profile.id,{method:'DELETE'});await loadAcsVendorProfiles();showAdminToast('Profil vendor berhasil dihapus.','success');}
+   catch(error){showAdminToast('Gagal menghapus profil vendor: '+error.message,'error');}
+  });
+  actions.append(edit,del);row.append(actions);body.append(row);
+ });
+}
+async function loadAcsVendorProfiles(){
+ if(!$('acsVendorProfilesBody')||!$('acsVendorProfilesBody').replaceChildren)return;
+ try{const result=await api('/api/admin/acs/vendors');renderAcsVendorProfiles(Array.isArray(result.profiles)?result.profiles:[]);}
+ catch(error){$('acsVendorProfilesBody').textContent='Gagal memuat profil vendor: '+error.message;}
+}
+$('saveAcsVendorProfile')?.addEventListener('click',async()=>{
+ const button=$('saveAcsVendorProfile');button.disabled=true;
+ $('acsVendorProfileMsg').textContent='Menyimpan profil vendor...';
+ const payload={
+  id:Number($('acsVendorProfileId').value)||0,
+  vendor_name:$('acsVendorName').value.trim(),
+  manufacturer:$('acsVendorManufacturer').value.trim(),
+  oui:$('acsVendorOui').value.trim(),
+  product_class:$('acsVendorProductClass').value.trim(),
+  model:$('acsVendorModel').value.trim(),
+  match_priority:Number($('acsVendorPriority').value)||0,
+  description:$('acsVendorDescription').value.trim(),
+  is_active:$('acsVendorActive').checked
+ };
+ try{
+  const result=await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});
+  $('acsVendorProfileMsg').textContent=result.message||'Profil vendor berhasil disimpan.';
+  resetAcsVendorProfileForm();await loadAcsVendorProfiles();
+  showAdminToast('Profil vendor berhasil disimpan.','success');
+ }catch(error){$('acsVendorProfileMsg').textContent=error.message;showAdminToast('Gagal menyimpan profil vendor: '+error.message,'error');}
+ finally{button.disabled=false;}
+});
+$('resetAcsVendorProfile')?.addEventListener('click',()=>{resetAcsVendorProfileForm();$('acsVendorProfileMsg').textContent='Form siap untuk profil baru.';});
 
 // Pengaturan HIOSO OLT.
 $('saveHiosoSettings').onclick=async()=>{
