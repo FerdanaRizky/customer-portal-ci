@@ -169,7 +169,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    <label for="ddSystemUsername">Username</label>
    <input id="ddSystemUsername" name="username" type="text" maxlength="128" autocomplete="off" required>
    <label for="ddSystemPassword">Password Baru</label>
-   <input id="ddSystemPassword" name="password" type="password" maxlength="128" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah password">
+   <div class="dd-password-input-wrap">
+    <input id="ddSystemPassword" name="ont_new_password" type="password" maxlength="128" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" readonly placeholder="Kosongkan jika tidak ingin mengubah password">
+    <button class="dd-password-toggle" type="button" id="ddSystemPasswordToggle" aria-label="Tampilkan password" title="Tampilkan password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+   </div>
    <div class="dd-modal-error" id="ddSystemCredentialError" role="alert"></div>
    <div class="dd-modal-actions">
     <button class="dd-btn secondary" type="button" id="ddSystemCredentialCancel">Batal</button>
@@ -509,20 +512,31 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  }));
  const systemCredentialUsername=root.querySelector('#ddSystemUsername');
  const systemCredentialPassword=root.querySelector('#ddSystemPassword');
+ const systemCredentialPasswordToggle=root.querySelector('#ddSystemPasswordToggle');
+ const setSystemPasswordVisibility=visible=>{
+  systemCredentialPassword.type=visible?'text':'password';
+  systemCredentialPasswordToggle.setAttribute('aria-label',visible?'Sembunyikan password':'Tampilkan password');
+  systemCredentialPasswordToggle.title=visible?'Sembunyikan password':'Tampilkan password';
+  systemCredentialPasswordToggle.innerHTML=visible
+   ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7s-3.6 7-10 7a10 10 0 0 1-4-.8"/></svg>'
+   :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+ };
+ systemCredentialPassword.addEventListener('focus',()=>systemCredentialPassword.removeAttribute('readonly'),{once:true});
+ systemCredentialPasswordToggle.addEventListener('click',()=>setSystemPasswordVisibility(systemCredentialPassword.type==='password'));
  const systemCredentialError=root.querySelector('#ddSystemCredentialError');
  const systemCredentialSubmit=root.querySelector('#ddSystemCredentialSubmit');
  let activeSystemAccount='super_admin';
  const closeSystemCredentialModal=()=>{
   systemCredentialModal.classList.remove('is-open');
   systemCredentialModal.setAttribute('aria-hidden','true');
-  systemCredentialForm.reset();systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');
+  systemCredentialForm.reset();systemCredentialPassword.value='';systemCredentialPassword.setAttribute('readonly','readonly');setSystemPasswordVisibility(false);systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');
  };
  root.querySelectorAll('[data-system-account]').forEach(button=>button.addEventListener('click',()=>{
   activeSystemAccount=button.dataset.systemAccount||'super_admin';
   const card=button.closest('.dd-system-card');
   const values=card?.querySelectorAll('.dd-system-value')||[];
   systemCredentialUsername.value=values[0]?.textContent.trim()==='N/A'?'':(values[0]?.textContent.trim()||'');
-  systemCredentialPassword.value='';
+  systemCredentialPassword.value='';systemCredentialPassword.setAttribute('readonly','readonly');setSystemPasswordVisibility(false);
   root.querySelector('#ddSystemCredentialTitle').textContent='Edit '+(activeSystemAccount==='super_admin'?'Super Admin':'User Admin');
   systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');
   systemCredentialModal.classList.add('is-open');systemCredentialModal.setAttribute('aria-hidden','false');
