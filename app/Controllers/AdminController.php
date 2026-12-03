@@ -167,17 +167,38 @@ class AdminController extends BaseController
                     'product_class' => trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '')),
                     'model' => trim($deviceModel),
                 ];
-                $matchedProfile = true;
-                $hasCriteria = false;
-                foreach ($criteria as $key => $expected) {
-                    if ($expected === '') continue;
-                    $hasCriteria = true;
-                    if (($actual[$key] ?? '') === '' || strcasecmp($actual[$key], $expected) !== 0) {
-                        $matchedProfile = false;
+                $manufacturerPatterns = array_values(array_filter(array_map('trim', explode(',', (string) ($profile['manufacturer_patterns'] ?? '')))));
+                $productPatterns = array_values(array_filter(array_map('trim', explode(',', (string) ($profile['product_patterns'] ?? '')))));
+                $manufacturerMatched = !$manufacturerPatterns;
+                foreach ($manufacturerPatterns as $pattern) {
+                    if ($manufacturer !== '' && stripos($manufacturer, $pattern) !== false) {
+                        $manufacturerMatched = true;
                         break;
                     }
                 }
-                if ($matchedProfile && $hasCriteria) {
+                $productMatched = !$productPatterns;
+                $deviceProductText = trim($actual['product_class'] . ' ' . $actual['model']);
+                foreach ($productPatterns as $pattern) {
+                    if ($deviceProductText !== '' && stripos($deviceProductText, $pattern) !== false) {
+                        $productMatched = true;
+                        break;
+                    }
+                }
+                $legacyMatched = true;
+                $hasLegacyCriteria = false;
+                foreach ($criteria as $key => $expected) {
+                    if ($expected === '') continue;
+                    $hasLegacyCriteria = true;
+                    if (($actual[$key] ?? '') === '' || strcasecmp($actual[$key], $expected) !== 0) {
+                        $legacyMatched = false;
+                        break;
+                    }
+                }
+                $patternCriteria = !empty($manufacturerPatterns) || !empty($productPatterns);
+                $matchedProfile = $patternCriteria
+                    ? ($manufacturerMatched && $productMatched)
+                    : ($legacyMatched && $hasLegacyCriteria);
+                if ($matchedProfile) {
                     $vendorProfile = $profile;
                     break;
                 }
