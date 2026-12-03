@@ -479,14 +479,14 @@ class AdminController extends BaseController
                 $groupName = (string) ($group['name'] ?? '');
                 if (preg_match('/^(\\d+)_WAN(IP|PPP)Connection_(\\d+)$/i', $groupName, $groupParts)) {
                     $wanIndexPattern = '/(?:^|\\.)WANConnectionDevice\\.' . preg_quote($groupParts[1], '/') .
-                        '\\.(WAN(?:IP|PPP)Connection)\\.' . preg_quote($groupParts[3], '/') . '\\./i';
+                        '\\.(?:WAN(?:IP|PPP)Connection)\\.(' . preg_quote($groupParts[3], '/') . ')\\./i';
                     $wanMappedKeys = [
                         'connection_name' => 'Name', 'vlan' => 'VLAN', 'ip_address' => 'IP Address',
                         'username' => 'Username', 'service' => 'Service', 'connection_type' => 'Type',
                         'nat' => 'NAT',
                     ];
                     foreach ($wanMappedKeys as $mappedKey => $label) {
-                        $mappedValue = $readMappedInstance([$mappedKey], $wanIndexPattern, $groupParts[1]);
+                        $mappedValue = $readMappedInstance([$mappedKey], $wanIndexPattern, $groupParts[3]);
                         if ($mappedValue !== null && $mappedValue !== '') $summary[$label] = $mappedValue;
                     }
                 }
@@ -495,9 +495,9 @@ class AdminController extends BaseController
                 $mappedLanBinding = null;
                 $mappedWifiBinding = null;
                 if (isset($wanIndexPattern, $groupParts)) {
-                    $mappedWanStatus = $readMappedInstance(['connection_status'], $wanIndexPattern, $groupParts[1]);
-                    $mappedLanBinding = $readMappedInstance(['lan_binding'], $wanIndexPattern, $groupParts[1]);
-                    $mappedWifiBinding = $readMappedInstance(['wifi_binding'], $wanIndexPattern, $groupParts[1]);
+                    $mappedWanStatus = $readMappedInstance(['connection_status'], $wanIndexPattern, $groupParts[3]);
+                    $mappedLanBinding = $readMappedInstance(['lan_binding'], $wanIndexPattern, $groupParts[3]);
+                    $mappedWifiBinding = $readMappedInstance(['wifi_binding'], $wanIndexPattern, $groupParts[3]);
                 }
                 $lanBindings = $parseWanBindings(
                     $mappedLanBinding ?? $readWanParameter($source, $wanAliases('lanBindings')),
@@ -527,7 +527,7 @@ class AdminController extends BaseController
                 $serviceValue = (string) ($summary['Service'] ?? '');
                 $connectionName = $mappedByKey['connection_name'] ?? $readWanParameter($source, $wanAliases('name'));
                 if (isset($wanIndexPattern, $groupParts)) {
-                    $connectionName = $readMappedInstance(['connection_name'], $wanIndexPattern, $groupParts[1]) ?? $connectionName;
+                    $connectionName = $readMappedInstance(['connection_name'], $wanIndexPattern, $groupParts[3]) ?? $connectionName;
                 }
                 $displayName = is_scalar($connectionName) && trim((string) $connectionName) !== ''
                     ? trim((string) $connectionName)
