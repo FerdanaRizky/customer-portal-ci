@@ -749,16 +749,40 @@ class AdminController extends BaseController
                 $wanItems[] = ['label' => 'WAN Bridge', 'value' => $wanBridge];
             }
 
-            // Kredensial dan identitas admin ONT mengikuti path Virtual Parameters
-            // yang disimpan pada Menu ACS, bukan nama parameter yang ditanam di kode.
+            // Kredensial admin ONT mengikuti Vendor Profile yang dipilih untuk perangkat.
+            // Konfigurasi Virtual Parameters lama tetap menjadi fallback kompatibilitas.
+            $readVendorCredentialPath = static function (string $path) use ($flat, $virtualFlat) {
+                $path = trim($path);
+                if ($path === '') return null;
+                $candidates = [$path];
+                if (!str_starts_with($path, 'InternetGatewayDevice.')
+                    && !str_starts_with($path, 'Device.')
+                    && !str_starts_with($path, 'VirtualParameters.')) {
+                    $candidates[] = 'InternetGatewayDevice.' . $path;
+                    $candidates[] = 'Device.' . $path;
+                }
+                foreach ($candidates as $candidate) {
+                    if (array_key_exists($candidate, $flat)) return $flat[$candidate];
+                    if (str_starts_with($candidate, 'VirtualParameters.')) {
+                        $key = substr($candidate, strlen('VirtualParameters.'));
+                        if (array_key_exists($key, $virtualFlat)) return $virtualFlat[$key];
+                    }
+                }
+                return null;
+            };
             $configuredSystemValues = [
-                ['key' => 'superAdmin', 'label' => 'Super Admin Username'],
-                ['key' => 'superPassword', 'label' => 'Super Admin Password'],
-                ['key' => 'userAdmin', 'label' => 'User Admin Username'],
-                ['key' => 'userPassword', 'label' => 'User Admin Password'],
+                ['key' => 'superAdmin', 'label' => 'Super Admin Username', 'path' => 'super_admin_username_path'],
+                ['key' => 'superPassword', 'label' => 'Super Admin Password', 'path' => 'super_admin_password_path'],
+                ['key' => 'userAdmin', 'label' => 'User Admin Username', 'path' => 'user_admin_username_path'],
+                ['key' => 'userPassword', 'label' => 'User Admin Password', 'path' => 'user_admin_password_path'],
             ];
             foreach ($configuredSystemValues as $configuredItem) {
-                $value = $getConfiguredVirtual($configuredItem['key']);
+                $value = $vendorProfile
+                    ? $readVendorCredentialPath((string) ($vendorProfile[$configuredItem['path']] ?? ''))
+                    : null;
+                if ($value === null || $value === '') {
+                    $value = $getConfiguredVirtual($configuredItem['key']);
+                }
                 if ($value !== null && $value !== '') {
                     $systemItems[] = [
                         'key' => $configuredItem['key'],
