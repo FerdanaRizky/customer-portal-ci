@@ -862,9 +862,9 @@ class AdminController extends BaseController
         ];
         $rxPowerDefaults = ['excellent' => -25, 'fair' => -26];
         $refreshDefaults = [
-            'deviceData' => 5.5,
-            'mappingData' => 5.5,
-            'dashboardData' => 5.5,
+            'deviceData' => 5,
+            'mappingData' => 5,
+            'dashboardData' => 5,
             'deviceStatus' => 0.5,
             'onlineThreshold' => 10,
         ];
@@ -987,12 +987,27 @@ class AdminController extends BaseController
             $clean = [];
             foreach ($keys as $key) {
                 $value = $intervals[$key] ?? null;
-                if (!is_numeric($value) || (float) $value <= 0 || (float) $value > 10080) {
-                    return $this->json(['success' => false, 'message' => 'Semua interval harus berupa angka lebih besar dari 0 dan maksimal 10080 menit.'], 422);
+                $minimum = $key === 'onlineThreshold' ? 1 : 0.5;
+                $maximum = $key === 'onlineThreshold' ? 10080 : 1440;
+
+                if (
+                    !is_numeric($value)
+                    || !is_finite((float) $value)
+                    || (float) $value < $minimum
+                    || (float) $value > $maximum
+                ) {
+                    $minimumLabel = $key === 'onlineThreshold' ? '1' : '0.5';
+                    $maximumLabel = $key === 'onlineThreshold' ? '10080' : '1440';
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Nilai ' . $key . ' minimal ' . $minimumLabel
+                            . ' menit dan maksimal ' . $maximumLabel . ' menit.',
+                    ], 422);
                 }
+
                 $clean[$key] = (float) $value;
             }
-            $store->set('ont_refresh_intervals', json_encode($clean));
+            $store->set('ont_refresh_intervals', json_encode($clean, JSON_THROW_ON_ERROR));
         }
 
         $plainFields = [
