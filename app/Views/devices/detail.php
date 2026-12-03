@@ -524,7 +524,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    // Data input must remain editable even while an ACS mapping is incomplete.
    // Only the save action is blocked until a safe GenieACS parameter path exists.
    group.querySelectorAll('input,select').forEach(control=>control.disabled=false);
-   group.querySelectorAll('[data-ssid-save-field]').forEach(control=>control.disabled=!available);
+   // Keep save buttons clickable so missing mapping is reported explicitly.
+   group.querySelectorAll('[data-ssid-save-field]').forEach(control=>control.disabled=false);
    const note=group.querySelector('.dd-ssid-mapping-note');
    if(note)note.hidden=available;
   });
@@ -547,6 +548,16 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   if(!activeSsidButton||!Object.keys(values).length)return;
   const family=activeSsidButton.dataset.ssidFamily||'';
   const index=activeSsidButton.dataset.ssidIndex||'';
+  const fieldKey=Object.keys(values)[0]||'';
+  const fieldGroup=root.querySelector('[data-ssid-field-group="'+fieldKey+'"]');
+  const mappingNote=fieldGroup?.querySelector('.dd-ssid-mapping-note');
+  if(fieldGroup&&mappingNote&&!mappingNote.hidden){
+   const message=mappingNote.textContent.trim()||('Mapping '+fieldKey+' belum dikonfigurasi pada Vendor Parameter Mapping ACS.');
+   ssidError.textContent=message;
+   ssidError.classList.add('is-visible');
+   showToast(message);
+   return;
+  }
   if(values.ssid_password!==undefined&&(values.ssid_password.length<8||values.ssid_password.length>63)){
    ssidError.textContent='Password WiFi harus 8–63 karakter.';ssidError.classList.add('is-visible');return;
   }
@@ -569,7 +580,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    if(values.ssid_security!==undefined)activeSsidButton.dataset.ssidSecurity=values.ssid_security;
    if(values.ssid_enable!==undefined)activeSsidButton.dataset.ssidActive=values.ssid_enable;
    window.setTimeout(()=>window.location.reload(),700);
-  }catch(error){ssidError.textContent=error.message||'Gagal mengubah konfigurasi SSID.';ssidError.classList.add('is-visible');}
+  }catch(error){
+   const message=error.message||'Gagal mengubah konfigurasi SSID.';
+   ssidError.textContent=message;ssidError.classList.add('is-visible');
+   showToast(message);
+  }
   finally{if(submitButton)submitButton.disabled=false;}
  };
  root.querySelectorAll('[data-ssid-save-field]').forEach(button=>button.addEventListener('click',()=>{
