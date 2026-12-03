@@ -35,66 +35,76 @@
     <p class="message" id="acsVendorMappingsMsg"></p>
 </div>
 <div class="card" data-vendor-subpanel="vendors" style="margin-bottom:18px">
-    <div class="settings-card-heading">
+    <div class="settings-card-heading vendor-list-heading">
         <div>
-            <h2>Profil Vendor ONT / ONU</h2>
-            <p class="muted">Kelompokkan model perangkat berdasarkan pola Manufacturer dan Product. Satu profil vendor dapat mencakup beberapa model.</p>
+            <h2>Vendors</h2>
+            <p class="muted">All vendor parameter paths in one place!</p>
+        </div>
+        <div class="connection-actions">
+            <button type="button" id="exportAcsVendorProfiles" class="vendor-export-btn">⇩ Export</button>
+            <button type="button" id="importAcsVendorProfiles" class="vendor-import-btn">♧ Import</button>
+            <button type="button" id="addAcsVendorProfile" class="vendor-add-btn">＋ Add Vendor</button>
+            <input type="file" id="importAcsVendorProfilesFile" accept="application/json,.json" hidden>
         </div>
     </div>
-    <input type="hidden" id="acsVendorProfileId" value="">
-    <div class="row">
-        <div class="field"><label>Vendor Name *</label><input id="acsVendorName" maxlength="100" placeholder="Contoh: ZTE CT-COM" required></div>
-        <div class="field"><label>Parameter Prefix *</label><input id="acsVendorParameterPrefix" maxlength="100" placeholder="Contoh: X_CT-COM"></div>
-    </div>
-    <div class="row">
-        <div class="field"><label>Manufacturer Patterns (Comma-separated) *</label><input id="acsVendorManufacturerPatterns" maxlength="2000" placeholder="zigc, ciot, ggcl, hwtc" required></div>
-        <div class="field"><label>Product Patterns (Comma-separated) *</label><input id="acsVendorProductPatterns" maxlength="2000" placeholder="F663NV3a, GM219, G665 XPON" required></div>
-    </div>
-    <div class="row">
-        <div class="field"><label>OUI (opsional)</label><input id="acsVendorOui" maxlength="12" placeholder="001A2B"></div>
-        <div class="field"><label>Product Class (opsional)</label><input id="acsVendorProductClass" maxlength="150" placeholder="Product class spesifik"></div>
-        <div class="field"><label>Model (opsional)</label><input id="acsVendorModel" maxlength="150" placeholder="Model spesifik"></div>
-    </div>
-    <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:12px">
-        <h3 style="font-size:13px;margin:0 0 10px">WAN Connection Parameters</h3>
-        <div class="row">
-            <div class="field"><label>Service List Path</label><input id="acsVendorServiceListPath" maxlength="500" placeholder="X_CT-COM_ServiceList"></div>
-            <div class="field"><label>LAN Binding Path</label><input id="acsVendorLanBindingPath" maxlength="500" placeholder="X_CT-COM_LanInterface"></div>
-            <div class="field"><label>VLAN ID Path</label><input id="acsVendorVlanIdPath" maxlength="500" placeholder="X_CT-COM_WAN...VLAN"></div>
-        </div>
-    </div>
-    <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:12px">
-        <h3 style="font-size:13px;margin:0 0 10px">Security Parameters</h3>
-        <div class="row">
-            <div class="field"><label>HTTP WAN Enable Path</label><input id="acsVendorHttpWanEnablePath" maxlength="500" placeholder="InternetGatewayDevice..."></div>
-            <div class="field"><label>Firewall Level Path</label><input id="acsVendorFirewallLevelPath" maxlength="500" placeholder="InternetGatewayDevice..."></div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="field"><label>Priority</label><input id="acsVendorPriority" type="number" min="0" max="9999" value="10"></div>
-        <div class="field"><label>Status</label><select id="acsVendorActive"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
-        <div class="field"><label>Description</label><input id="acsVendorDescription" maxlength="255" placeholder="Catatan varian vendor"></div>
-    </div>
-    <div class="connection-actions" style="margin-top:12px">
-        <button type="button" id="saveAcsVendorProfile">Simpan Profil Vendor</button>
-        <button type="button" id="resetAcsVendorProfile" class="secondary">Batal / Form Baru</button>
-    </div>
-    <p class="message" id="acsVendorProfileMsg"></p>
-    <div style="overflow-x:auto;margin-top:16px">
-        <table style="width:100%;border-collapse:collapse;min-width:760px">
+    <div style="overflow-x:auto;margin-top:18px">
+        <table class="vendor-management-table" style="width:100%;border-collapse:separate;border-spacing:0;min-width:900px">
             <thead><tr>
-                <th style="text-align:left;padding:9px">Vendor Group</th>
-                <th style="text-align:left;padding:9px">Manufacturer Patterns</th>
-                <th style="text-align:left;padding:9px">Product Patterns</th>
-                <th style="text-align:center;padding:9px">Priority</th>
-                <th style="text-align:center;padding:9px">Status</th>
-                <th style="text-align:right;padding:9px">Aksi</th>
+                <th>VENDOR INFORMATION</th><th>CONFIGURATION</th><th>DETECTION PATTERNS</th>
+                <th>PRIORITY</th><th>STATUS</th><th style="text-align:center">ACTIONS</th>
             </tr></thead>
             <tbody id="acsVendorProfilesBody"><tr><td colspan="6" class="muted">Memuat kelompok vendor...</td></tr></tbody>
         </table>
     </div>
 </div>
 
+<div id="acsVendorProfileModal" class="vendor-profile-modal" hidden>
+    <div class="vendor-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="acsVendorProfileModalTitle">
+        <div class="vendor-modal-header"><h2 id="acsVendorProfileModalTitle">Add New Vendor</h2><button type="button" id="closeAcsVendorProfileModal" class="vendor-modal-close" aria-label="Tutup">×</button></div>
+        <input type="hidden" id="acsVendorProfileId" value="">
+        <div class="vendor-form-grid">
+            <div class="field"><label>Vendor Name *</label><input id="acsVendorName" maxlength="100" placeholder="e.g., Huawei, ZTE CT-COM" required></div>
+            <div class="field"><label>Parameter Prefix *</label><input id="acsVendorParameterPrefix" maxlength="100" placeholder="e.g., X_HW, X_CT-COM" required></div>
+            <div class="field"><label>Manufacturer Patterns (Comma-separated) *</label><input id="acsVendorManufacturerPatterns" maxlength="2000" placeholder="huawei, HUAWEI" required></div>
+            <div class="field"><label>Product Patterns (Comma-separated) *</label><input id="acsVendorProductPatterns" maxlength="2000" placeholder="eg8, hg8, hs8" required></div>
+        </div>
+        <div class="vendor-form-section"><h3>WAN Connection Parameters</h3><div class="vendor-form-grid vendor-form-three">
+            <div class="field"><label>Service List Path</label><input id="acsVendorServiceListPath" maxlength="500" placeholder="X_HW_SERVICELIST"></div>
+            <div class="field"><label>LAN Binding Path</label><input id="acsVendorLanBindingPath" maxlength="500" placeholder="X_HW_LANBIND"></div>
+            <div class="field"><label>VLAN ID Path</label><input id="acsVendorVlanIdPath" maxlength="500" placeholder="X_HW_VLAN"></div>
+        </div></div>
+        <div class="vendor-form-section"><h3>Security Parameters</h3><div class="vendor-form-grid">
+            <div class="field"><label>HTTP WAN Enable Path</label><input id="acsVendorHttpWanEnablePath" maxlength="500" placeholder="InternetGatewayDevice.X_HW_Security..."></div>
+            <div class="field"><label>Firewall Level Path</label><input id="acsVendorFirewallLevelPath" maxlength="500" placeholder="InternetGatewayDevice.X_HW_Security..."></div>
+        </div></div>
+        <div class="vendor-form-grid vendor-form-three vendor-form-footer">
+            <div class="field"><label>Priority</label><input id="acsVendorPriority" type="number" min="0" max="9999" value="10"></div>
+            <div class="field"><label>Status</label><select id="acsVendorActive"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+            <div class="field"><label>Description</label><input id="acsVendorDescription" maxlength="255" placeholder="Optional description"></div>
+        </div>
+        <p class="message" id="acsVendorProfileMsg"></p>
+        <div class="vendor-modal-actions"><button type="button" id="resetAcsVendorProfile" class="secondary">Cancel</button><button type="button" id="saveAcsVendorProfile">Create Vendor</button></div>
+    </div>
+</div>
+<style>
+.vendor-management-table th{padding:16px 18px;text-align:left;background:var(--bg);color:var(--muted);font-size:12px;letter-spacing:.03em;border-top:1px solid var(--border);border-bottom:1px solid var(--border);white-space:nowrap}
+.vendor-management-table th:first-child{border-left:1px solid var(--border);border-radius:9px 0 0 0}.vendor-management-table th:last-child{border-right:1px solid var(--border);border-radius:0 9px 0 0}
+.vendor-management-table td{padding:17px 18px;border-bottom:1px solid var(--border);vertical-align:middle}
+.vendor-management-table .vendor-ident{display:flex;align-items:center;gap:14px;min-width:220px}.vendor-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4778ff,#a020f0);color:white;font-weight:700;font-size:16px}
+.vendor-management-table .vendor-name{font-weight:700;color:var(--text)}.vendor-management-table .vendor-desc{font-size:12px;color:var(--muted);margin-top:3px}
+.vendor-config-label{font-size:12px;color:var(--muted);margin-bottom:5px}.vendor-prefix-chip{display:inline-block;border-radius:14px;padding:3px 10px;background:#f3e8ff;color:#7e22ce;font-size:12px;font-weight:700}
+.vendor-pattern-line{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}.vendor-pattern-tag{padding:4px 8px;border-radius:4px;font-weight:700;background:#dbeafe;color:#1d4ed8}.vendor-pattern-tag.prod{background:#dcfce7;color:#15803d}
+.vendor-priority-chip{display:inline-grid;place-items:center;min-width:36px;height:36px;border-radius:50%;background:var(--bg);font-weight:700}
+.vendor-status-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:18px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}.vendor-status-chip:before{content:'';width:8px;height:8px;border-radius:50%;background:#16c45b}.vendor-status-chip.off{background:#f1f5f9;color:#64748b}.vendor-status-chip.off:before{background:#94a3b8}
+.vendor-row-actions{display:flex;justify-content:center;gap:8px}.vendor-row-actions button{padding:7px 12px;border-radius:7px;font-size:12px}.vendor-edit-btn{background:#2563eb!important;color:#fff!important}.vendor-delete-btn{background:#dc0015!important;color:#fff!important}
+.vendor-export-btn{background:#08a34a!important;color:#fff!important}.vendor-import-btn{background:#2563eb!important;color:#fff!important}.vendor-add-btn{background:#9810ed!important;color:#fff!important}
+.vendor-profile-modal{position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.52);display:flex;align-items:center;justify-content:center;padding:20px}.vendor-profile-dialog{width:min(100%,1015px);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:12px;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.vendor-modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.vendor-modal-header h2{font-size:19px;margin:0}.vendor-modal-close{border:0;background:transparent;color:var(--muted);font-size:27px;padding:0 6px}
+.vendor-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.vendor-form-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vendor-form-section{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}.vendor-form-section h3{font-size:14px;margin:0 0 14px}.vendor-form-footer{margin-top:18px}
+.vendor-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.vendor-profile-dialog .field input,.vendor-profile-dialog .field select{width:100%;box-sizing:border-box}
+@media(max-width:700px){.vendor-form-grid,.vendor-form-three{grid-template-columns:1fr}.vendor-profile-dialog{padding:18px}.vendor-list-heading{align-items:flex-start;flex-direction:column}}
+</style>
 
 <div class="card" data-vendor-subpanel="wifi" hidden style="margin-bottom:18px">
     <div class="settings-card-heading">
