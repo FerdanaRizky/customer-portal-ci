@@ -247,18 +247,19 @@ const setView=view=>{
 root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
-const parentOptions=(selected='')=>{
+const parentOptions=(selected='',type='odp')=>{
  const select=$('nmParent');select.innerHTML='<option value="">Tidak ada</option>';
- data.nodes.filter(n=>['server','odc','odp'].includes(n.node_type)).forEach(n=>{const o=document.createElement('option');o.value=n.id;o.textContent=labels[n.node_type]+' — '+n.name;if(String(n.id)===String(selected))o.selected=true;select.append(o);});
+ const allowed=type==='ont'?['odp','odc']:type==='odp'?['server','odc']:type==='odc'?['server']:[];
+ data.nodes.filter(n=>allowed.includes(n.node_type)).forEach(n=>{const o=document.createElement('option');o.value=n.id;o.textContent=labels[n.node_type]+' — '+n.name;if(String(n.id)===String(selected))o.selected=true;select.append(o);});
 };
 const openNodeForm=(node=null,type='odc')=>{
  $('nmNodeForm').reset();$('nmNodeId').value=node?.id||'';
  $('nmNodeTitle').textContent=(node?'Edit ':'Tambah ')+(labels[node?.node_type||type]||'Lokasi');
- $('nmNodeType').value=node?.node_type||type;$('nmNodeName').value=node?.name||'';
+ $('nmNodeType').value=node?.node_type||type;$('nmNodeType').onchange=()=>parentOptions('', $('nmNodeType').value);$('nmNodeName').value=node?.name||'';
  $('nmNodeCode').value=node?.code||'';$('nmNodeLat').value=node?.latitude??map.getCenter().lat;$('nmNodeLng').value=node?.longitude??map.getCenter().lng;
  $('nmDeviceId').value=node?.genieacs_device_id||'';$('nmCustomerId').value=node?.customer_id||'';
  $('nmAddress').value=node?.address||'';$('nmStatus').value=node?.status||'active';$('nmCapacity').value=node?.capacity??'';$('nmUsed').value=node?.used_ports??0;$('nmNotes').value=node?.notes||'';
- parentOptions(node?.parent_id||'');openModal($('nmNodeModal'));
+ parentOptions(node?.parent_id||'',node?.node_type||type);openModal($('nmNodeModal'));
 };
 window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
@@ -270,8 +271,9 @@ map.on('click',event=>{
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
- const payload={id:Number($('nmNodeId').value)||0,node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value.trim(),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
- try{const id=Number($('nmNodeId').value)||0;await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
+ const id=Number($('nmNodeId').value)||0;
+ const payload={node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value.trim(),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
+ try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
  if(!window.confirm('Hapus lokasi ini dari peta?'))return;
