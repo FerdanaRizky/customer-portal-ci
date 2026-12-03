@@ -2666,7 +2666,7 @@ body.dashboard-onu-modal-open{overflow:hidden}
 .customer-power,.customer-device-status,.customer-bridge{display:inline-flex;align-items:center;justify-content:center;min-height:23px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
 .customer-device-status.unavailable,.customer-bridge.unavailable{background:var(--surface2);color:var(--muted)}
 .customer-row-actions{display:flex;align-items:center;gap:4px}
-.customer-action{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;min-width:27px;padding:0;border-radius:6px;color:#fff;font-size:15px;line-height:1}
+.customer-action{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;min-width:27px;padding:0;border-radius:6px;color:#fff;font-size:15px;line-height:1};text-decoration:none;cursor:pointer
 .customer-action:disabled{opacity:1;cursor:default}
 .customer-action.refresh{background:#9333ea}
 .customer-action.view{background:#2563eb}
