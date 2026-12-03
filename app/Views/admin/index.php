@@ -979,6 +979,50 @@ async function saveOntRefreshIntervals(){
 }
 $('saveOntRefreshIntervals').addEventListener('click',saveOntRefreshIntervals);
 
+// Interval fields can only be changed with the native number spinner or
+// the Up/Down arrow keys. Text entry, paste, and drag/drop are disabled.
+function setupRefreshSpinnerOnly(){
+ const ids=[
+  'refreshDeviceData',
+  'refreshMappingData',
+  'refreshDashboardData',
+  'refreshDeviceStatus',
+  'deviceOnlineThreshold'
+ ];
+ ids.forEach(id=>{
+  const input=$(id);
+  if(!input||input.dataset.spinnerOnlyReady==='1')return;
+  input.dataset.spinnerOnlyReady='1';
+  const min=Number(input.min);
+  const max=Number(input.max);
+  const clampValue=()=>{
+   if(input.value==='')return;
+   const value=input.valueAsNumber;
+   if(!Number.isFinite(value))return;
+   const safe=Math.min(max,Math.max(min,value));
+   if(safe!==value)input.value=String(safe);
+  };
+  input.addEventListener('keydown',event=>{
+   if(['ArrowUp','ArrowDown','Tab'].includes(event.key))return;
+   event.preventDefault();
+  });
+  ['paste','drop','cut'].forEach(type=>{
+   input.addEventListener(type,event=>event.preventDefault());
+  });
+  input.addEventListener('beforeinput',event=>{
+   if(event.inputType==='insertText'||event.inputType==='insertFromPaste'
+      ||event.inputType==='insertFromDrop'||event.inputType==='deleteContentBackward'
+      ||event.inputType==='deleteContentForward'){
+    event.preventDefault();
+   }
+  });
+  input.addEventListener('input',clampValue);
+  input.addEventListener('change',clampValue);
+  input.addEventListener('blur',clampValue);
+ });
+}
+setupRefreshSpinnerOnly();
+
 async function init(){
  const d=await api('/api/admin/status');
  $('login').hidden=true;
