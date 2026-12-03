@@ -138,6 +138,15 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    </div>
   </form>
  </div>
+ <div class="dd-modal-backdrop" id="ddActionModal" aria-hidden="true">
+  <div class="dd-modal" role="dialog" aria-modal="true" aria-labelledby="ddActionTitle">
+   <h3 id="ddActionTitle">Informasi</h3>
+   <p id="ddActionMessage"></p>
+   <div class="dd-modal-actions" id="ddActionButtons">
+    <button class="dd-btn" type="button" id="ddActionOk">OK</button>
+   </div>
+  </div>
+ </div>
  <div class="dd-container">
   <div class="dd-titlebar"><h1>Device Details</h1><button class="dd-btn" type="button" data-device-action="refresh">▣ Summon All</button></div>
 
@@ -346,6 +355,26 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  }
 
 
+ const actionModal=root.querySelector('#ddActionModal');
+ const actionTitle=root.querySelector('#ddActionTitle');
+ const actionMessage=root.querySelector('#ddActionMessage');
+ const actionButtons=root.querySelector('#ddActionButtons');
+ const showActionDialog=(title,message,confirmMode=false)=>{
+  actionTitle.textContent=title;actionMessage.textContent=message;actionButtons.innerHTML='';
+  return new Promise(resolve=>{
+   const finish=value=>{actionModal.classList.remove('is-open');actionModal.setAttribute('aria-hidden','true');resolve(value);};
+   if(confirmMode){
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='dd-btn secondary';cancel.textContent='Batal';cancel.addEventListener('click',()=>finish(false));
+    const yes=document.createElement('button');yes.type='button';yes.className='dd-btn';yes.textContent='Ya, lanjutkan';yes.addEventListener('click',()=>finish(true));
+    actionButtons.append(cancel,yes);
+   }else{
+    const ok=document.createElement('button');ok.type='button';ok.className='dd-btn';ok.textContent='OK';ok.addEventListener('click',()=>finish(true));actionButtons.append(ok);
+   }
+   actionModal.classList.add('is-open');actionModal.setAttribute('aria-hidden','false');
+   actionButtons.querySelector('button:last-child')?.focus();
+  });
+ };
+ actionModal.addEventListener('click',event=>{if(event.target===actionModal){actionModal.classList.remove('is-open');actionModal.setAttribute('aria-hidden','true');}});
  const deviceId=root.dataset.deviceId||'';
  const sendDeviceAction=async(action,payload={})=>{
   if(!deviceId){alert('Device ID GenieACS tidak tersedia.');return;}
@@ -363,8 +392,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  };
  root.querySelectorAll('[data-device-action="refresh"]').forEach(button=>button.addEventListener('click',async()=>{
   const label=button.textContent;button.disabled=true;button.textContent='Mengirim...';
-  try{const result=await sendDeviceAction('refresh');alert(result.message||'Refresh dikirim ke GenieACS.');}
-  catch(error){alert(error.message||'Gagal mengirim refresh.');}
+  try{const result=await sendDeviceAction('refresh');await showActionDialog('Summon berhasil',result.message||'Permintaan refresh berhasil dikirim ke GenieACS.');}
+  catch(error){await showActionDialog('Summon gagal',error.message||'Gagal mengirim refresh ke GenieACS.');}
   finally{button.disabled=false;button.textContent=label;}
  }));
  const addTagModal=root.querySelector('#ddAddTagModal');
@@ -392,7 +421,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   try{
    const result=await sendDeviceAction('tag',{action:'add',tag});
    closeAddTagModal();
-   alert(result.message||'Tag berhasil ditambahkan.');
+   await showActionDialog('Tag berhasil ditambahkan',result.message||'Tag berhasil ditambahkan ke perangkat.');
    window.location.reload();
   }catch(error){
    addTagError.textContent=error.message||'Gagal menambahkan tag.';
@@ -401,9 +430,9 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  });
  root.querySelectorAll('[data-device-action="remove-tag"]').forEach(button=>button.addEventListener('click',async()=>{
   const tag=button.dataset.tag||'';
-  if(!tag||!window.confirm('Hapus tag '+tag+' dari perangkat GenieACS?'))return;
-  try{const result=await sendDeviceAction('tag',{action:'remove',tag});alert(result.message);window.location.reload();}
-  catch(error){alert(error.message||'Gagal menghapus tag.');}
+  if(!tag||!(await showActionDialog('Hapus tag?', 'Tag '+tag+' akan dihapus dari perangkat GenieACS.', true)))return;
+  try{const result=await sendDeviceAction('tag',{action:'remove',tag});await showActionDialog('Tag dihapus',result.message||'Tag berhasil dihapus.');window.location.reload();}
+  catch(error){await showActionDialog('Gagal menghapus tag',error.message||'Gagal menghapus tag dari GenieACS.');}
  }));
 
  root.querySelectorAll('[data-ssid-edit]').forEach(button=>button.addEventListener('click',async()=>{
