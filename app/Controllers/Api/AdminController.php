@@ -1824,6 +1824,50 @@ class AdminController extends BaseController
     }
 
     /**
+     * Menghapus perangkat ONT dari database GenieACS.
+     * Perangkat dapat muncul kembali setelah ONT mengirim inform berikutnya.
+     */
+    public function deleteGenieacsDevice()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+
+        if ($deviceId === '' || mb_strlen($deviceId) > 512) {
+            return $this->json(['success' => false, 'message' => 'Device ID tidak valid.'], 422);
+        }
+
+        try {
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
+
+            if (empty($matches)) {
+                return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
+            }
+
+            $client->request('DELETE', 'devices/' . rawurlencode($deviceId));
+
+            $this->audit('acs.device_deleted', session('admin.username'), [
+                'deviceId' => $deviceId,
+                'source' => 'customer_portal_ont_list',
+            ]);
+
+            return $this->json([
+                'success' => true,
+                'message' => 'Perangkat berhasil dihapus dari GenieACS.',
+                'deviceId' => $deviceId,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Penghapusan perangkat GenieACS gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json([
+                'success' => false,
+                'message' => 'Gagal menghapus perangkat dari GenieACS. Periksa koneksi ACS dan log aplikasi.',
+            ], 502);
+        }
+    }
+
+    /**
      * Menambah atau menghapus tag pada perangkat GenieACS.
      */
     public function updateDeviceTag()
