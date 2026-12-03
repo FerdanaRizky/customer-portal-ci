@@ -59,6 +59,21 @@ class AdminController extends BaseController
                     ? $value['_value'] : $value;
             };
 
+            // Slug format: SERIAL-base64url(PPPoE), agar karakter seperti @
+            // tidak ditolak oleh pemeriksaan URI CodeIgniter.
+            $parts = explode('-', $slug, 2);
+            $requestedSerial = (string) ($parts[0] ?? '');
+            $encodedPppoe = (string) ($parts[1] ?? '');
+            $encodedPppoe = strtr($encodedPppoe, '-_', '+/');
+            $padding = strlen($encodedPppoe) % 4;
+            if ($padding !== 0) {
+                $encodedPppoe .= str_repeat('=', 4 - $padding);
+            }
+            $requestedPppoe = base64_decode($encodedPppoe, true);
+            if ($requestedSerial === '' || $requestedPppoe === false) {
+                return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
+            }
+
             $matched = null;
             foreach ($devices as $candidate) {
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
@@ -66,7 +81,12 @@ class AdminController extends BaseController
                 $deviceIdInfo = $candidate['_deviceId'] ?? [];
                 $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
                 $pppoe = (string) $read($virtual, 'pppoeUsername2', '');
-                if ($serial !== '' && $pppoe !== '' && hash_equals($serial . '-' . $pppoe, $slug)) {
+                if (
+                    $serial !== '' &&
+                    $pppoe !== '' &&
+                    hash_equals($requestedSerial, $serial) &&
+                    hash_equals($requestedPppoe, $pppoe)
+                ) {
                     $matched = $candidate;
                     break;
                 }
@@ -79,6 +99,7 @@ class AdminController extends BaseController
             }
 
             $info = $matched['InternetGatewayDevice']['DeviceInfo'] ?? [];
+            $deviceIdInfo = $matched['_deviceId'] ?? [];
             $virtual = $matched['VirtualParameters'] ?? [];
             $rx = $read($virtual, 'RXPower');
             $activeCount = $read($virtual, 'activedevices', 0);
