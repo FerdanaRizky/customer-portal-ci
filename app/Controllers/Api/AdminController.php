@@ -3568,7 +3568,7 @@ class AdminController extends BaseController
     {
         if ($r = $this->guard()) return $r;
         $db = db_connect();
-        if (!$db->table('network_map_nodes')->where('parent_id', $id)->countAllResults() === 0) {
+        if ($db->table('network_map_nodes')->where('parent_id', $id)->countAllResults() > 0) {
             return $this->json(['success' => false, 'message' => 'Node masih menjadi induk lokasi lain. Pindahkan relasinya terlebih dahulu.'], 409);
         }
         $db->table('network_map_nodes')->where('id', $id)->delete();
