@@ -295,6 +295,14 @@ small{color:var(--muted)}
     min-width: 190px;
 }
 
+
+/* GLOBAL TABLE ALIGNMENT: consistent centered headers and cell contents
+   across every admin menu, including tables rendered dynamically by JavaScript. */
+table th,
+table td {
+ text-align: center !important;
+ vertical-align: middle !important;
+}
 </style>
 </head>
 <body>
