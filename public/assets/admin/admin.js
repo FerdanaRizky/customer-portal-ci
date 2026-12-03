@@ -1200,9 +1200,27 @@ function resetAcsWifiConfigForm(){
  $('saveAcsWifiConfig').textContent='Create Config';
  $('acsWifiConfigMsg').textContent='';
 }
-function openAcsWifiConfigModal(config){
+async function loadAcsWifiVendorOptions(selectedId=''){
+ const select=$('acsWifiVendorProfile');if(!select)return;
+ try{
+  const result=await api('/api/admin/acs/vendors');
+  const profiles=Array.isArray(result.profiles)?result.profiles:[];
+  select.replaceChildren(new Option('Pilih vendor profile (opsional untuk konfigurasi lama)',''));
+  profiles.forEach(profile=>{
+   if(!Number(profile.is_active))return;
+   const label=profile.vendor_name+' — '+(profile.product_patterns||profile.product_class||profile.manufacturer||'');
+   select.add(new Option(label,String(profile.id)));
+  });
+  select.value=String(selectedId||'');
+ }catch(error){
+  select.replaceChildren(new Option('Gagal memuat vendor profile',''));
+  $('acsWifiConfigMsg').textContent='Gagal memuat vendor profile: '+error.message;
+ }
+}
+async function openAcsWifiConfigModal(config){
  initWifiTokenInput('productClasses');initWifiTokenInput('securityTypes');
  resetAcsWifiConfigForm();
+ await loadAcsWifiVendorOptions(config?.vendor_profile_id||'');
  if(config){
   $('acsWifiConfigId').value=config.id;
   wifiTokenState.productClasses=splitWifiTokens(config.product_classes);
@@ -1215,6 +1233,18 @@ function openAcsWifiConfigModal(config){
  $('acsWifiConfigModal').hidden=false;
  $('acsWifiProductClassesInput').focus();
 }
+$('acsWifiVendorProfile')?.addEventListener('change',async()=>{
+ const id=$('acsWifiVendorProfile').value;
+ if(!id)return;
+ try{
+  const result=await api('/api/admin/acs/vendors');
+  const profile=(result.profiles||[]).find(item=>String(item.id)===String(id));
+  if(profile&&!wifiTokenState.productClasses.length){
+   const patterns=String(profile.product_patterns||profile.product_class||'').split(',').map(v=>v.trim()).filter(Boolean);
+   patterns.forEach(value=>addWifiToken('productClasses',value));
+  }
+ }catch(error){$('acsWifiConfigMsg').textContent='Gagal membaca profil vendor: '+error.message;}
+});
 initWifiTokenInput('productClasses');initWifiTokenInput('securityTypes');
 const wifiPathInput=$('acsWifiPasswordPathInput');
 const wifiPathSuggestions=$('acsWifiPasswordPathSuggestions');
@@ -1253,8 +1283,8 @@ function renderAcsWifiSecurityConfigs(items){
   const firstClass=String(item.product_classes||'WiFi').split(',')[0].trim();
   avatar.textContent=(firstClass.match(/[A-Za-z0-9]/)?.[0]||'W').toUpperCase();
   const detail=document.createElement('div');
-  const name=document.createElement('div');name.className='vendor-name';name.textContent=firstClass||'WiFi Configuration';
-  const desc=document.createElement('div');desc.className='vendor-desc';desc.textContent='Product Class / ONT-ONU';
+  const name=document.createElement('div');name.className='vendor-name';name.textContent=item.vendor_name||firstClass||'WiFi Configuration';
+  const desc=document.createElement('div');desc.className='vendor-desc';desc.textContent=item.vendor_name?'Vendor Profile · '+(firstClass||'Product Class'):'Product Class / ONT-ONU';
   detail.append(name,desc);ident.append(avatar,detail);info.append(ident);tr.append(info);
 
   const password=document.createElement('td');
@@ -1289,7 +1319,7 @@ $('cancelAcsWifiConfig')?.addEventListener('click',closeAcsWifiConfigModal);
 $('acsWifiConfigModal')?.addEventListener('click',e=>{if(e.target===$('acsWifiConfigModal'))closeAcsWifiConfigModal();});
 $('saveAcsWifiConfig')?.addEventListener('click',async()=>{
  const button=$('saveAcsWifiConfig');
- const payload={id:Number($('acsWifiConfigId').value)||0,product_classes:$('acsWifiProductClasses').value.trim(),password_parameter_path:$('acsWifiPasswordPath').value.trim(),security_types_mapping:$('acsWifiSecurityTypes').value.trim()};
+ const payload={id:Number($('acsWifiConfigId').value)||0,vendor_profile_id:Number($('acsWifiVendorProfile')?.value)||0,product_classes:$('acsWifiProductClasses').value.trim(),password_parameter_path:$('acsWifiPasswordPath').value.trim(),security_types_mapping:$('acsWifiSecurityTypes').value.trim()};
  if(!payload.product_classes||!payload.password_parameter_path){$('acsWifiConfigMsg').textContent='Product Class dan Password Parameter Path wajib diisi.';return;}
  button.disabled=true;$('acsWifiConfigMsg').textContent='Menyimpan konfigurasi...';
  try{const result=await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});closeAcsWifiConfigModal();await loadAcsWifiSecurityConfigs();showAdminToast(result.message||'WiFi Security Config berhasil disimpan.','success');}
@@ -1317,7 +1347,7 @@ $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
    const security=String(item.security_types_mapping??item.security_types??'').trim();
    if(!classes||!path)throw new Error('Setiap konfigurasi harus memiliki Product Class dan Password Parameter Path.');
    const prior=existing.get(normalize(classes));
-   const payload={product_classes:classes,password_parameter_path:path,security_types_mapping:security};
+   const payload={vendor_profile_id:Number(item.vendor_profile_id)||0,product_classes:classes,password_parameter_path:path,security_types_mapping:security};
    if(prior){payload.id=Number(prior.id);updated++;}else{created++;}
    await api('/api/admin/acs/wifi-security',{method:'POST',body:JSON.stringify(payload)});
    existing.set(normalize(classes),{...payload,id:prior?.id});
