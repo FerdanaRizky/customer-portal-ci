@@ -360,3 +360,121 @@
     .vendor-modal-actions button{flex:1}
 }
 </style>
+
+
+<style>
+/* Unified compact sizing for every tab and dialog in the Vendor section. */
+#settingsPanelVendor [data-vendor-subtab]{
+    min-height:32px!important;
+    padding:6px 10px!important;
+    gap:6px!important;
+    font-size:12px!important;
+    line-height:1.2!important;
+}
+#settingsPanelVendor button{
+    min-height:30px;
+    padding:6px 9px;
+    border-radius:7px;
+    font-size:12px;
+    line-height:1.2;
+    font-weight:600;
+    gap:6px;
+}
+#settingsPanelVendor button svg,
+#settingsPanelVendor button i,
+#settingsPanelVendor button .icon,
+#settingsPanelVendor button [class*="icon-"]{
+    width:14px;
+    height:14px;
+    max-width:14px;
+    max-height:14px;
+    font-size:13px;
+    line-height:1;
+}
+#settingsPanelVendor .connection-actions{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px;
+}
+#settingsPanelVendor .connection-actions button,
+#settingsPanelVendor .vendor-list-heading .connection-actions button{
+    min-height:30px!important;
+    padding:5px 9px!important;
+    font-size:11px!important;
+    border-radius:6px!important;
+}
+#settingsPanelVendor .connection-refresh,
+#settingsPanelVendor button[aria-label*="Tampilkan"],
+#settingsPanelVendor .vendor-modal-close{
+    width:30px;
+    min-width:30px;
+    height:30px;
+    min-height:30px!important;
+    padding:0!important;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px!important;
+}
+#settingsPanelVendor .vendor-row-actions{
+    gap:5px;
+}
+#settingsPanelVendor .vendor-row-actions button{
+    min-width:29px;
+    min-height:28px!important;
+    padding:4px 8px!important;
+    font-size:11px!important;
+}
+#settingsPanelVendor .vendor-modal-actions button,
+#settingsPanelVendor #saveAcsVendorProfile,
+#settingsPanelVendor #resetAcsVendorProfile,
+#settingsPanelVendor #cancelAcsWifiConfig,
+#settingsPanelVendor #saveAcsWifiConfig{
+    min-height:32px!important;
+    padding:6px 11px!important;
+    font-size:12px!important;
+}
+#settingsPanelVendor .wifi-token button{
+    min-height:18px!important;
+    width:18px;
+    height:18px;
+    padding:0!important;
+    font-size:12px!important;
+}
+#settingsPanelVendor .wifi-suggest button{
+    min-height:30px!important;
+    width:100%;
+    padding:7px 10px!important;
+    justify-content:flex-start;
+    font-size:12px!important;
+}
+#settingsPanelVendor .vendor-management-table th{
+    padding:10px 12px;
+    font-size:10px;
+}
+#settingsPanelVendor .vendor-management-table td{
+    padding:10px 12px;
+}
+#settingsPanelVendor .vendor-avatar,
+#settingsPanelVendor .wifi-security-table .vendor-avatar{
+    width:32px;
+    height:32px;
+    flex-basis:32px;
+    font-size:12px;
+}
+#settingsPanelVendor .vendor-priority-chip{
+    min-width:27px;
+    height:27px;
+    font-size:11px;
+}
+@media(max-width:700px){
+    #settingsPanelVendor .settings-tabs[data-vendor-tabs],
+    #settingsPanelVendor nav[aria-label="Vendor configuration"]{
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    }
+    #settingsPanelVendor .connection-actions button{
+        min-height:30px!important;
+    }
+}
+</style>
