@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Libraries;
+namespace App\Libraries;
 
 final class AcsWifiSecurityConfigResolver
 {
@@ -10,7 +10,7 @@ final class AcsWifiSecurityConfigResolver
         $pattern = trim($pattern);
         if ($value === '' || $pattern === '') return false;
         if (str_contains($pattern, '*')) {
-            $regex = '/^' . str_replace('\\\\*', '.*', preg_quote($pattern, '/')) . '$/i';
+            $regex = '/^' . str_replace('\\*', '.*', preg_quote($pattern, '/')) . '$/i';
             return (bool) preg_match($regex, $value);
         }
         return strcasecmp($value, $pattern) === 0;
