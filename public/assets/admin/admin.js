@@ -1182,6 +1182,18 @@ let customerHasMore=false;
 let customerPerPage=10;
 let customerAllCache=[];
 
+function customerDeviceDetailUrl(item){
+ const slugify=value=>String(value??'').trim()
+  .replace(/[^a-zA-Z0-9-]+/g,'-')
+  .replace(/-+/g,'-')
+  .replace(/^-|-$/g,'');
+ const serial=slugify(item.serialNumber);
+ const phone=String(item.phone??'').replace(/\D/g,'');
+ const productClass=slugify(item.model);
+ if(!serial||!phone||!productClass)return '';
+ return '/admin/devices/'+[serial,phone,productClass].join('-');
+}
+
 function renderCustomers(){
  const result=$('customerResult');
  const query=$('customerSearch').value.trim().toLowerCase();
@@ -1227,8 +1239,8 @@ function renderCustomers(){
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
-     (item.serialNumber&&item.phone&&item.model
-      ? '<a class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" href="'+escapeOtpHtml('/admin/devices/'+[item.serialNumber,String(item.phone).replace(/\D/g,''),String(item.model).trim().replace(/[^a-zA-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')].join('-'))+'">⌕</a>'
+     (customerDeviceDetailUrl(item)
+      ? '<a class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" href="'+escapeOtpHtml(customerDeviceDetailUrl(item))+'">⌕</a>'
       : '<button type="button" class="customer-action view" title="Nomor serial, WhatsApp, atau model belum tersedia" aria-label="Detail ONT belum tersedia" disabled>⌕</button>')+
      '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
     '</div></td>'+
