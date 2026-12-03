@@ -490,7 +490,17 @@ class AdminController extends BaseController
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index),
+                    'channel' => $mappedSsidChannel ?? $params['Channel'] ?? null,
                     'security_options' => array_values(array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))))),
+                    'field_mappings' => [
+                        'ssid_enable' => $hasVendorMapping(['ssid_enable', 'ssid_status', 'wireless_enable']),
+                        'ssid_channel' => $hasVendorMapping(['ssid_channel', 'channel']),
+                        'ssid_name' => $hasVendorMapping(['ssid_name', 'network_name', 'ssid']),
+                        'ssid_security' => $hasVendorMapping(['ssid_security', 'security'])
+                            && trim((string) ($wifiSecurityConfig['security_types_mapping'] ?? '')) !== '',
+                        'ssid_password' => $wifiSecurityConfig !== null
+                            && trim((string) ($wifiSecurityConfig['password_parameter_path'] ?? '')) !== '',
+                    ],
                     'connected_devices' => is_numeric($connectedValue) ? (int) $connectedValue : 0,
                     'active' => $ssidIsActive,
                 ];
