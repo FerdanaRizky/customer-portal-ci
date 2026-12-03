@@ -168,7 +168,31 @@ class AdminController extends BaseController
                 ->orderBy('match_priority', 'DESC')
                 ->orderBy('id', 'ASC')
                 ->get()->getResultArray();
-            $deviceProductClass = (string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? '');
+            // Ambil identitas dari tree TR-098 atau fallback TR-181 / _deviceId.
+            $deviceInfoForVendor = $info;
+            if (!$deviceInfoForVendor && is_array($deviceTree['DeviceInfo'] ?? null)) {
+                $deviceInfoForVendor = $deviceTree['DeviceInfo'];
+            }
+            $deviceProductClass = (string) $read(
+                $deviceInfoForVendor,
+                'ProductClass',
+                $idInfo['_ProductClass'] ?? ''
+            );
+            $manufacturer = (string) $read(
+                $deviceInfoForVendor,
+                'Manufacturer',
+                $idInfo['_Manufacturer'] ?? ''
+            );
+            $deviceModel = (string) $read(
+                $deviceInfoForVendor,
+                'ModelName',
+                $idInfo['_ModelName'] ?? ''
+            );
+            $deviceOui = strtoupper(preg_replace(
+                '/[^A-Fa-f0-9]/',
+                '',
+                (string) ($idInfo['_OUI'] ?? '')
+            ));
             $vendorProfile = \App\Libraries\AcsVendorProfileResolver::resolve(
                 $vendorProfiles,
                 $manufacturer,
