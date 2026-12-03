@@ -63,6 +63,9 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->delete('admin/acs/vendors/(:num)', 'Api\\AdminController::deleteVendorProfile/$1');
     $routes->get('admin/acs/vendors/(:num)/mappings', 'Api\\AdminController::vendorParameterMappings/$1');
     $routes->put('admin/acs/vendors/(:num)/mappings', 'Api\\AdminController::saveVendorParameterMappings/$1');
+    $routes->get('admin/acs/wifi-security', 'Api\\AdminController::vendorWifiSecurityConfigs');
+    $routes->post('admin/acs/wifi-security', 'Api\\AdminController::saveVendorWifiSecurityConfig');
+    $routes->delete('admin/acs/wifi-security/(:num)', 'Api\\AdminController::deleteVendorWifiSecurityConfig/$1');
     $routes->post('admin/hioso/test', 'Api\\AdminController::testHiosoConnection');
     $routes->get('admin/hioso/onus', 'Api\\AdminController::hiosoOnus');
     $routes->post('admin/logo', 'Api\\AdminController::uploadLogo');
