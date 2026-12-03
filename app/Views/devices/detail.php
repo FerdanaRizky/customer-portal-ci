@@ -329,6 +329,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
       <div class="dd-kv"><span>Connected</span><strong><?= esc($showValue($item['connected_devices'] ?? null, '0')) ?></strong></div>
       <div style="display:flex;justify-content:flex-end;margin-top:10px">
        <button class="dd-btn" type="button" data-ssid-edit
+        data-ssid-label="<?= esc((string) ($item['name'] ?? 'SSID ' . ($index + 1))) ?>"
         data-ssid-family="<?= esc((string) ($item['family'] ?? '')) ?>"
         data-ssid-index="<?= esc((string) ($item['index'] ?? '')) ?>"
         data-ssid-name="<?= esc((string) ($item['network_name'] ?? '')) ?>"
