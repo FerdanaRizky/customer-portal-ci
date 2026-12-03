@@ -327,7 +327,10 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const sendDeviceAction=async(action,payload={})=>{
   if(!deviceId){alert('Device ID GenieACS tidak tersedia.');return;}
   const endpoint=action==='refresh'?"<?= site_url('api/admin/genieacs/device/refresh') ?>":"<?= site_url('api/admin/genieacs/device/tag') ?>";
-  const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({deviceId,...payload})});
+  const csrfCookie=(document.cookie.split('; ').find(row=>row.startsWith('csrf_cookie_name='))||'').split('=').slice(1).join('=');
+  const headers={'Content-Type':'application/json','Accept':'application/json'};
+  if(csrfCookie)headers['X-CSRF-TOKEN']=decodeURIComponent(csrfCookie);
+  const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({deviceId,...payload})});
   const raw=await response.text();
   let result;
   try{result=JSON.parse(raw);}catch(e){
@@ -378,9 +381,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   if(!window.confirm('Kirim perubahan SSID '+index+' ke GenieACS sekarang?'))return;
   button.disabled=true;
   try{
+   const csrfCookie=(document.cookie.split('; ').find(row=>row.startsWith('csrf_cookie_name='))||'').split('=').slice(1).join('=');
+   const headers={'Content-Type':'application/json','Accept':'application/json'};
+   if(csrfCookie)headers['X-CSRF-TOKEN']=decodeURIComponent(csrfCookie);
    const response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",{
-    method:'POST',credentials:'same-origin',
-    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    method:'POST',credentials:'same-origin',headers,
     body:JSON.stringify({deviceId,family,index,values})
    });
    const raw=await response.text();
