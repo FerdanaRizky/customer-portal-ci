@@ -3498,9 +3498,11 @@ class AdminController extends BaseController
     {
         if ($r = $this->guard()) return $r;
         $d = $this->request->getJSON(true) ?: $this->request->getPost();
-        return $this->saveNetworkMapNodeWithData(is_array($d) ? $d : []); 
+        return $this->saveNetworkMapNodeWithData(is_array($d) ? $d : []);
     }
-        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+
+    private function saveNetworkMapNodeWithData(array $d)
+    {
         $type = strtolower(trim((string) ($d['node_type'] ?? '')));
         $name = trim((string) ($d['name'] ?? ''));
         $lat = $d['latitude'] ?? null;
