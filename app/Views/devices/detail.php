@@ -28,7 +28,9 @@ $showValue = static function ($value, string $fallback = '—'): string {
 };
 $rxPower = $device['rx_power'] ?? null;
 $rxNumber = is_numeric($rxPower) ? (float) $rxPower : null;
-$signalLabel = $rxNumber === null ? 'Unknown' : ($rxNumber >= -23 ? 'Excellent' : ($rxNumber >= -26 ? 'Fair' : 'Poor'));
+$rxExcellent = is_numeric($device['rx_excellent'] ?? null) ? (float) $device['rx_excellent'] : -25;
+$rxFair = is_numeric($device['rx_fair'] ?? null) ? (float) $device['rx_fair'] : -26;
+$signalLabel = $rxNumber === null ? 'Unknown' : ($rxNumber >= $rxExcellent ? 'Excellent' : ($rxNumber >= $rxFair ? 'Fair' : 'Poor'));
 $signalClass = $signalLabel === 'Excellent' ? 'good' : ($signalLabel === 'Fair' ? 'fair' : ($signalLabel === 'Poor' ? 'poor' : 'neutral'));
 $activeCount = isset($device['active_device_count']) && is_numeric($device['active_device_count'])
     ? (int) $device['active_device_count'] : count($activeDevices);
