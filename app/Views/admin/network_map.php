@@ -1,0 +1,326 @@
+<?= $this->include('admin/partials/layout_start') ?>
+
+<div class="network-map-page" id="networkMapApp">
+<style>
+.network-map-page{--nm-line:var(--border);--nm-muted:var(--muted);color:var(--text)}
+.nm-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.nm-actions,.nm-views{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nm-btn{border:0;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:7px}
+.nm-btn:disabled{opacity:.55;cursor:not-allowed}
+.nm-search{width:min(480px,100%);padding:10px 12px;border:1px solid var(--nm-line);border-radius:9px;background:var(--surface);color:var(--text)}
+.nm-view-btn{background:var(--surface);border:1px solid var(--nm-line);color:var(--muted);padding:9px 14px;border-radius:8px;cursor:pointer}
+.nm-view-btn.active{background:#2563eb;border-color:#2563eb;color:white}
+.nm-card{background:var(--surface);border:1px solid var(--nm-line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.nm-map-wrap{position:relative;height:min(68vh,760px);min-height:420px;background:#dbeafe}
+#nmMap{height:100%;width:100%;z-index:1}
+.nm-map-controls{position:absolute;z-index:500;right:14px;top:14px;display:grid;gap:7px}
+.nm-map-controls button{border:0;background:#fff;color:#1e293b;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 8px #0002;cursor:pointer}
+.nm-filter{position:absolute;z-index:500;left:14px;bottom:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:10px;padding:12px;box-shadow:0 4px 15px #0003;min-width:180px}
+.nm-filter label{display:flex;align-items:center;gap:8px;font-size:11px;margin:6px 0;color:var(--text)}
+.nm-legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.nm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.nm-stat{background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.nm-stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}
+.nm-stat strong{display:block;font-size:21px;margin-top:4px}
+.nm-stat-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:none}
+.nm-list-panel{padding:14px}
+.nm-table-wrap{overflow:auto}
+.nm-table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
+.nm-table th,.nm-table td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--nm-line);white-space:nowrap}
+.nm-table th{color:var(--muted);font-size:10px;text-transform:uppercase}
+.nm-pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:#dcfce7;color:#166534}
+.nm-pill.inactive{background:#e2e8f0;color:#475569}.nm-pill.maintenance{background:#fef3c7;color:#92400e}
+.nm-row-actions{display:flex;gap:6px}.nm-row-actions button{padding:6px 9px;font-size:10px;border-radius:6px;border:1px solid var(--nm-line);background:var(--surface);color:var(--text);cursor:pointer}
+.nm-settings{padding:18px;display:grid;gap:16px}
+.nm-settings-section{background:var(--surface);border:1px solid var(--nm-line);border-radius:12px;padding:18px}
+.nm-grid2,.nm-grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nm-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nm-field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+.nm-field input,.nm-field select,.nm-field textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--nm-line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.nm-field textarea{min-height:74px;resize:vertical}
+.nm-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px;flex-wrap:wrap}
+.nm-modal{position:fixed;inset:0;z-index:10080;background:#020617bb;display:none;align-items:center;justify-content:center;padding:16px}
+.nm-modal.open{display:flex}
+.nm-dialog{width:min(100%,640px);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
+.nm-dialog h2{font-size:17px;margin:0 0 16px}
+.nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
+.nm-hidden{display:none!important}
+.nm-toast{position:fixed;z-index:11000;right:20px;top:20px;background:#10251f;color:#d1fae5;border:1px solid #166534;border-radius:10px;padding:12px 16px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 12px 35px #0005;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none;font-size:12px}
+.nm-toast.show{opacity:1;transform:translateY(0)}.nm-toast.error{background:#2a151b;color:#fee2e2;border-color:#7f1d1d}
+.nm-marker{width:30px;height:30px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0006}
+@media(max-width:760px){.nm-map-wrap{height:58vh;min-height:380px}.nm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nm-grid2,.nm-grid3{grid-template-columns:1fr}.nm-toolbar{align-items:flex-start}}
+</style>
+
+<div class="nm-toolbar">
+ <div class="nm-actions">
+  <button class="nm-btn" style="background:#0d9488" id="nmSearchToggle">⌕ Search</button>
+  <button class="nm-btn" style="background:#9810ed" data-add-type="server">＋ Server</button>
+  <button class="nm-btn" style="background:#2563eb" data-add-type="odc">＋ ODC</button>
+  <button class="nm-btn" style="background:#06b6d4" data-add-type="odp">＋ ODP</button>
+  <button class="nm-btn" style="background:#16a34a" data-add-type="ont">＋ ONT</button>
+  <button class="nm-btn" style="background:#4f46e5" id="nmDrawLine">ϟ Fiber Line</button>
+ </div>
+ <div class="nm-views">
+  <button type="button" class="nm-view-btn active" data-view="map">▧ Map</button>
+  <button type="button" class="nm-view-btn" data-view="list">☰ List</button>
+  <button type="button" class="nm-view-btn" data-view="settings">⚙ Settings</button>
+ </div>
+</div>
+<div class="nm-toolbar nm-hidden" id="nmSearchRow">
+ <input class="nm-search" id="nmSearch" placeholder="Cari nama, kode, alamat, atau pelanggan...">
+ <select id="nmTypeFilter" class="nm-search" style="width:170px"><option value="">Semua Tipe</option><option value="server">Server/OLT</option><option value="odc">ODC</option><option value="odp">ODP</option><option value="ont">ONT</option></select>
+ <button type="button" class="nm-view-btn" id="nmResetFilters">Reset Filter</button>
+</div>
+
+<div id="nmMapView">
+ <div class="nm-card nm-map-wrap">
+  <div id="nmMap" aria-label="Peta jaringan fiber"></div>
+  <div class="nm-map-controls">
+   <button id="nmSatellite">Satellite</button>
+   <button id="nmStreet">Street</button>
+   <button id="nmLocate">◎ Center</button>
+  </div>
+  <div class="nm-filter">
+   <strong style="font-size:11px">Filter Tampilan</strong>
+   <label><input type="checkbox" data-layer-filter="server" checked><span class="nm-legend-dot" style="background:#9333ea"></span> Server/OLT</label>
+   <label><input type="checkbox" data-layer-filter="odc" checked><span class="nm-legend-dot" style="background:#2563eb"></span> ODC Cabinets</label>
+   <label><input type="checkbox" data-layer-filter="odp" checked><span class="nm-legend-dot" style="background:#06b6d4"></span> ODP Boxes</label>
+   <label><input type="checkbox" data-layer-filter="ont" checked><span class="nm-legend-dot" style="background:#16a34a"></span> ONT Devices</label>
+   <label><input type="checkbox" data-layer-filter="lines" checked><span class="nm-legend-dot" style="background:#7c3aed"></span> Fiber Lines</label>
+  </div>
+ </div>
+ <div class="nm-stats" id="nmStats">
+  <div class="nm-stat"><div><small>Servers/OLT</small><strong id="nmCountServer">0</strong><small>Active nodes</small></div><span class="nm-stat-icon" style="background:#f3e8ff;color:#9333ea">▣</span></div>
+  <div class="nm-stat"><div><small>ODC Cabinets</small><strong id="nmCountOdc">0</strong><small>Distribution points</small></div><span class="nm-stat-icon" style="background:#dbeafe;color:#1e40af">▤</span></div>
+  <div class="nm-stat"><div><small>ODP Boxes</small><strong id="nmCountOdp">0</strong><small>Drop points</small></div><span class="nm-stat-icon" style="background:#cffafe;color:#0891b2">▦</span></div>
+  <div class="nm-stat"><div><small>ONT Devices</small><strong id="nmCountOnt">0</strong><small>Customer units</small></div><span class="nm-stat-icon" style="background:#dcfce7;color:#16a34a">⌁</span></div>
+ </div>
+</div>
+
+<div id="nmListView" class="nm-card nm-list-panel nm-hidden">
+ <div class="nm-toolbar"><strong>Daftar Infrastruktur</strong><button class="nm-view-btn" id="nmExport">⇩ Export Map</button></div>
+ <div class="nm-table-wrap"><table class="nm-table"><thead><tr><th>Tipe</th><th>Nama</th><th>Kode</th><th>Lokasi</th><th>Parent</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="nmRows"><tr><td colspan="8">Memuat data...</td></tr></tbody></table></div>
+</div>
+
+<div id="nmSettingsView" class="nm-card nm-settings nm-hidden">
+ <section class="nm-settings-section">
+  <h3>Center Coordinates</h3><p class="nm-note">Titik tengah yang digunakan saat halaman peta pertama kali dibuka.</p>
+  <div class="nm-grid2">
+   <div class="nm-field"><label>Latitude</label><input type="number" step="0.0000001" id="nmCenterLat"></div>
+   <div class="nm-field"><label>Longitude</label><input type="number" step="0.0000001" id="nmCenterLng"></div>
+  </div>
+ </section>
+ <section class="nm-settings-section">
+  <h3>Zoom Levels</h3>
+  <div class="nm-grid3">
+   <div class="nm-field"><label>Max Zoom In</label><input type="number" min="1" max="22" id="nmMaxIn"></div>
+   <div class="nm-field"><label>Max Zoom Out</label><input type="number" min="1" max="21" id="nmMaxOut"></div>
+   <div class="nm-field"><label>Default Zoom</label><input type="number" min="1" max="22" id="nmDefaultZoom"></div>
+  </div>
+  <div class="nm-form-actions"><button class="nm-btn" style="background:#2563eb" id="nmSaveSettings">▣ Save Settings</button></div>
+ </section>
+ <section class="nm-settings-section">
+  <h3>Map Data Management</h3>
+  <div class="nm-grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+   <button class="nm-btn" style="background:#16a34a;justify-content:center" id="nmExportSettings">⇩ Export Map</button>
+   <button class="nm-btn" style="background:#ea580c;justify-content:center" id="nmExportKml">⇧ Export KML</button>
+   <button class="nm-btn" style="background:#2563eb;justify-content:center" id="nmImport">⇧ Import Map</button>
+   <button class="nm-btn" style="background:#dc2626;justify-content:center" id="nmResetView">↻ Reset View</button>
+   <input type="file" id="nmImportFile" accept="application/json,.json" hidden>
+  </div>
+  <p class="nm-note">Export/Import menyimpan node Server/OLT, ODC, ODP, ONT, jalur fiber, dan pengaturan peta. Import menambahkan data ke data yang sudah ada, bukan menghapus data lama.</p>
+ </section>
+</div>
+
+<div class="nm-modal" id="nmNodeModal" aria-hidden="true">
+ <form class="nm-dialog" id="nmNodeForm">
+  <h2 id="nmNodeTitle">Tambah Lokasi</h2>
+  <input type="hidden" id="nmNodeId">
+  <div class="nm-grid2">
+   <div class="nm-field"><label>Tipe</label><select id="nmNodeType"><option value="server">Server/OLT</option><option value="odc">ODC</option><option value="odp">ODP</option><option value="ont">ONT / Lokasi Pelanggan</option></select></div>
+   <div class="nm-field"><label>Nama / Label *</label><input id="nmNodeName" maxlength="160" required></div>
+   <div class="nm-field"><label>Kode</label><input id="nmNodeCode" maxlength="100"></div>
+   <div class="nm-field"><label>Parent ODC / ODP / Server</label><select id="nmParent"><option value="">Tidak ada</option></select></div>
+   <div class="nm-field"><label>Latitude *</label><input id="nmNodeLat" type="number" step="0.0000001" min="-90" max="90" required></div>
+   <div class="nm-field"><label>Longitude *</label><input id="nmNodeLng" type="number" step="0.0000001" min="-180" max="180" required></div>
+   <div class="nm-field"><label>GenieACS Device ID (untuk ONT)</label><input id="nmDeviceId" maxlength="512" placeholder="Opsional"></div>
+   <div class="nm-field"><label>Customer ID (opsional)</label><input id="nmCustomerId" type="number" min="1"></div>
+   <div class="nm-field"><label>Alamat</label><input id="nmAddress" maxlength="500"></div>
+   <div class="nm-field"><label>Status</label><select id="nmStatus"><option value="active">Active</option><option value="inactive">Inactive</option><option value="maintenance">Maintenance</option></select></div>
+   <div class="nm-field"><label>Kapasitas Port</label><input id="nmCapacity" type="number" min="0"></div>
+   <div class="nm-field"><label>Port Terpakai</label><input id="nmUsed" type="number" min="0" value="0"></div>
+   <div class="nm-field" style="grid-column:1/-1"><label>Catatan</label><textarea id="nmNotes"></textarea></div>
+  </div>
+  <p class="nm-note">Untuk menentukan koordinat, tutup form lalu klik lokasi pada peta. Saat form dibuka dari tombol tambah, koordinat awal mengikuti titik tengah peta.</p>
+  <div class="nm-form-actions"><button type="button" class="nm-view-btn" id="nmCancel">Batal</button><button type="submit" class="nm-btn" style="background:#2563eb" id="nmSaveNode">Simpan Lokasi</button></div>
+ </form>
+</div>
+<div class="nm-modal" id="nmLineModal" aria-hidden="true">
+ <form class="nm-dialog" id="nmLineForm">
+  <h2>Tambah Fiber Line</h2>
+  <div class="nm-field"><label>Nama Jalur *</label><input id="nmLineName" required maxlength="160" placeholder="Contoh: Feeder Modong - ODP-01"></div>
+  <div class="nm-field"><label>Tipe Jalur</label><select id="nmLineType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div>
+  <p class="nm-note">Setelah klik Mulai Gambar, klik minimal dua titik di peta. Klik Selesai jika sudah.</p>
+  <div class="nm-form-actions"><button type="button" class="nm-view-btn" id="nmCancelLine">Batal</button><button type="button" class="nm-btn" style="background:#4f46e5" id="nmStartLine">Mulai Gambar</button><button type="button" class="nm-btn nm-hidden" style="background:#16a34a" id="nmFinishLine">Selesai</button></div>
+ </form>
+</div>
+<div class="nm-toast" id="nmToast" role="status"></div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function(){
+'use strict';
+const root=document.getElementById('networkMapApp');if(!root||!window.L)return;
+const apiBase="<?= site_url('api/admin/network-map') ?>";
+const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
+const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
+const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
+let data={nodes:[],lines:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
+let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null;
+const $=id=>root.querySelector('#'+id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const toast=(message,error=false)=>{const el=$('nmToast');el.textContent=message;el.classList.toggle('error',error);el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show','error'),3000);};
+const map=L.map('nmMap',{zoomControl:true,preferCanvas:true}).setView([-7.4572112,112.646278],18);
+const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'&copy; OpenStreetMap contributors'});
+const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:22,attribution:'&copy; Google Maps'});
+street.addTo(map);
+const layers={server:L.layerGroup().addTo(map),odc:L.layerGroup().addTo(map),odp:L.layerGroup().addTo(map),ont:L.layerGroup().addTo(map),lines:L.layerGroup().addTo(map)};
+const request=async(path,method='GET',body=null)=>{
+ const options={method,credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-TOKEN':csrfToken}};
+ if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ const response=await fetch(path.startsWith('http')?path:apiBase+path,options);
+ const raw=await response.text();let result;try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
+ if(!response.ok||!result.success)throw new Error(result.message||('HTTP '+response.status));return result;
+};
+const number=(value,dec=5)=>Number(value).toFixed(dec);
+const nodePopup=node=>'<div style="min-width:190px;color:#172033"><strong>'+esc(node.name)+'</strong><div>'+labels[node.node_type]+'</div><div style="font-size:11px;margin:5px 0">'+esc(node.code||'')+'</div><div style="font-size:11px">'+number(node.latitude,6)+', '+number(node.longitude,6)+'</div><div style="margin-top:8px"><button type="button" onclick="window.nmEditNode('+Number(node.id)+')">Edit</button></div></div>';
+const updateStats=()=>{
+ ['server','odc','odp','ont'].forEach(type=>$(type==='server'?'nmCountServer':type==='odc'?'nmCountOdc':type==='odp'?'nmCountOdp':'nmCountOnt').textContent=data.nodes.filter(n=>n.node_type===type).length);
+};
+const filteredNodes=()=>{
+ const q=$('nmSearch').value.trim().toLowerCase(),type=$('nmTypeFilter').value;
+ return data.nodes.filter(n=>(!type||n.node_type===type)&&(!q||[n.name,n.code,n.address,n.notes].some(v=>String(v||'').toLowerCase().includes(q))));
+};
+const renderMap=()=>{
+ Object.values(layers).forEach(layer=>layer.clearLayers());markers=[];lineLayers=[];
+ const visible=filteredNodes();
+ visible.forEach(node=>{
+  const layer=layers[node.node_type];if(!layer)return;
+  const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));
+  marker.addTo(layer);markers.push(marker);
+ });
+ data.lines.forEach(line=>{
+  let coords=[];try{coords=JSON.parse(line.coordinates||'[]');}catch(e){}
+  if(!Array.isArray(coords)||coords.length<2)return;
+  const poly=L.polyline(coords.map(p=>[Number(p.lat),Number(p.lng)]),{color:line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed'),weight:4,opacity:.85});
+  poly.bindPopup('<strong>'+esc(line.name)+'</strong><br>'+esc(line.path_type));
+  poly.addTo(layers.lines);lineLayers.push(poly);
+ });
+};
+const renderList=()=>{
+ const rows=$('nmRows');rows.replaceChildren();
+ const nodes=filteredNodes();
+ if(!nodes.length){rows.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted)">Belum ada data lokasi yang sesuai.</td></tr>';return;}
+ nodes.forEach(n=>{
+  const parent=data.nodes.find(p=>Number(p.id)===Number(n.parent_id));
+  const tr=document.createElement('tr');
+  const values=[labels[n.node_type],n.name||'-',n.code||'-',number(n.latitude,6)+', '+number(n.longitude,6),parent?.name||'-',(n.capacity==null?'-':(n.used_ports||0)+' / '+n.capacity),n.status||'active'];
+  values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0){td.innerHTML='<span class="nm-pill">'+esc(v)+'</span>';}if(i===6){td.innerHTML='<span class="nm-pill '+(v==='active'?'':v==='maintenance'?'maintenance':'inactive')+'">'+esc(v)+'</span>';}tr.append(td);});
+  const actions=document.createElement('td');actions.innerHTML='<div class="nm-row-actions"><button data-edit="'+n.id+'">Edit</button><button data-delete="'+n.id+'">Hapus</button><button data-zoom="'+n.id+'">Zoom</button></div>';tr.append(actions);rows.append(tr);
+ });
+ rows.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openNodeForm(data.nodes.find(n=>Number(n.id)===Number(b.dataset.edit)))));
+ rows.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteNode(Number(b.dataset.delete))));
+ rows.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>{const n=data.nodes.find(x=>Number(x.id)===Number(b.dataset.zoom));map.setView([n.latitude,n.longitude],19);$('nmViewMap').click();}));
+};
+const renderAll=()=>{renderMap();renderList();updateStats();};
+const setView=view=>{
+ $('nmMapView').classList.toggle('nm-hidden',view!=='map');
+ $('nmListView').classList.toggle('nm-hidden',view!=='list');
+ $('nmSettingsView').classList.toggle('nm-hidden',view!=='settings');
+ root.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ if(view==='map')setTimeout(()=>map.invalidateSize(),100);
+};
+root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
+const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
+const parentOptions=(selected='')=>{
+ const select=$('nmParent');select.innerHTML='<option value="">Tidak ada</option>';
+ data.nodes.filter(n=>['server','odc','odp'].includes(n.node_type)).forEach(n=>{const o=document.createElement('option');o.value=n.id;o.textContent=labels[n.node_type]+' — '+n.name;if(String(n.id)===String(selected))o.selected=true;select.append(o);});
+};
+const openNodeForm=(node=null,type='odc')=>{
+ $('nmNodeForm').reset();$('nmNodeId').value=node?.id||'';
+ $('nmNodeTitle').textContent=(node?'Edit ':'Tambah ')+(labels[node?.node_type||type]||'Lokasi');
+ $('nmNodeType').value=node?.node_type||type;$('nmNodeName').value=node?.name||'';
+ $('nmNodeCode').value=node?.code||'';$('nmNodeLat').value=node?.latitude??map.getCenter().lat;$('nmNodeLng').value=node?.longitude??map.getCenter().lng;
+ $('nmDeviceId').value=node?.genieacs_device_id||'';$('nmCustomerId').value=node?.customer_id||'';
+ $('nmAddress').value=node?.address||'';$('nmStatus').value=node?.status||'active';$('nmCapacity').value=node?.capacity??'';$('nmUsed').value=node?.used_ports??0;$('nmNotes').value=node?.notes||'';
+ parentOptions(node?.parent_id||'');openModal($('nmNodeModal'));
+};
+window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
+root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
+map.on('click',event=>{
+ if(drawMode){drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});if(draftLine)draftLine.setLatLngs(drawnPoints.map(p=>[p.lat,p.lng]));return;}
+ const active=root.querySelector('#nmNodeModal.open');
+ if(active){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
+});
+$('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
+$('nmNodeForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
+ const payload={id:Number($('nmNodeId').value)||0,node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value.trim(),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
+ try{await request('/nodes','POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
+});
+const deleteNode=async id=>{
+ if(!window.confirm('Hapus lokasi ini dari peta?'))return;
+ try{await request('/nodes/'+id,'DELETE');await load();toast('Lokasi berhasil dihapus.');}catch(e){toast(e.message,true);}
+};
+const closeLine=()=>{drawMode=false;drawnPoints=[];if(draftLine){map.removeLayer(draftLine);draftLine=null;}};
+$('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();openModal($('nmLineModal'));});
+$('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
+$('nmStartLine').addEventListener('click',()=>{
+ if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
+ drawMode=true;drawnPoints=[];draftLine=L.polyline([],{color:'#f97316',weight:4,dashArray:'7 6'}).addTo(map);
+ $('nmStartLine').classList.add('nm-hidden');$('nmFinishLine').classList.remove('nm-hidden');toast('Klik beberapa titik pada peta untuk menggambar jalur.');
+});
+$('nmFinishLine').addEventListener('click',async()=>{
+ if(drawnPoints.length<2){toast('Pilih minimal dua titik jalur.',true);return;}
+ try{await request('/lines','POST',{name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,coordinates:drawnPoints});closeLine();closeModal($('nmLineModal'));$('nmStartLine').classList.remove('nm-hidden');$('nmFinishLine').classList.add('nm-hidden');await load();toast('Fiber Line berhasil disimpan.');}catch(e){toast(e.message,true);}
+});
+root.querySelectorAll('[data-layer-filter]').forEach(cb=>cb.addEventListener('change',()=>{const name=cb.dataset.layerFilter;const layer=layers[name];if(cb.checked)map.addLayer(layer);else map.removeLayer(layer);}));
+$('nmSearchToggle').addEventListener('click',()=>$('nmSearchRow').classList.toggle('nm-hidden'));
+$('nmSearch').addEventListener('input',renderAll);$('nmTypeFilter').addEventListener('change',renderAll);
+$('nmResetFilters').addEventListener('click',()=>{$('nmSearch').value='';$('nmTypeFilter').value='';renderAll();});
+$('nmSatellite').addEventListener('click',()=>{map.removeLayer(street);satellite.addTo(map);});
+$('nmStreet').addEventListener('click',()=>{map.removeLayer(satellite);street.addTo(map);});
+$('nmLocate').addEventListener('click',()=>map.setView([Number(data.settings.center_latitude),Number(data.settings.center_longitude)],Number(data.settings.default_zoom)));
+$('nmSaveSettings').addEventListener('click',async()=>{
+ const payload={center_latitude:Number($('nmCenterLat').value),center_longitude:Number($('nmCenterLng').value),max_zoom_in:Number($('nmMaxIn').value),max_zoom_out:Number($('nmMaxOut').value),default_zoom:Number($('nmDefaultZoom').value)};
+ try{await request('/settings','PUT',payload);data.settings={...data.settings,...payload};map.setMaxZoom(payload.max_zoom_in);map.setMinZoom(payload.max_zoom_out);toast('Pengaturan peta berhasil disimpan.');}catch(e){toast(e.message,true);}
+});
+const download=(name,content,type)=>{const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);};
+const exportMap=()=>download('network-map-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:1,nodes:data.nodes,lines:data.lines,settings:data.settings},null,2),'application/json');
+$('nmExport').addEventListener('click',exportMap);$('nmExportSettings').addEventListener('click',exportMap);
+$('nmExportKml').addEventListener('click',()=>{
+ const placemarks=data.nodes.map(n=>'<Placemark><name>'+esc(n.name)+'</name><Point><coordinates>'+n.longitude+','+n.latitude+',0</coordinates></Point></Placemark>');
+ const paths=data.lines.map(l=>{let pts=[];try{pts=JSON.parse(l.coordinates);}catch(e){}return '<Placemark><name>'+esc(l.name)+'</name><LineString><tessellate>1</tessellate><coordinates>'+pts.map(p=>p.lng+','+p.lat+',0').join(' ')+'</coordinates></LineString></Placemark>';});
+ download('network-map.kml','<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+paths.join('')+'</Document></kml>','application/vnd.google-earth.kml+xml');
+});
+$('nmImport').addEventListener('click',()=>$('nmImportFile').click());
+$('nmImportFile').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{const parsed=JSON.parse(await f.text());if(!window.confirm('Import menambahkan semua node dan Fiber Line ke data yang sudah ada. Lanjutkan?'))return;const result=await request('/import','POST',{nodes:parsed.nodes||[],lines:parsed.lines||[]});await load();toast(result.message||'Import selesai.');}catch(err){toast(err.message,true);}finally{e.target.value='';}
+});
+$('nmResetView').addEventListener('click',()=>{$('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;toast('Form pengaturan dikembalikan ke nilai tersimpan.');});
+async function load(){
+ const r=await request('');data.nodes=Array.isArray(r.nodes)?r.nodes:[];data.lines=Array.isArray(r.lines)?r.lines:[];data.settings={...data.settings,...(r.settings||{})};
+ $('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;
+ map.setView([Number(data.settings.center_latitude),Number(data.settings.center_longitude)],Number(data.settings.default_zoom));map.setMaxZoom(Number(data.settings.max_zoom_in));map.setMinZoom(Number(data.settings.max_zoom_out));
+ renderAll();
+}
+load().catch(e=>toast(e.message,true));
+})();
+</script>
+
+<?= $this->include('admin/partials/layout_end') ?>
