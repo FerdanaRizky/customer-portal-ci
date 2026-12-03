@@ -547,7 +547,7 @@ class AdminController extends BaseController
                 'success' => true,
                 'admin' => session('admin'),
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Admin status endpoint gagal: {error}', [
                 'error' => $e->getMessage(),
             ]);
@@ -1836,7 +1836,7 @@ class AdminController extends BaseController
                 'taskId' => $result['taskId'] ?? '',
                 'httpStatus' => $result['httpStatus'] ?? null,
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Device detail refresh gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json([
                 'success' => false,
