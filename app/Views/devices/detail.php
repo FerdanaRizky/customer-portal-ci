@@ -78,7 +78,19 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 .dd-notice{margin-top:12px;padding:11px;border:1px solid rgba(234,179,8,.45);background:rgba(234,179,8,.07);color:#eab308;border-radius:8px;font-size:10px}
 .dd-notice span{color:var(--dd-muted)}
 .dd-wan-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--dd-line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px}
-.dd-wan-footer .dd-inline-actions{margin-left:auto}.dd-binding-groups{display:flex;gap:14px;flex:1;min-width:180px;flex-wrap:wrap}.dd-binding-row{display:flex;gap:7px;align-items:center}.dd-binding-row small{color:var(--dd-muted);font-size:10px}
+.dd-wan-footer .dd-inline-actions{margin-left:auto}
+ .dd-wan-bindings{display:block}
+ .dd-binding-title{font-weight:700;font-size:11px;margin-bottom:10px}
+ .dd-binding-panel{border:1px solid var(--dd-line);border-radius:8px;padding:10px;margin:8px 0}
+ .dd-binding-panel>strong{display:block;font-size:10px;margin-bottom:9px}
+ .dd-binding-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .dd-binding-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px}
+ .dd-binding-tile span{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--dd-line);border-radius:4px;font-size:10px}
+ .dd-binding-tile small{font-size:8px;color:var(--dd-muted)}
+ .dd-binding-empty{font-size:10px;color:var(--dd-muted);padding:8px 0}
+ .dd-ip-link{color:var(--dd-blue);text-decoration:underline}
+ .dd-wan-footer .dd-inline-actions{margin-top:12px}
+ @media(max-width:520px){.dd-binding-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}.dd-binding-groups{display:flex;gap:14px;flex:1;min-width:180px;flex-wrap:wrap}.dd-binding-row{display:flex;gap:7px;align-items:center}.dd-binding-row small{color:var(--dd-muted);font-size:10px}
 .dd-system-stack{display:grid;gap:14px}
 .dd-system-card{border:1px solid var(--dd-line);border-radius:11px;padding:14px;background:var(--dd-card);border-top:3px solid var(--dd-purple)}
 .dd-system-card.user{border-top-color:var(--dd-green)}
@@ -160,7 +172,20 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <?php
       $wanIpItems = array_values(array_filter($wanItems, static fn($item) => strtoupper((string) ($item['kind'] ?? 'IP')) === 'IP'));
       $wanPppItems = array_values(array_filter($wanItems, static fn($item) => strtoupper((string) ($item['kind'] ?? '')) === 'PPP'));
-      $renderWanGroup = static function(array $items, string $heading, string $kind) use ($showValue): void {
+      $renderBindingTiles = static function(array $items, string $title, string $prefix): void {
+        echo '<div class="dd-binding-panel"><strong>' . esc($title) . '</strong>';
+        if (!$items) {
+          echo '<div class="dd-binding-empty">Data binding belum tersedia dari GenieACS.</div>';
+        } else {
+          echo '<div class="dd-binding-tiles">';
+          foreach ($items as $item) {
+            echo '<div class="dd-binding-tile"><span>' . esc((string) $item) . '</span><small>' . esc((string) $item) . '</small></div>';
+          }
+          echo '</div>';
+        }
+        echo '</div>';
+      };
+      $renderWanGroup = static function(array $items, string $heading, string $kind) use ($showValue, $renderBindingTiles): void {
         echo '<section class="dd-config-group"><h3>' . esc($heading) . '</h3>';
         if (!$items) { echo '<div class="dd-empty">Data ' . esc($heading) . ' belum tersedia.</div></section>'; return; }
         foreach ($items as $entry) {
@@ -168,20 +193,35 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
           $fields = is_array($entry['fields'] ?? null) ? $entry['fields'] : [];
           $orderedFields = $kind === 'PPP' ? ['VLAN','Username','IP Address','Service','Type','NAT'] : ['VLAN','IP Address','Service','Type','NAT'];
           $fieldCount = 0;
-          echo '<article class="dd-wan-card ' . ($kind === 'PPP' ? 'ppp' : 'ip') . '"><div class="dd-wan-card-head"><div><span class="dd-wan-icon">' . ($kind === 'PPP' ? 'ϟ' : '◎') . '</span><div><strong>' . esc($instance) . '</strong><small>' . ($kind === 'PPP' ? 'PPP Connection' : 'IP Connection') . '</small></div></div><span class="dd-pill">● ' . (!empty($entry['active']) ? 'Active' : 'Inactive') . '</span></div><div class="dd-wan-fields">';
+          echo '<article class="dd-wan-card ' . ($kind === 'PPP' ? 'ppp' : 'ip') . '"><div class="dd-wan-card-head"><div><span class="dd-wan-icon">' . ($kind === 'PPP' ? 'ϟ' : '◎') . '</span><div><strong>' . esc($instance) . '</strong><small>' . ($kind === 'PPP' ? 'PPP Connection' : 'IP Connection') . '</small></div></div><span class="dd-pill ' . (!empty($entry['active']) ? '' : 'neutral') . '">● ' . (!empty($entry['active']) ? 'Active' : 'Inactive') . '</span></div><div class="dd-wan-fields">';
           foreach ($orderedFields as $fieldName) {
-            if (!array_key_exists($fieldName, $fields)) continue;
-            $fieldValue = $fields[$fieldName];
-            if ($fieldName === 'NAT' && is_bool($fieldValue)) $fieldValue = $fieldValue ? 'Enabled' : 'Disabled';
-            echo '<div class="dd-wan-field"><small>' . esc($fieldName) . '</small><strong>' . esc($showValue($fieldValue)) . '</strong></div>';
+            $fieldValue = $fields[$fieldName] ?? 'N/A';
+            if ($fieldName === 'NAT') {
+              $natText = is_bool($fieldValue)
+                ? ($fieldValue ? 'Enabled' : 'Disabled')
+                : (in_array(strtolower((string) $fieldValue), ['true','1','enabled'], true) ? 'Enabled'
+                  : (in_array(strtolower((string) $fieldValue), ['false','0','disabled'], true) ? 'Disabled' : $fieldValue));
+              $fieldValue = $natText;
+            }
+            echo '<div class="dd-wan-field"><small>' . esc($fieldName) . '</small><strong>';
+            if ($fieldName === 'IP Address' && filter_var((string) $fieldValue, FILTER_VALIDATE_IP)) {
+              $scheme = filter_var((string) $fieldValue, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? 'http://' : 'http://';
+              echo '<a class="dd-ip-link" href="' . esc($scheme . (string) $fieldValue) . '" target="_blank" rel="noopener noreferrer">' . esc((string) $fieldValue) . '</a>';
+            } else {
+              echo esc($showValue($fieldValue));
+            }
+            echo '</strong></div>';
             $fieldCount++;
           }
-          if ($fieldCount === 0) echo '<div class="dd-empty">Ringkasan parameter koneksi belum tersedia.</div>';
           echo '</div>';
           if (!empty($entry['management'])) {
-            echo '<div class="dd-notice">ⓘ TR-069 Management Interface<br><span>This connection is reserved for device management.</span></div>';
+            echo '<div class="dd-notice">ⓘ TR-069 Management Interface<br><span>This connection is reserved for device management and cannot be modified or assigned to interfaces.</span></div>';
           } elseif ($kind === 'PPP') {
-            echo '<div class="dd-wan-footer"><span>Interface Bindings</span><div class="dd-binding-groups"><div class="dd-binding-row"><small>LAN Ports</small><span class="dd-muted">—</span></div><div class="dd-binding-row"><small>WiFi Networks</small><span class="dd-muted">—</span></div></div><div class="dd-inline-actions"><button class="dd-btn danger" type="button" aria-disabled="true">▣ Delete</button><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></div>';
+            $bindings = is_array($entry['bindings'] ?? null) ? $entry['bindings'] : [];
+            echo '<div class="dd-wan-footer dd-wan-bindings"><div class="dd-binding-title">ϟ &nbsp; Interface Bindings</div>';
+            $renderBindingTiles(is_array($bindings['lan'] ?? null) ? $bindings['lan'] : [], 'LAN Ports', 'LAN');
+            $renderBindingTiles(is_array($bindings['wifi'] ?? null) ? $bindings['wifi'] : [], 'WiFi Networks', 'SSID');
+            echo '<div class="dd-inline-actions"><button class="dd-btn danger" type="button" aria-disabled="true">▣ Delete</button><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></div>';
           }
           echo '</article>';
         }
