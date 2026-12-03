@@ -1003,29 +1003,39 @@ function resetAcsVendorProfileForm(){
 function renderAcsVendorProfiles(profiles){
  const body=$('acsVendorProfilesBody');if(!body||!body.replaceChildren)return;
  body.replaceChildren();
- if(!profiles.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.className='muted';cell.textContent='Belum ada kelompok vendor. Tambahkan profil melalui formulir di atas.';row.append(cell);body.append(row);return;}
+ if(!profiles.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.className='muted';cell.textContent='Belum ada vendor. Klik Add Vendor untuk menambahkan profil.';row.append(cell);body.append(row);return;}
  const groups=new Map();
  profiles.forEach(profile=>{const key=String(profile.vendor_name||'Vendor').trim().toLowerCase();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(profile);});
  groups.forEach(items=>{
   const profile=items[0],row=document.createElement('tr');
   const manufacturers=[...new Set(items.flatMap(p=>String(p.manufacturer_patterns||p.manufacturer||'-').split(',').map(x=>x.trim()).filter(Boolean)))];
   const products=[...new Set(items.flatMap(p=>String(p.product_patterns||p.product_class||p.model||'-').split(',').map(x=>x.trim()).filter(Boolean)))];
-  const values=[profile.vendor_name||'-',manufacturers.join(', ')||'-',products.join(', ')||'-',String(Math.min(...items.map(p=>Number(p.match_priority??10)))),items.every(p=>Number(p.is_active))?'Enabled':'Disabled'];
-  values.forEach((value,index)=>{const cell=document.createElement('td');cell.style.cssText='padding:10px;border-top:1px solid var(--border)';cell.textContent=value;if(index===3||index===4)cell.style.textAlign='center';row.append(cell);});
-  const actions=document.createElement('td');actions.style.cssText='padding:8px;text-align:right;border-top:1px solid var(--border)';
-  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent=items.length>1?'Edit Group':'Edit';
+  const info=document.createElement('td');info.innerHTML='<div class="vendor-ident"><span class="vendor-avatar"></span><div><div class="vendor-name"></div><div class="vendor-desc"></div></div></div>';
+  info.querySelector('.vendor-avatar').textContent=String(profile.vendor_name||'V').trim().charAt(0).toUpperCase();
+  info.querySelector('.vendor-name').textContent=profile.vendor_name||'-';
+  info.querySelector('.vendor-desc').textContent=profile.description||((profile.manufacturer||profile.vendor_name||'')+' ONT devices');
+  row.append(info);
+  const config=document.createElement('td');config.innerHTML='<div class="vendor-config-label">Parameter Prefix</div><span class="vendor-prefix-chip"></span>';config.querySelector('.vendor-prefix-chip').textContent=profile.parameter_prefix||'-';row.append(config);
+  const detection=document.createElement('td');
+  const m=document.createElement('div');m.className='vendor-pattern-line';m.innerHTML='<span class="vendor-pattern-tag">MFR</span><span></span>';m.lastElementChild.textContent=manufacturers.join(', ')||'-';
+  const p=document.createElement('div');p.className='vendor-pattern-line';p.innerHTML='<span class="vendor-pattern-tag prod">PROD</span><span></span>';p.lastElementChild.textContent=products.join(', ')||'-';
+  detection.append(m,p);row.append(detection);
+  const priority=document.createElement('td');priority.style.textAlign='center';const priorityChip=document.createElement('span');priorityChip.className='vendor-priority-chip';priorityChip.textContent=String(Math.min(...items.map(x=>Number(x.match_priority??10))));priority.append(priorityChip);row.append(priority);
+  const status=document.createElement('td');const active=items.every(x=>Number(x.is_active));const badge=document.createElement('span');badge.className='vendor-status-chip'+(active?'':' off');badge.textContent=active?'Active':'Disabled';status.append(badge);row.append(status);
+  const actions=document.createElement('td');actions.className='vendor-row-actions';
+  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.textContent='✎ Edit';
   edit.addEventListener('click',()=>{
-   const p=profile;
-   const map={acsVendorProfileId:p.id,acsVendorName:p.vendor_name,acsVendorParameterPrefix:p.parameter_prefix,acsVendorManufacturerPatterns:p.manufacturer_patterns||p.manufacturer,acsVendorProductPatterns:p.product_patterns||p.product_class,acsVendorOui:p.oui,acsVendorProductClass:p.product_class,acsVendorModel:p.model,acsVendorServiceListPath:p.service_list_path,acsVendorLanBindingPath:p.lan_binding_path,acsVendorVlanIdPath:p.vlan_id_path,acsVendorHttpWanEnablePath:p.http_wan_enable_path,acsVendorFirewallLevelPath:p.firewall_level_path,acsVendorPriority:p.match_priority,acsVendorDescription:p.description};
+   const map={acsVendorProfileId:profile.id,acsVendorName:profile.vendor_name,acsVendorParameterPrefix:profile.parameter_prefix,acsVendorManufacturerPatterns:profile.manufacturer_patterns||profile.manufacturer,acsVendorProductPatterns:profile.product_patterns||profile.product_class,acsVendorOui:profile.oui,acsVendorProductClass:profile.product_class,acsVendorModel:profile.model,acsVendorServiceListPath:profile.service_list_path,acsVendorLanBindingPath:profile.lan_binding_path,acsVendorVlanIdPath:profile.vlan_id_path,acsVendorHttpWanEnablePath:profile.http_wan_enable_path,acsVendorFirewallLevelPath:profile.firewall_level_path,acsVendorPriority:profile.match_priority,acsVendorDescription:profile.description};
    Object.entries(map).forEach(([id,value])=>{if($(id))$(id).value=value??'';});
-   $('acsVendorActive').value=Number(p.is_active)?'1':'0';
-   $('acsVendorProfileMsg').textContent='Mengedit kelompok '+(p.vendor_name||'')+'. Pilih profil lain dari daftar untuk mengedit varian berbeda.';
-   $('acsVendorName').focus();
+   $('acsVendorActive').value=Number(profile.is_active)?'1':'0';
+   $('acsVendorProfileModalTitle').textContent='Edit Vendor';
+   $('saveAcsVendorProfile').textContent='Update Vendor';
+   $('acsVendorProfileMsg').textContent='';$('acsVendorProfileModal').hidden=false;
   });
-  const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Hapus Group';del.style.marginLeft='6px';
+  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.textContent='▤ Delete';
   del.addEventListener('click',async()=>{
    if(!confirm('Hapus seluruh '+items.length+' profil dalam kelompok vendor '+profile.vendor_name+'? Mapping parameter pada profil terkait juga akan terhapus.'))return;
-   try{for(const p of items)await api('/api/admin/acs/vendors/'+p.id,{method:'DELETE'});await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil dihapus.','success');}
+   try{for(const item of items)await api('/api/admin/acs/vendors/'+item.id,{method:'DELETE'});await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil dihapus.','success');}
    catch(error){showAdminToast('Gagal menghapus kelompok vendor: '+error.message,'error');}
   });
   actions.append(edit,del);row.append(actions);body.append(row);
@@ -1052,11 +1062,48 @@ $('saveAcsVendorProfile')?.addEventListener('click',async()=>{
   is_active:$('acsVendorActive').value==='1'
  };
  if(!payload.vendor_name||!payload.manufacturer_patterns||!payload.product_patterns){$('acsVendorProfileMsg').textContent='Vendor Name, Manufacturer Patterns, dan Product Patterns wajib diisi.';button.disabled=false;return;}
- try{const result=await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});$('acsVendorProfileMsg').textContent=result.message||'Kelompok vendor berhasil disimpan.';resetAcsVendorProfileForm();await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil disimpan.','success');}
+ try{const result=await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});$('acsVendorProfileMsg').textContent=result.message||'Kelompok vendor berhasil disimpan.';resetAcsVendorProfileForm();$('acsVendorProfileModal').hidden=true;$('acsVendorProfileModalTitle').textContent='Add New Vendor';$('saveAcsVendorProfile').textContent='Create Vendor';await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil disimpan.','success');}
  catch(error){$('acsVendorProfileMsg').textContent=error.message;showAdminToast('Gagal menyimpan kelompok vendor: '+error.message,'error');}
  finally{button.disabled=false;}
 });
 $('resetAcsVendorProfile')?.addEventListener('click',()=>{resetAcsVendorProfileForm();$('acsVendorProfileMsg').textContent='Form siap untuk kelompok vendor baru.';});
+function openAcsVendorProfileModal(){
+ resetAcsVendorProfileForm();
+ $('acsVendorProfileModalTitle').textContent='Add New Vendor';
+ $('saveAcsVendorProfile').textContent='Create Vendor';
+ $('acsVendorProfileMsg').textContent='';
+ $('acsVendorProfileModal').hidden=false;
+ $('acsVendorName').focus();
+}
+function closeAcsVendorProfileModal(){
+ $('acsVendorProfileModal').hidden=true;
+}
+$('addAcsVendorProfile')?.addEventListener('click',openAcsVendorProfileModal);
+$('closeAcsVendorProfileModal')?.addEventListener('click',closeAcsVendorProfileModal);
+$('resetAcsVendorProfile')?.addEventListener('click',()=>{resetAcsVendorProfileForm();closeAcsVendorProfileModal();});
+$('acsVendorProfileModal')?.addEventListener('click',event=>{if(event.target.id==='acsVendorProfileModal')closeAcsVendorProfileModal();});
+$('exportAcsVendorProfiles')?.addEventListener('click',async()=>{
+ try{
+  const result=await api('/api/admin/acs/vendors');
+  const blob=new Blob([JSON.stringify({vendors:result.profiles||[]},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='acs-vendor-profiles-'+new Date().toISOString().slice(0,10)+'.json';link.click();URL.revokeObjectURL(url);
+ }catch(error){showAdminToast('Gagal export vendor: '+error.message,'error');}
+});
+$('importAcsVendorProfiles')?.addEventListener('click',()=>$('importAcsVendorProfilesFile')?.click());
+$('importAcsVendorProfilesFile')?.addEventListener('change',async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text()),vendors=Array.isArray(parsed)?parsed:(parsed.vendors||[]);
+  if(!Array.isArray(vendors)||!vendors.length)throw new Error('File tidak berisi daftar vendor.');
+  for(const vendor of vendors){
+   const payload={...vendor,id:0};
+   delete payload.created_at;delete payload.updated_at;
+   await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});
+  }
+  await loadAcsVendorProfiles();showAdminToast(vendors.length+' profil vendor berhasil diimpor.','success');
+ }catch(error){showAdminToast('Gagal import vendor: '+error.message,'error');}
+ finally{event.target.value='';}
+});
 
 
 document.querySelectorAll('[data-vendor-subtab]').forEach(tab=>{
