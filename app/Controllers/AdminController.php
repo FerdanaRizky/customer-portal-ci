@@ -332,21 +332,13 @@ class AdminController extends BaseController
             $ssidItems = [];
             // Pilih WiFi Security Config berdasarkan Product Class perangkat.
             $deviceProductClass = trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? ''));
-            $wifiSecurityConfig = null;
-            $wifiConfigs = $db->table('acs_vendor_wifi_security_configs')->get()->getResultArray();
-            foreach ($wifiConfigs as $wifiConfig) {
-                $classes = array_values(array_filter(array_map('trim', explode(',', (string) ($wifiConfig['product_classes'] ?? '')))));
-                foreach ($classes as $classPattern) {
-                    if ($classPattern === '' || $deviceProductClass === '') continue;
-                    // Product Class menerima pola wildcard (*) seperti yang diizinkan
-                    // oleh form/API WiFi Security Config.
-                    $classRegex = '/^' . str_replace('\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
-                    if (preg_match($classRegex, $deviceProductClass)) {
-                        $wifiSecurityConfig = $wifiConfig;
-                        break 2;
-                    }
-                }
-            }
+            $wifiConfigs = $db->table('acs_vendor_wifi_security_configs')
+                ->orderBy('id', 'DESC')->get()->getResultArray();
+            $wifiSecurityConfig = \\App\\Libraries\\AcsWifiSecurityConfigResolver::resolve(
+                $wifiConfigs,
+                $vendorProfile ? (int) $vendorProfile['id'] : null,
+                $deviceProductClass
+            );
             $resolveWifiPassword = static function (string $ssidIndex) use ($wifiSecurityConfig, $flat, $virtualFlat) {
                 if (!$wifiSecurityConfig) return null;
                 $configuredPaths = array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['password_parameter_path'] ?? ''))));
