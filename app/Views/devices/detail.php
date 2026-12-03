@@ -170,11 +170,11 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   <form class="dd-ssid-modal" id="ddSsidForm" role="dialog" aria-modal="true" aria-labelledby="ddSsidTitle">
    <div class="dd-ssid-modal-head"><h3 id="ddSsidTitle">Edit SSID Configuration</h3><button type="button" class="dd-ssid-modal-close" id="ddSsidClose" aria-label="Close">×</button></div>
    <div class="dd-ssid-modal-body">
-    <div class="dd-ssid-field"><div class="dd-ssid-toggle-row"><div><label for="ddSsidEnabled">Enable SSID</label><div class="dd-ssid-help" id="ddSsidEnabledHelp">WiFi network status</div></div><label class="dd-ssid-toggle"><input id="ddSsidEnabled" type="checkbox"><span></span></label></div></div>
-    <div class="dd-ssid-field"><label for="ddSsidChannel">Channel</label><div class="dd-ssid-inline"><select id="ddSsidChannel"><option value="0">Auto (0)</option><?php for ($channel = 1; $channel <= 13; $channel++): ?><option value="<?= $channel ?>"><?= $channel ?></option><?php endfor ?></select><button class="dd-ssid-save-one" type="button" disabled title="Channel mapping belum tersedia di ACS" aria-label="Save channel">✓</button></div><div class="dd-ssid-help">Pilihan channel 2.4 GHz. Penyimpanan akan aktif setelah Channel Parameter Mapping tersedia di pengaturan ACS.</div></div>
-    <div class="dd-ssid-field"><label for="ddSsidName">Network Name (SSID)</label><div class="dd-ssid-inline"><input id="ddSsidName" maxlength="32" required><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_name" aria-label="Save network name">✓</button></div></div>
-    <div class="dd-ssid-field"><label for="ddSsidSecurity">Security Type</label><div class="dd-ssid-inline"><select id="ddSsidSecurity"><option value="">Select security type</option></select><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_security" aria-label="Save security type">✓</button></div><div class="dd-ssid-help">Pilihan diambil dari Security Types Mapping pada pengaturan ACS untuk Product Class perangkat ini.</div></div>
-    <div class="dd-ssid-field"><label for="ddSsidPassword">Password</label><div class="dd-ssid-inline"><input id="ddSsidPassword" type="password" minlength="8" maxlength="63" placeholder="Enter new password (leave empty to keep current)"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_password" aria-label="Save password">✓</button></div><div class="dd-ssid-help">Leave empty to keep current password. Must be 8–63 characters.</div></div>
+    <div class="dd-ssid-field" data-ssid-field-group="ssid_enable"><div class="dd-ssid-toggle-row"><div><label for="ddSsidEnabled">Enable SSID</label><div class="dd-ssid-help" id="ddSsidEnabledHelp">WiFi network status</div><div class="dd-ssid-help dd-ssid-mapping-note" hidden>Mapping Enable SSID belum diatur pada Vendor Parameter Mapping ACS.</div></div><label class="dd-ssid-toggle"><input id="ddSsidEnabled" type="checkbox"><span></span></label></div></div>
+    <div class="dd-ssid-field" data-ssid-field-group="ssid_channel"><label for="ddSsidChannel">Channel</label><div class="dd-ssid-inline"><select id="ddSsidChannel"><option value="0">Auto (0)</option><?php for ($channel = 1; $channel <= 13; $channel++): ?><option value="<?= $channel ?>"><?= $channel ?></option><?php endfor ?></select><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_channel" aria-label="Save channel">✓</button></div><div class="dd-ssid-help">Nilai Channel dan path penyimpanan mengikuti mapping profil vendor pada pengaturan ACS.</div><div class="dd-ssid-help dd-ssid-mapping-note" hidden>Mapping Channel belum diatur pada Vendor Parameter Mapping ACS.</div></div>
+    <div class="dd-ssid-field" data-ssid-field-group="ssid_name"><label for="ddSsidName">Network Name (SSID)</label><div class="dd-ssid-inline"><input id="ddSsidName" maxlength="32" required><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_name" aria-label="Save network name">✓</button></div><div class="dd-ssid-help dd-ssid-mapping-note" hidden>Mapping SSID Name belum diatur pada Vendor Parameter Mapping ACS.</div></div>
+    <div class="dd-ssid-field" data-ssid-field-group="ssid_security"><label for="ddSsidSecurity">Security Type</label><div class="dd-ssid-inline"><select id="ddSsidSecurity"><option value="">Select security type</option></select><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_security" aria-label="Save security type">✓</button></div><div class="dd-ssid-help">Pilihan Security Type diambil dari Security Types Mapping untuk Product Class perangkat ini.</div><div class="dd-ssid-help dd-ssid-mapping-note" hidden>Mapping Security Type belum diatur pada Vendor Parameter Mapping ACS.</div></div>
+    <div class="dd-ssid-field" data-ssid-field-group="ssid_password"><label for="ddSsidPassword">Password</label><div class="dd-ssid-inline"><input id="ddSsidPassword" type="password" minlength="8" maxlength="63" placeholder="Enter new password (leave empty to keep current)"><button class="dd-ssid-save-one" type="button" data-ssid-save-field="ssid_password" aria-label="Save password">✓</button></div><div class="dd-ssid-help">Password path mengikuti WiFi Security Configuration pada pengaturan ACS. Leave empty to keep current password. Must be 8–63 characters.</div><div class="dd-ssid-help dd-ssid-mapping-note" hidden>Password Parameter Path belum diatur pada WiFi Security Configuration ACS.</div></div>
     <div class="dd-ssid-error" id="ddSsidError" role="alert"></div>
    </div>
    <div class="dd-ssid-modal-foot"><button class="dd-btn secondary" type="button" id="ddSsidCancel">Close</button></div>
@@ -327,6 +327,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
        $ssidSecurityOptions[] = (string) ($item['security'] ?? '');
        $ssidSecurityOptionsJson = json_encode(array_values(array_unique(array_filter($ssidSecurityOptions))) ?: []);
        if (! is_string($ssidSecurityOptionsJson)) $ssidSecurityOptionsJson = '[]';
+       $ssidFieldMappingsJson = json_encode((array) ($item['field_mappings'] ?? []));
+       if (! is_string($ssidFieldMappingsJson)) $ssidFieldMappingsJson = '{}';
      ?>
      <article class="dd-data-item"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><strong><?= esc($showValue($item['name'] ?? null, 'SSID ' . ($index + 1))) ?></strong><span class="dd-pill <?= !empty($item['active']) ? '' : 'neutral' ?>"><?= !empty($item['active']) ? 'Active' : 'Inactive' ?></span></div>
       <div class="dd-kv"><span>Network Name</span><strong><?= esc($showValue($item['network_name'] ?? null)) ?></strong></div>
@@ -341,6 +343,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
         data-ssid-name="<?= esc((string) ($item['network_name'] ?? '')) ?>"
         data-ssid-security="<?= esc((string) ($item['security'] ?? '')) ?>"
         data-ssid-active="<?= !empty($item['active']) ? 'true' : 'false' ?>"
+        data-ssid-channel="<?= esc((string) ($item['channel'] ?? '')) ?>"
+        data-ssid-field-mappings="<?= esc($ssidFieldMappingsJson, 'attr') ?>"
         data-ssid-security-options="<?= esc($ssidSecurityOptionsJson, 'attr') ?>">✎ Edit SSID</button>
       </div>
      </article>
@@ -497,6 +501,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const ssidModal=root.querySelector('#ddSsidModal');
  const ssidForm=root.querySelector('#ddSsidForm');
  const ssidNameInput=root.querySelector('#ddSsidName');
+ const ssidChannelInput=root.querySelector('#ddSsidChannel');
  const ssidSecurityInput=root.querySelector('#ddSsidSecurity');
  const ssidPasswordInput=root.querySelector('#ddSsidPassword');
  const ssidEnabledInput=root.querySelector('#ddSsidEnabled');
@@ -507,6 +512,16 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   activeSsidButton=button;
   root.querySelector('#ddSsidTitle').textContent='Edit '+(button.dataset.ssidLabel||'SSID')+' Configuration';
   ssidNameInput.value=button.dataset.ssidName||'';
+  const fieldMappings=(()=>{try{return JSON.parse(button.dataset.ssidFieldMappings||'{}');}catch(e){return {};}})();
+  root.querySelectorAll('[data-ssid-field-group]').forEach(group=>{
+   const key=group.dataset.ssidFieldGroup;
+   const available=fieldMappings[key]===true;
+   group.querySelectorAll('input,select,button').forEach(control=>control.disabled=!available);
+   const note=group.querySelector('.dd-ssid-mapping-note');
+   if(note)note.hidden=available;
+  });
+  const channelInput=root.querySelector('#ddSsidChannel');
+  channelInput.value=button.dataset.ssidChannel||'0';
   const securityOptions=(()=>{try{return JSON.parse(button.dataset.ssidSecurityOptions||'[]');}catch(e){return [];}})();
   ssidSecurityInput.innerHTML='<option value="">Select security type</option>';
   securityOptions.forEach(option=>{const element=document.createElement('option');element.value=option;element.textContent=option;ssidSecurityInput.append(element);});
@@ -549,6 +564,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   const key=button.dataset.ssidSaveField;
   const values={};
   if(key==='ssid_name')values.ssid_name=ssidNameInput.value.trim();
+  if(key==='ssid_channel')values.ssid_channel=ssidChannelInput.value.trim();
   if(key==='ssid_security')values.ssid_security=ssidSecurityInput.value.trim();
   if(key==='ssid_password'){if(ssidPasswordInput.value===''){ssidError.textContent='Masukkan password baru atau biarkan tanpa menekan tombol simpan.';ssidError.classList.add('is-visible');return;}values.ssid_password=ssidPasswordInput.value;}
   saveSsidValues(values,button);
