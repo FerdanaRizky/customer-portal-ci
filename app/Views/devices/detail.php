@@ -133,6 +133,8 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 .dd-modal-error.is-visible{display:block}
 .dd-toast{position:fixed;top:20px;right:20px;z-index:10050;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 40px));padding:13px 17px;border:1px solid rgba(34,197,94,.35);border-radius:12px;background:#10251f;color:#d1fae5;box-shadow:0 12px 35px rgba(0,0,0,.3);font-size:13px;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
 .dd-toast.is-visible{opacity:1;transform:translateY(0)}
+.dd-toast.is-error{border-color:rgba(248,113,113,.4);background:#2a151b;color:#fee2e2}
+.dd-toast.is-error .dd-toast-icon{background:rgba(248,113,113,.18);color:#fca5a5}
 .dd-toast-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(34,197,94,.18);color:#4ade80;font-weight:700;flex:none}
 .dd-ssid-modal{width:min(100%,560px);max-height:min(90vh,760px);overflow:auto;background:#fff;color:#172033;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:0}
 .dd-ssid-modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 26px;border-bottom:1px solid #e5e7eb}
@@ -443,10 +445,14 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const toast=root.querySelector('#ddToast');
  const toastMessage=root.querySelector('#ddToastMessage');
  let toastTimer=null;
- const showToast=message=>{
-  toastMessage.textContent=message;toast.classList.add('is-visible');
+ const showToast=(message,type='success')=>{
+  toastMessage.textContent=message;
+  toast.classList.toggle('is-error',type==='error');
+  const icon=toast.querySelector('.dd-toast-icon');
+  if(icon)icon.textContent=type==='error'?'!':'✓';
+  toast.classList.add('is-visible');
   if(toastTimer)window.clearTimeout(toastTimer);
-  toastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),3200);
+  toastTimer=window.setTimeout(()=>toast.classList.remove('is-visible','is-error'),3000);
  };
  const setButtonLoading=(button,label='Memproses...')=>{if(!button)return ()=>{};const original=button.textContent;button.disabled=true;button.classList.add('is-loading');button.setAttribute('aria-busy','true');button.textContent=label;return ()=>{button.disabled=false;button.classList.remove('is-loading');button.removeAttribute('aria-busy');button.textContent=original;};};
  const showButtonFeedback=button=>{if(!button)return;button.classList.remove('is-feedback');void button.offsetWidth;button.classList.add('is-feedback');window.setTimeout(()=>button.classList.remove('is-feedback'),500);};
@@ -455,16 +461,19 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const actionMessage=root.querySelector('#ddActionMessage');
  const actionButtons=root.querySelector('#ddActionButtons');
  const showActionDialog=(title,message,confirmMode=false)=>{
+  // Popup hanya digunakan untuk konfirmasi tindakan yang membutuhkan pilihan pengguna.
+  // Informasi berhasil/gagal ditampilkan sebagai toast dan hilang otomatis.
+  if(!confirmMode){
+   const isError=/gagal|error|tidak valid|belum|failed/i.test(String(title));
+   showToast(String(title)+': '+String(message),isError?'error':'success');
+   return new Promise(resolve=>window.setTimeout(()=>resolve(true),3000));
+  }
   actionTitle.textContent=title;actionMessage.textContent=message;actionButtons.innerHTML='';
   return new Promise(resolve=>{
    const finish=value=>{actionModal.classList.remove('is-open');actionModal.setAttribute('aria-hidden','true');resolve(value);};
-   if(confirmMode){
-    const cancel=document.createElement('button');cancel.type='button';cancel.className='dd-btn secondary';cancel.textContent='Batal';cancel.addEventListener('click',()=>finish(false));
-    const yes=document.createElement('button');yes.type='button';yes.className='dd-btn';yes.textContent='Ya, lanjutkan';yes.addEventListener('click',()=>finish(true));
-    actionButtons.append(cancel,yes);
-   }else{
-    const ok=document.createElement('button');ok.type='button';ok.className='dd-btn';ok.textContent='OK';ok.addEventListener('click',()=>finish(true));actionButtons.append(ok);
-   }
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='dd-btn secondary';cancel.textContent='Batal';cancel.addEventListener('click',()=>finish(false));
+   const yes=document.createElement('button');yes.type='button';yes.className='dd-btn';yes.textContent='Ya, lanjutkan';yes.addEventListener('click',()=>finish(true));
+   actionButtons.append(cancel,yes);
    actionModal.classList.add('is-open');actionModal.setAttribute('aria-hidden','false');
    actionButtons.querySelector('button:last-child')?.focus();
   });
