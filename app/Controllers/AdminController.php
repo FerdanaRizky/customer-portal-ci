@@ -59,33 +59,33 @@ class AdminController extends BaseController
                     ? $value['_value'] : $value;
             };
 
-            // Slug format: SERIAL-base64url(PPPoE), agar karakter seperti @
-            // tidak ditolak oleh pemeriksaan URI CodeIgniter.
+            // Slug format: SERIAL-NOMOR_WHATSAPP.
+            // Nomor WhatsApp diambil dari tag GenieACS customer:<nomor>.
             $parts = explode('-', $slug, 2);
             $requestedSerial = (string) ($parts[0] ?? '');
-            $encodedPppoe = (string) ($parts[1] ?? '');
-            $encodedPppoe = strtr($encodedPppoe, '-_', '+/');
-            $padding = strlen($encodedPppoe) % 4;
-            if ($padding !== 0) {
-                $encodedPppoe .= str_repeat('=', 4 - $padding);
-            }
-            $requestedPppoe = base64_decode($encodedPppoe, true);
-            if ($requestedSerial === '' || $requestedPppoe === false) {
+            $requestedPhone = preg_replace('/\\D/', '', (string) ($parts[1] ?? ''));
+            if ($requestedSerial === '' || $requestedPhone === '') {
                 return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
             }
 
             $matched = null;
             foreach ($devices as $candidate) {
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
-                $virtual = $candidate['VirtualParameters'] ?? [];
                 $deviceIdInfo = $candidate['_deviceId'] ?? [];
                 $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
-                $pppoe = (string) $read($virtual, 'pppoeUsername2', '');
+                $phone = '';
+                foreach (($candidate['_tags'] ?? []) as $tag) {
+                    if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
+                        $phone = preg_replace('/\\D/', '', $matches[1]);
+                        break;
+                    }
+                }
+
                 if (
                     $serial !== '' &&
-                    $pppoe !== '' &&
+                    $phone !== '' &&
                     hash_equals($requestedSerial, $serial) &&
-                    hash_equals($requestedPppoe, $pppoe)
+                    hash_equals($requestedPhone, $phone)
                 ) {
                     $matched = $candidate;
                     break;
