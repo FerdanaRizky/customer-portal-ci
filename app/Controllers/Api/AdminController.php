@@ -1955,7 +1955,7 @@ class AdminController extends BaseController
             $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $read($identity['_OUI'] ?? '')));
             $profiles = $db->table('acs_vendor_profiles')->where('is_active', 1)
                 ->orderBy('match_priority', 'DESC')->orderBy('id', 'ASC')->get()->getResultArray();
-            $profile = \\App\\Libraries\\AcsVendorProfileResolver::resolve($profiles, $manufacturer, $productClass, $model, $oui);
+            $profile = \App\Libraries\AcsVendorProfileResolver::resolve($profiles, $manufacturer, $productClass, $model, $oui);
             if (!$profile) return $this->json(['success' => false, 'message' => 'Vendor Profile aktif untuk perangkat ini tidak ditemukan.'], 422);
 
             $prefix = $account === 'super_admin' ? 'super_admin' : 'user_admin';
@@ -1983,7 +1983,7 @@ class AdminController extends BaseController
                 'message' => 'Perubahan kredensial ' . ($account === 'super_admin' ? 'Super Admin' : 'User Admin') . ' dikirim ke GenieACS.',
                 'taskId' => (string) ($result['_id'] ?? ''),
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Update system credentials ONT gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal mengirim perubahan kredensial ke GenieACS. Periksa koneksi ACS dan log aplikasi.'], 502);
         }
@@ -2012,7 +2012,7 @@ class AdminController extends BaseController
                 'message' => 'Perintah reboot berhasil dikirim ke GenieACS. Perangkat akan terputus sementara.',
                 'taskId' => (string) ($result['_id'] ?? ''),
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Device detail reboot gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'GenieACS gagal menerima perintah reboot. Periksa koneksi ACS dan log aplikasi.'], 502);
         }
