@@ -918,6 +918,71 @@ $('toggleGowaPassword').onclick=()=>{
  field.type=field.type==='password'?'text':'password';
 };
 
+// Editor mapping path GenieACS per profil vendor.
+let acsVendorDefinitionsCache=[];
+function renderAcsVendorMappings(definitions,mappings){
+ const body=$('acsVendorMappingsBody');if(!body||!body.replaceChildren)return;
+ body.replaceChildren();
+ const byId=new Map((mappings||[]).map(item=>[String(item.parameter_definition_id),item]));
+ if(!definitions.length){
+  const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=4;cell.textContent='Belum ada Master Parameter ACS aktif. Tambahkan terlebih dahulu pada Menu ACS.';row.append(cell);body.append(row);return;
+ }
+ definitions.forEach(definition=>{
+  const existing=byId.get(String(definition.id))||{};
+  const row=document.createElement('tr');row.style.borderTop='1px solid var(--border)';
+  const group=document.createElement('td');group.style.padding='9px';group.textContent=definition.group_key||'-';
+  const label=document.createElement('td');label.style.padding='9px';label.textContent=(definition.label||definition.parameter_key)+' ('+definition.parameter_key+')';
+  const pathCell=document.createElement('td');pathCell.style.padding='7px';
+  const path=document.createElement('input');path.type='text';path.value=existing.parameter_path||'';path.placeholder='InternetGatewayDevice.WANDevice.1...';path.style.cssText='width:100%;min-width:280px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px';
+  path.dataset.definitionId=definition.id;pathCell.append(path);
+  const activeCell=document.createElement('td');activeCell.style.padding='9px';activeCell.style.textAlign='center';
+  const active=document.createElement('input');active.type='checkbox';active.checked=existing.is_active===undefined?true:!!Number(existing.is_active);active.dataset.mappingActive=definition.id;activeCell.append(active);
+  row.append(group,label,pathCell,activeCell);body.append(row);
+ });
+}
+async function loadAcsVendorMappingProfiles(){
+ const select=$('acsVendorMappingProfile');if(!select||!select.replaceChildren)return;
+ try{
+  const result=await api('/api/admin/acs/vendors');
+  const current=select.value;
+  select.replaceChildren(new Option('Pilih profil vendor...',''));
+  (result.profiles||[]).forEach(profile=>select.add(new Option(profile.vendor_name+' — '+(profile.manufacturer||'Manufacturer belum diisi'),String(profile.id))));
+  if(current)select.value=current;
+ }catch(error){$('acsVendorMappingProfileInfo').textContent='Gagal memuat profil vendor: '+error.message;}
+}
+async function loadSelectedAcsVendorMappings(){
+ const profileId=$('acsVendorMappingProfile').value;
+ if(!profileId){$('acsVendorMappingsBody').textContent='Pilih profil vendor terlebih dahulu.';return;}
+ $('acsVendorMappingsMsg').textContent='Memuat definisi dan mapping...';
+ try{
+  const result=await api('/api/admin/acs/vendors/'+profileId+'/mappings');
+  acsVendorDefinitionsCache=result.definitions||[];
+  renderAcsVendorMappings(acsVendorDefinitionsCache,result.mappings||[]);
+  const p=result.profile||{};
+  $('acsVendorMappingProfileInfo').textContent='Profil: '+p.vendor_name+' · Manufacturer: '+(p.manufacturer||'-')+' · Product Class: '+(p.product_class||'-')+' · Model: '+(p.model||'-');
+  $('acsVendorMappingsMsg').textContent='Mapping berhasil dimuat.';
+ }catch(error){$('acsVendorMappingsMsg').textContent=error.message;}
+}
+$('loadAcsVendorMappings')?.addEventListener('click',loadSelectedAcsVendorMappings);
+$('acsVendorMappingProfile')?.addEventListener('change',loadSelectedAcsVendorMappings);
+$('saveAcsVendorMappings')?.addEventListener('click',async()=>{
+ const profileId=$('acsVendorMappingProfile').value;
+ if(!profileId){$('acsVendorMappingsMsg').textContent='Pilih profil vendor terlebih dahulu.';return;}
+ const button=$('saveAcsVendorMappings');button.disabled=true;
+ $('acsVendorMappingsMsg').textContent='Menyimpan mapping parameter...';
+ const mappings=Array.from($('acsVendorMappingsBody').querySelectorAll('input[data-definition-id]')).map(input=>{
+  const active=$('acsVendorMappingsBody').querySelector('[data-mapping-active="'+input.dataset.definitionId+'"]');
+  return {parameter_definition_id:Number(input.dataset.definitionId),parameter_path:input.value.trim(),is_active:!!active?.checked};
+ });
+ try{
+  const result=await api('/api/admin/acs/vendors/'+profileId+'/mappings',{method:'PUT',body:JSON.stringify({mappings})});
+  $('acsVendorMappingsMsg').textContent=result.message||'Mapping berhasil disimpan.';
+  showAdminToast('Mapping parameter vendor berhasil disimpan.','success');
+  await loadSelectedAcsVendorMappings();
+ }catch(error){$('acsVendorMappingsMsg').textContent=error.message;showAdminToast('Gagal menyimpan mapping: '+error.message,'error');}
+ finally{button.disabled=false;}
+});
+
 // Manajemen profil identitas vendor ONT/ONU untuk konfigurasi ACS.
 function resetAcsVendorProfileForm(){
  $('acsVendorProfileId').value='';
@@ -982,7 +1047,8 @@ async function loadAcsVendorProfiles(){
  try{const result=await api('/api/admin/acs/vendors');renderAcsVendorProfiles(Array.isArray(result.profiles)?result.profiles:[]);}
  catch(error){$('acsVendorProfilesBody').textContent='Gagal memuat profil vendor: '+error.message;}
 }
-$('saveAcsVendorProfile')?.addEventListener('click',async()=>{
+
+  await loadAcsVendorMappingProfiles();$('saveAcsVendorProfile')?.addEventListener('click',async()=>{
  const button=$('saveAcsVendorProfile');button.disabled=true;
  $('acsVendorProfileMsg').textContent='Menyimpan profil vendor...';
  const payload={
