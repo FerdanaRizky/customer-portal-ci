@@ -39,9 +39,9 @@
 .nm-field input,.nm-field select,.nm-field textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--nm-line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
 .nm-field textarea{min-height:74px;resize:vertical}
 .nm-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px;flex-wrap:wrap}
-.nm-modal{position:fixed;inset:0;z-index:10080;background:#020617bb;display:none;align-items:center;justify-content:center;padding:16px}
+.nm-modal{position:fixed;inset:0;z-index:10080;background:#020617bb;display:none;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
 .nm-modal.open{display:flex}
-.nm-dialog{width:min(100%,640px);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
+.nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:auto 0;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
 .nm-dialog h2{font-size:17px;margin:0 0 16px}
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
 .nm-hidden{display:none!important}
