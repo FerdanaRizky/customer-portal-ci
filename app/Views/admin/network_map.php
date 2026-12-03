@@ -143,6 +143,7 @@
    <div class="nm-field"><label>Parent ODC / ODP / Server</label><select id="nmParent"><option value="">Tidak ada</option></select></div>
    <div class="nm-field"><label>Latitude *</label><input id="nmNodeLat" type="number" step="0.0000001" min="-90" max="90" required></div>
    <div class="nm-field"><label>Longitude *</label><input id="nmNodeLng" type="number" step="0.0000001" min="-180" max="180" required></div>
+   <div class="nm-field"><label>Pilih ONT GenieACS (opsional)</label><select id="nmDeviceSelect"><option value="">Pilih perangkat atau isi ID manual</option></select></div>
    <div class="nm-field"><label>GenieACS Device ID (untuk ONT)</label><input id="nmDeviceId" maxlength="512" placeholder="Opsional"></div>
    <div class="nm-field"><label>Customer ID (opsional)</label><input id="nmCustomerId" type="number" min="1"></div>
    <div class="nm-field"><label>Alamat</label><input id="nmAddress" maxlength="500"></div>
@@ -177,7 +178,7 @@ const apiBase="<?= site_url('api/admin/network-map') ?>";
 const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
 const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
-let data={nodes:[],lines:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
+let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
 let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null;
 const $=id=>root.querySelector('#'+id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -254,6 +255,9 @@ const parentOptions=(selected='',type='odp')=>{
 };
 const openNodeForm=(node=null,type='odc')=>{
  $('nmNodeForm').reset();$('nmNodeId').value=node?.id||'';
+ const deviceSelect=$('nmDeviceSelect');deviceSelect.innerHTML='<option value="">Pilih perangkat atau isi ID manual</option>';
+ data.genieacs_devices.forEach(device=>{const opt=document.createElement('option');opt.value=device.device_id;opt.textContent=[device.serial_number,device.product_class,device.customer_phone].filter(Boolean).join(' · ')||device.device_id;deviceSelect.append(opt);});
+ deviceSelect.value=node?.genieacs_device_id||'';
  $('nmNodeTitle').textContent=(node?'Edit ':'Tambah ')+(labels[node?.node_type||type]||'Lokasi');
  $('nmNodeType').value=node?.node_type||type;$('nmNodeType').onchange=()=>parentOptions('', $('nmNodeType').value);$('nmNodeName').value=node?.name||'';
  $('nmNodeCode').value=node?.code||'';$('nmNodeLat').value=node?.latitude??map.getCenter().lat;$('nmNodeLng').value=node?.longitude??map.getCenter().lng;
@@ -272,7 +276,7 @@ $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
  const id=Number($('nmNodeId').value)||0;
- const payload={node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value.trim(),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
+ const payload={node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:($('nmDeviceSelect').value||$('nmDeviceId').value.trim()),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
@@ -317,7 +321,7 @@ $('nmImportFile').addEventListener('change',async e=>{
 });
 $('nmResetView').addEventListener('click',()=>{$('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;toast('Form pengaturan dikembalikan ke nilai tersimpan.');});
 async function load(){
- const r=await request('');data.nodes=Array.isArray(r.nodes)?r.nodes:[];data.lines=Array.isArray(r.lines)?r.lines:[];data.settings={...data.settings,...(r.settings||{})};
+ const r=await request('');data.nodes=Array.isArray(r.nodes)?r.nodes:[];data.lines=Array.isArray(r.lines)?r.lines:[];data.genieacs_devices=Array.isArray(r.genieacs_devices)?r.genieacs_devices:[];data.settings={...data.settings,...(r.settings||{})};
  $('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;
  map.setView([Number(data.settings.center_latitude),Number(data.settings.center_longitude)],Number(data.settings.default_zoom));map.setMaxZoom(Number(data.settings.max_zoom_in));map.setMinZoom(Number(data.settings.max_zoom_out));
  renderAll();
