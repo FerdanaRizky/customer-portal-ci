@@ -62,6 +62,7 @@
     <div class="vendor-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="acsVendorProfileModalTitle">
         <div class="vendor-modal-header"><h2 id="acsVendorProfileModalTitle">Add New Vendor</h2><button type="button" id="closeAcsVendorProfileModal" class="vendor-modal-close" aria-label="Tutup">×</button></div>
         <input type="hidden" id="acsVendorProfileId" value="">
+        <input type="hidden" id="acsVendorOui" value=""><input type="hidden" id="acsVendorProductClass" value=""><input type="hidden" id="acsVendorModel" value="">
         <div class="vendor-form-grid">
             <div class="field"><label>Vendor Name *</label><input id="acsVendorName" maxlength="100" placeholder="e.g., Huawei, ZTE CT-COM" required></div>
             <div class="field"><label>Parameter Prefix *</label><input id="acsVendorParameterPrefix" maxlength="100" placeholder="e.g., X_HW, X_CT-COM" required></div>
