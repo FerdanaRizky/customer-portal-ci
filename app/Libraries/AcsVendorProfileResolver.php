@@ -91,13 +91,13 @@ final class AcsVendorProfileResolver
             // revisions (for example chipset/vendor aliases vs. "ZTE").
             // Do not reject a valid product-class match only because that string
             // differs. If no product patterns exist, manufacturer is the fallback.
-            if ($productPatterns) {
-                if (!$productMatched) {
-                    continue;
-                }
-            } elseif ($manufacturerPatterns && !$manufacturerMatched) {
+            if ($productPatterns && !$productMatched) {
                 continue;
-            } elseif (!$ouiMatched) {
+            }
+            if (!$productPatterns && $manufacturerPatterns && !$manufacturerMatched) {
+                continue;
+            }
+            if (!$productPatterns && !$manufacturerPatterns && !$ouiMatched) {
                 continue;
             }
 
