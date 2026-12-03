@@ -214,7 +214,7 @@ class AdminController extends BaseController
                 $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
             }
 
-            $wanConfigStore = new \\App\\Libraries\\ConfigStore();
+            $wanConfigStore = new \App\Libraries\ConfigStore();
             $wanParameterDefaults = [
                 'name' => 'Name',
                 'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN,VLANID,VLANIdentifier',
