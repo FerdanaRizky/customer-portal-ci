@@ -246,6 +246,7 @@ const setView=view=>{
  if(view==='map')setTimeout(()=>map.invalidateSize(),100);
 };
 root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
 const parentOptions=(selected='',type='odp')=>{
