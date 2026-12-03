@@ -437,13 +437,15 @@ class AdminController extends BaseController
                     $connectedValue = $flat['Device.WiFi.AccessPoint.' . $index . '.AssociatedDeviceNumberOfEntries'] ?? null;
                 }
                 if ($connectedValue === null) {
-                    $associatedPrefix = $ssidFamily === 'wifi'
-                        ? 'Device.WiFi.AccessPoint.' . $index . '.AssociatedDevice.'
-                        : 'WLANConfiguration.' . $index . '.AssociatedDevice.';
+                    // TR-098 sering memiliki prefix InternetGatewayDevice.LANDevice.N,
+                    // sedangkan TR-181 memakai Device.WiFi.AccessPoint.N.
+                    // Cocokkan keduanya dan hitung hanya instance AssociatedDevice.
+                    $associatedPattern = $ssidFamily === 'wifi'
+                        ? '/(?:^|\\.)Device\\.WiFi\\.AccessPoint\\.' . preg_quote((string) $index, '/') . '\\.AssociatedDevice\\.(\\d+)(?:\\.|$)/i'
+                        : '/(?:^|\\.)WLANConfiguration\\.' . preg_quote((string) $index, '/') . '\\.AssociatedDevice\\.(\\d+)(?:\\.|$)/i';
                     $associatedInstances = [];
                     foreach ($flat as $candidatePath => $candidateValue) {
-                        if (str_starts_with((string) $candidatePath, $associatedPrefix)
-                            && preg_match('/^' . preg_quote($associatedPrefix, '/') . '(\\d+)\\./', (string) $candidatePath, $associatedMatch)) {
+                        if (preg_match($associatedPattern, (string) $candidatePath, $associatedMatch)) {
                             $associatedInstances[$associatedMatch[1]] = true;
                         }
                     }
