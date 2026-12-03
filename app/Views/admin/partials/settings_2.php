@@ -54,6 +54,7 @@
  <div class="settings-card-heading"><h2>WAN Connection Parameter Mapping</h2></div>
  <p class="muted">Sesuaikan nama parameter WAN dengan struktur data ONT di GenieACS. Isi nama parameter tanpa prefix InternetGatewayDevice. Jika perangkat memakai nama vendor yang berbeda, masukkan beberapa alternatif dan pisahkan dengan koma. Nilai pertama yang ditemukan akan digunakan.</p>
  <div class="row">
+  <div class="field"><label>Connection Name Parameter</label><input id="wanParamName" type="text" placeholder="Name"></div>
   <div class="field"><label>VLAN Parameter</label><input id="wanParamVlan" type="text" placeholder="X_CT-COM_VLANID,X_HW_VLAN"></div>
   <div class="field"><label>IP Address Parameter</label><input id="wanParamIpAddress" type="text" placeholder="ExternalIPAddress"></div>
   <div class="field"><label>Username Parameter</label><input id="wanParamUsername" type="text" placeholder="Username"></div>
