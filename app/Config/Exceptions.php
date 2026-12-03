@@ -11,6 +11,8 @@ class Exceptions extends BaseConfig
 {
     public bool $log = true;
 
+    public bool $sensitiveDataInTrace = false;
+
     public array $ignoreCodes = [404];
 
     public string $errorViewPath = APPPATH . 'Views/errors';
