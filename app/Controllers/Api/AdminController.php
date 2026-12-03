@@ -1502,6 +1502,9 @@ class AdminController extends BaseController
             return $r;
         }
 
+        // Lepaskan lock session sebelum request jaringan ke HIOSO agar AJAX lain tidak ikut tertahan.
+        session()->close();
+
         try {
             $client = new HiosoClient();
             $result = $client->testConnection();
@@ -1531,6 +1534,9 @@ class AdminController extends BaseController
         if ($r = $this->guard()) {
             return $r;
         }
+
+        // HIOSO dapat merespons lambat; jangan tahan lock session selama I/O jaringan.
+        session()->close();
 
         try {
             $client = new HiosoClient();
@@ -1750,6 +1756,10 @@ class AdminController extends BaseController
         if ($response = $this->guard()) {
             return $response;
         }
+
+        // GenieACS dapat memerlukan waktu untuk membaca banyak perangkat. Tutup session
+        // setelah autentikasi agar request admin lain tetap dapat berjalan paralel.
+        session()->close();
 
         $page = max(1, (int) $this->request->getGet('page'));
         $perPage = (int) $this->request->getGet('perPage');
@@ -2160,6 +2170,9 @@ class AdminController extends BaseController
             return $r;
         }
 
+        // Request daftar device GOWA adalah I/O eksternal; lepaskan session lock lebih dulu.
+        session()->close();
+
         try {
             $model = new PortalModel();
             $allDevices = (new WhatsappGateway())->listDevices();
@@ -2434,6 +2447,9 @@ class AdminController extends BaseController
             return $r;
         }
 
+        // Health check menghubungi beberapa layanan. Jangan mengunci session selama pemeriksaan.
+        session()->close();
+
         $checks = [];
         $overall = 'healthy';
 
@@ -2707,6 +2723,8 @@ class AdminController extends BaseController
             return $r;
         }
 
+        // Pemeriksaan status GOWA tidak mengubah session dan dapat menunggu jaringan.
+        session()->close();
         return $this->json((new WhatsappGateway())->status());
     }
 
