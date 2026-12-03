@@ -194,14 +194,70 @@ class AdminController extends BaseController
                 ];
             }
 
-            // WAN ditampilkan sebagai parameter aktual yang ditemukan, tanpa mengarang nilai.
+            // WAN diringkas menjadi kartu koneksi, bukan daftar semua parameter TR-069.
+            // Hanya field ringkasan yang ditampilkan; parameter lain tetap ada di GenieACS.
             $wanItems = [];
+            $wanConnectionGroups = [];
             foreach ($flat as $path => $value) {
-                if (preg_match('/(?:WANPPPConnection|WANIPConnection|WANConnectionDevice)/i', $path)) {
-                    $parts = explode('.', $path);
-                    $label = implode(' · ', array_slice($parts, -3));
-                    $wanItems[] = ['label' => $label, 'value' => (string) $value];
+                if (!preg_match(
+                    '/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(WAN(?:IP|PPP)Connection)\\.(\\d+)\\.(.+)$/i',
+                    $path,
+                    $match
+                )) {
+                    continue;
                 }
+
+                $connectionType = strtoupper($match[2]) === 'WANPPPCONNECTION' ? 'PPP' : 'IP';
+                $instanceKey = $connectionType . ':' . $match[1] . ':' . $match[3];
+                $wanConnectionGroups[$instanceKey]['kind'] = $connectionType;
+                $wanConnectionGroups[$instanceKey]['name'] = $match[1] . '_' . $match[2] . '_' . $match[3];
+                $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
+            }
+
+            $wanFieldAliases = [
+                'VLANID' => 'VLAN',
+                'VLANIdentifier' => 'VLAN',
+                'ExternalIPAddress' => 'IP Address',
+                'Username' => 'Username',
+                'Name' => 'Name',
+                'ConnectionType' => 'Type',
+                'NATEnabled' => 'NAT',
+                'X_CT-COM_ServiceList' => 'Service',
+                'X_CT-COM_ServiceName' => 'Service',
+                'X_CT-COM_VLANID' => 'VLAN',
+                'X_CT-COM_IPMode' => 'IP Mode',
+            ];
+            foreach ($wanConnectionGroups as $group) {
+                $source = $group['fields'] ?? [];
+                $summary = [];
+                foreach ($wanFieldAliases as $parameter => $label) {
+                    if (array_key_exists($parameter, $source)
+                        && $source[$parameter] !== null && $source[$parameter] !== '') {
+                        $summary[$label] = $source[$parameter];
+                    }
+                }
+
+                // Ambil VLAN jika vendor menaruhnya di bawah path VLANID yang lebih dalam.
+                if (!isset($summary['VLAN'])) {
+                    foreach ($source as $parameter => $parameterValue) {
+                        if (preg_match('/(?:^|\\.)VLAN(?:ID|Identifier)$/i', (string) $parameter)
+                            && $parameterValue !== '') {
+                            $summary['VLAN'] = $parameterValue;
+                            break;
+                        }
+                    }
+                }
+
+                $wanItems[] = [
+                    'kind' => $group['kind'],
+                    'name' => $group['name'],
+                    'fields' => $summary,
+                    'active' => true,
+                    'management' => $group['kind'] === 'IP' && (
+                        stripos($group['name'], 'TR069') !== false
+                        || stripos((string) ($summary['Service'] ?? ''), 'TR069') !== false
+                    ),
+                ];
             }
 
             // Informasi sistem berasal dari DeviceInfo dan ManagementServer.
