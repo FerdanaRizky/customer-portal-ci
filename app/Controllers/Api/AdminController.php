@@ -849,7 +849,37 @@ class AdminController extends BaseController
         $m = new PortalModel();
         $store = new ConfigStore();
 
+        $virtualParameterDefaults = [
+            'pppoe' => 'VirtualParameters.pppoeUsername2',
+            'wanBridge' => 'VirtualParameters.WANBridge',
+            'rxPower' => 'VirtualParameters.RXPower',
+            'temperature' => 'VirtualParameters.gettemp',
+            'activeDevices' => 'VirtualParameters.activedevices',
+            'superAdmin' => 'VirtualParameters.superAdmin',
+            'superPassword' => 'VirtualParameters.superPassword',
+            'userAdmin' => 'VirtualParameters.userAdmin',
+            'userPassword' => 'VirtualParameters.userPassword',
+        ];
+        $rxPowerDefaults = ['excellent' => -25, 'fair' => -26];
+        $refreshDefaults = [
+            'deviceData' => 5.5,
+            'mappingData' => 5.5,
+            'dashboardData' => 5.5,
+            'deviceStatus' => 0.5,
+            'onlineThreshold' => 10,
+        ];
+
+        $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
+        $rxPowerRanges = json_decode((string) $store->get('ont_rx_power_ranges', ''), true);
+        $ontRefreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
+        $virtualParameters = is_array($virtualParameters) ? array_merge($virtualParameterDefaults, $virtualParameters) : $virtualParameterDefaults;
+        $rxPowerRanges = is_array($rxPowerRanges) ? array_merge($rxPowerDefaults, $rxPowerRanges) : $rxPowerDefaults;
+        $ontRefreshIntervals = is_array($ontRefreshIntervals) ? array_merge($refreshDefaults, $ontRefreshIntervals) : $refreshDefaults;
+
         return $this->json([
+            'virtualParameters' => $virtualParameters,
+            'rxPowerRanges' => $rxPowerRanges,
+            'ontRefreshIntervals' => $ontRefreshIntervals,
             'appName' => $m->setting('app_name', 'Pesona Wifi'),
             'appUrl' => $m->setting('app_url', ''),
             'logoUrl' => $m->setting('logo_url'),
@@ -908,6 +938,62 @@ class AdminController extends BaseController
 
         $m = new PortalModel();
         $store = new ConfigStore();
+
+        if (array_key_exists('virtualParameters', $d)) {
+            $defaults = [
+                'pppoe' => 'VirtualParameters.pppoeUsername2',
+                'wanBridge' => 'VirtualParameters.WANBridge',
+                'rxPower' => 'VirtualParameters.RXPower',
+                'temperature' => 'VirtualParameters.gettemp',
+                'activeDevices' => 'VirtualParameters.activedevices',
+                'superAdmin' => 'VirtualParameters.superAdmin',
+                'superPassword' => 'VirtualParameters.superPassword',
+                'userAdmin' => 'VirtualParameters.userAdmin',
+                'userPassword' => 'VirtualParameters.userPassword',
+            ];
+            $values = $d['virtualParameters'];
+            if (!is_array($values)) {
+                return $this->json(['success' => false, 'message' => 'Format Virtual Parameters tidak valid.'], 422);
+            }
+            foreach ($defaults as $key => $default) {
+                $value = trim((string) ($values[$key] ?? ''));
+                if ($value === '' || !preg_match('/^[A-Za-z0-9_.-]+$/', $value)) {
+                    return $this->json(['success' => false, 'message' => 'Nama parameter ' . $key . ' wajib diisi dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.'], 422);
+                }
+                $values[$key] = $value;
+            }
+            $store->set('genieacs_virtual_parameters', json_encode(array_intersect_key($values, $defaults), JSON_UNESCAPED_SLASHES));
+        }
+
+        if (array_key_exists('rxPowerRanges', $d)) {
+            $ranges = $d['rxPowerRanges'];
+            if (!is_array($ranges) || !isset($ranges['excellent'], $ranges['fair'])
+                || !is_numeric($ranges['excellent']) || !is_numeric($ranges['fair'])
+                || (float) $ranges['excellent'] <= (float) $ranges['fair']) {
+                return $this->json(['success' => false, 'message' => 'Batas Excellent harus lebih tinggi daripada batas Fair dan keduanya harus berupa angka.'], 422);
+            }
+            $store->set('ont_rx_power_ranges', json_encode([
+                'excellent' => (float) $ranges['excellent'],
+                'fair' => (float) $ranges['fair'],
+            ]));
+        }
+
+        if (array_key_exists('ontRefreshIntervals', $d)) {
+            $intervals = $d['ontRefreshIntervals'];
+            $keys = ['deviceData', 'mappingData', 'dashboardData', 'deviceStatus', 'onlineThreshold'];
+            if (!is_array($intervals)) {
+                return $this->json(['success' => false, 'message' => 'Format interval refresh tidak valid.'], 422);
+            }
+            $clean = [];
+            foreach ($keys as $key) {
+                $value = $intervals[$key] ?? null;
+                if (!is_numeric($value) || (float) $value <= 0 || (float) $value > 10080) {
+                    return $this->json(['success' => false, 'message' => 'Semua interval harus berupa angka lebih besar dari 0 dan maksimal 10080 menit.'], 422);
+                }
+                $clean[$key] = (float) $value;
+            }
+            $store->set('ont_refresh_intervals', json_encode($clean));
+        }
 
         $plainFields = [
             'appName' => 'app_name',
