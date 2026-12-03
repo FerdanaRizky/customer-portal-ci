@@ -1985,10 +1985,28 @@ class AdminController extends BaseController
             if (!is_array($device)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan.'], 404);
 
             $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
-            $productClass = (string) ($info['ProductClass']['_value'] ?? $device['_deviceId']['_ProductClass'] ?? '');
-            $manufacturer = (string) ($info['Manufacturer']['_value'] ?? $device['_deviceId']['_Manufacturer'] ?? '');
-            $model = (string) ($info['ModelName']['_value'] ?? $info['ModelName'] ?? '');
-            $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($device['_deviceId']['_OUI'] ?? '')));
+
+            // GenieACS values may be plain scalars or parameter nodes such as
+            // ['_value' => '...']. Never cast a parameter node/array directly
+            // to string: that caused "Array to string conversion" for some ONTs.
+            $readDeviceValue = static function ($value): string {
+                if (is_array($value)) {
+                    $value = $value['_value'] ?? $value['value'] ?? '';
+                }
+                return is_scalar($value) ? trim((string) $value) : '';
+            };
+
+            $deviceIdentity = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
+            $productClass = $readDeviceValue($info['ProductClass'] ?? null);
+            if ($productClass === '') $productClass = $readDeviceValue($deviceIdentity['_ProductClass'] ?? null);
+
+            $manufacturer = $readDeviceValue($info['Manufacturer'] ?? null);
+            if ($manufacturer === '') $manufacturer = $readDeviceValue($deviceIdentity['_Manufacturer'] ?? null);
+
+            $model = $readDeviceValue($info['ModelName'] ?? null);
+            if ($model === '') $model = $readDeviceValue($info['ModelName'] ?? null);
+
+            $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', $readDeviceValue($deviceIdentity['_OUI'] ?? null)));
             $profiles = $db->table('acs_vendor_profiles')
                 ->where('is_active', 1)
                 ->orderBy('match_priority', 'DESC')
