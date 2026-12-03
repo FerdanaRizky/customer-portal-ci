@@ -75,6 +75,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->put('admin/credentials', 'Api\\AdminController::credentials');
     $routes->get('admin/network-map', 'Api\\AdminController::networkMapData');
     $routes->post('admin/network-map/nodes', 'Api\\AdminController::saveNetworkMapNode');
+    $routes->put('admin/network-map/nodes/(:num)', 'Api\\AdminController::updateNetworkMapNode/$1');
     $routes->delete('admin/network-map/nodes/(:num)', 'Api\\AdminController::deleteNetworkMapNode/$1');
     $routes->post('admin/network-map/lines', 'Api\\AdminController::saveNetworkMapLine');
     $routes->delete('admin/network-map/lines/(:num)', 'Api\\AdminController::deleteNetworkMapLine/$1');
