@@ -38,24 +38,21 @@ class AdminController extends BaseController
     public function deviceDetail(string $slug = '')
     {
         $sessionAdmin = $this->requireAdmin();
-
         if (!$sessionAdmin || empty($sessionAdmin['id'])) {
             return redirect()->to(site_url('admin/login'));
         }
 
         $admin = db_connect()->table('admins')
             ->where('id', (int) $sessionAdmin['id'])
-            ->get()
-            ->getRowArray();
-
+            ->get()->getRowArray();
         if (!$admin || !(int) $admin['is_active']) {
             session()->remove('admin');
             return redirect()->to(site_url('admin/login'));
         }
 
         try {
-            $client = new \\App\\Libraries\\GenieAcsClient();
-            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
+            $client = new \App\Libraries\GenieAcsClient();
+            $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice,VirtualParameters';
             $devices = $client->request('GET', 'devices/?projection=' . $projection);
 
             $normalize = static function ($value) use (&$normalize) {
@@ -65,72 +62,65 @@ class AdminController extends BaseController
                     }
                     return null;
                 }
-
                 return is_scalar($value) ? $value : null;
             };
-
             $read = static function ($source, string $key, $fallback = null) use ($normalize) {
                 $value = is_array($source) && array_key_exists($key, $source)
-                    ? $source[$key]
-                    : $fallback;
+                    ? $source[$key] : $fallback;
                 $value = $normalize($value);
-
                 return $value !== null ? $value : $normalize($fallback);
             };
-
-            // Format slug: SERIAL-NOMOR_WHATSAPP-PRODUCTCLASS.
-            $parts = explode('-', $slug, 2);
-            $requestedSerial = trim((string) ($parts[0] ?? ''));
-            $requestedSuffix = trim((string) ($parts[1] ?? ''));
-
-            if ($requestedSerial === '' || $requestedSuffix === '') {
-                return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
-            }
-
             $slugify = static function ($value): string {
                 $value = preg_replace('/[^a-zA-Z0-9-]+/', '-', trim((string) $value));
                 return trim((string) preg_replace('/-+/', '-', $value), '-');
             };
+            $flatten = static function ($node, string $prefix = '') use (&$flatten, $normalize): array {
+                $result = [];
+                if (is_array($node)) {
+                    if (array_key_exists('_value', $node)) {
+                        $value = $normalize($node);
+                        if ($prefix !== '' && $value !== null) $result[$prefix] = $value;
+                        return $result;
+                    }
+                    foreach ($node as $key => $value) {
+                        if (is_string($key) && str_starts_with($key, '_')) continue;
+                        $path = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+                        $result += $flatten($value, $path);
+                    }
+                } elseif ($prefix !== '' && is_scalar($node)) {
+                    $result[$prefix] = $node;
+                }
+                return $result;
+            };
+
+            $requestedSlug = strtolower(trim($slug));
+            if ($requestedSlug === '') {
+                return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
+            }
 
             $matched = null;
             foreach ($devices as $candidate) {
-                if (!is_array($candidate)) {
-                    continue;
-                }
-
-                $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
-                $deviceIdInfo = $candidate['_deviceId'] ?? [];
-
-                $serial = (string) $read(
-                    $info,
-                    'SerialNumber',
-                    is_array($deviceIdInfo) ? ($deviceIdInfo['_SerialNumber'] ?? '') : ''
-                );
+                if (!is_array($candidate)) continue;
+                $tree = $candidate['InternetGatewayDevice'] ?? [];
+                $info = is_array($tree['DeviceInfo'] ?? null) ? $tree['DeviceInfo'] : [];
+                $idInfo = is_array($candidate['_deviceId'] ?? null) ? $candidate['_deviceId'] : [];
+                $serial = (string) $read($info, 'SerialNumber', $idInfo['_SerialNumber'] ?? '');
                 $productClass = (string) $read(
-                    $info,
-                    'ProductClass',
-                    is_array($deviceIdInfo)
-                        ? ($deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName', ''))
-                        : $read($info, 'ModelName', '')
+                    $info, 'ProductClass',
+                    $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')
                 );
-
                 $phone = '';
-                $tags = is_array($candidate['_tags'] ?? null) ? $candidate['_tags'] : [];
-                foreach ($tags as $tag) {
-                    if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
-                        $phone = preg_replace('/\\D/', '', $matches[1]);
+                foreach (($candidate['_tags'] ?? []) as $tag) {
+                    if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $tagMatch)) {
+                        $phone = preg_replace('/\D/', '', $tagMatch[1]);
                         break;
                     }
                 }
-
-                $expectedSuffix = $phone . '-' . $slugify($productClass);
-                if (
-                    $serial !== ''
-                    && $phone !== ''
-                    && $productClass !== ''
-                    && hash_equals($requestedSerial, $serial)
-                    && hash_equals($requestedSuffix, $expectedSuffix)
-                ) {
+                $candidateSlug = strtolower(
+                    $slugify($serial) . '-' . $phone . '-' . $slugify($productClass)
+                );
+                if ($serial !== '' && $phone !== '' && $productClass !== ''
+                    && hash_equals($candidateSlug, $requestedSlug)) {
                     $matched = $candidate;
                     break;
                 }
@@ -140,48 +130,116 @@ class AdminController extends BaseController
                 return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
             }
 
-            $info = $matched['InternetGatewayDevice']['DeviceInfo'] ?? [];
-            $deviceIdInfo = $matched['_deviceId'] ?? [];
-            $virtual = $matched['VirtualParameters'] ?? [];
-            $rx = $read($virtual, 'RXPower');
-            $activeCount = $read($virtual, 'activedevices', 0);
+            $tree = is_array($matched['InternetGatewayDevice'] ?? null)
+                ? $matched['InternetGatewayDevice'] : [];
+            $info = is_array($tree['DeviceInfo'] ?? null) ? $tree['DeviceInfo'] : [];
+            $idInfo = is_array($matched['_deviceId'] ?? null) ? $matched['_deviceId'] : [];
+            $virtual = is_array($matched['VirtualParameters'] ?? null)
+                ? $matched['VirtualParameters'] : [];
+            $flat = $flatten($tree);
+            $virtualFlat = $flatten($virtual);
+            $flat += array_map(
+                static fn($value) => $value,
+                array_combine(
+                    array_map(static fn($key) => 'VirtualParameters.' . $key, array_keys($virtualFlat)),
+                    array_values($virtualFlat)
+                ) ?: []
+            );
 
             $tags = [];
             foreach (($matched['_tags'] ?? []) as $tag) {
                 if (is_scalar($tag)) {
-                    $tags[] = ['name' => 'Tag', 'value' => (string) $tag];
+                    $tag = (string) $tag;
+                    $parts = explode(':', $tag, 2);
+                    $tags[] = ['name' => count($parts) === 2 ? $parts[0] : 'Tag',
+                        'value' => count($parts) === 2 ? $parts[1] : $tag];
                 }
             }
 
+            // Kumpulkan daftar host LAN dari parameter GenieACS yang tersedia.
+            $hostMap = [];
+            foreach ($flat as $path => $value) {
+                if (preg_match('/(?:^|\.)Hosts\.Host\.(\d+)\.(HostName|IPAddress|MACAddress|Active)$/i', $path, $m)) {
+                    $hostMap[$m[1]][$m[2]] = $value;
+                }
+            }
+            $activeDevices = [];
+            foreach ($hostMap as $host) {
+                $active = strtolower((string) ($host['Active'] ?? 'true'));
+                if (!in_array($active, ['false', '0', 'no'], true)) {
+                    $activeDevices[] = [
+                        'name' => $host['HostName'] ?? 'Unknown',
+                        'ip' => $host['IPAddress'] ?? '',
+                        'mac' => $host['MACAddress'] ?? '',
+                        'status' => 'Active',
+                    ];
+                }
+            }
+
+            // Kelompok SSID dari WLANConfiguration.<index> jika tersedia.
+            $ssidMap = [];
+            foreach ($flat as $path => $value) {
+                if (preg_match('/(?:^|\.)WLANConfiguration\.(\d+)\.(.+)$/i', $path, $m)) {
+                    $ssidMap[$m[1]][$m[2]] = $value;
+                }
+            }
+            $ssidItems = [];
+            foreach ($ssidMap as $index => $params) {
+                $ssidItems[] = [
+                    'name' => 'SSID ' . $index,
+                    'network_name' => $params['SSID'] ?? $params['X_CT-COM_SSID'] ?? '',
+                    'security' => $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? '',
+                    'connected_devices' => $params['AssociatedDeviceNumberOfEntries'] ?? '0',
+                    'active' => strtolower((string) ($params['Enable'] ?? $params['Status'] ?? 'true')) !== 'false',
+                ];
+            }
+
+            // WAN ditampilkan sebagai parameter aktual yang ditemukan, tanpa mengarang nilai.
+            $wanItems = [];
+            foreach ($flat as $path => $value) {
+                if (preg_match('/(?:WANPPPConnection|WANIPConnection|WANConnectionDevice)/i', $path)) {
+                    $parts = explode('.', $path);
+                    $label = implode(' · ', array_slice($parts, -3));
+                    $wanItems[] = ['label' => $label, 'value' => (string) $value];
+                }
+            }
+
+            // Informasi sistem berasal dari DeviceInfo dan ManagementServer.
+            $systemItems = [];
+            foreach ($flat as $path => $value) {
+                if (preg_match('/(?:^|\.)(DeviceInfo|ManagementServer)\./', $path)) {
+                    $parts = explode('.', $path);
+                    $systemItems[] = [
+                        'label' => implode(' · ', array_slice($parts, -2)),
+                        'value' => (string) $value,
+                    ];
+                }
+            }
+
+            $rx = $read($virtual, 'RXPower');
+            $activeCount = $read($virtual, 'activedevices');
             $lastInform = $normalize($matched['_lastInform'] ?? null);
 
             return view('devices/detail', [
                 'device' => [
-                    'serial_number' => $read(
-                        $info,
-                        'SerialNumber',
-                        is_array($deviceIdInfo) ? ($deviceIdInfo['_SerialNumber'] ?? '') : ''
-                    ),
-                    'product_class' => $read(
-                        $info,
-                        'ProductClass',
-                        is_array($deviceIdInfo)
-                            ? ($deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName'))
-                            : $read($info, 'ModelName')
-                    ),
+                    'serial_number' => $read($info, 'SerialNumber', $idInfo['_SerialNumber'] ?? ''),
+                    'product_class' => $read($info, 'ProductClass',
+                        $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')),
                     'parameter_prefix' => 'InternetGatewayDevice',
                     'tags' => $tags,
-                    'active_devices' => [],
-                    'active_device_count' => is_numeric($activeCount) ? (int) $activeCount : 0,
+                    'active_devices' => $activeDevices,
+                    'active_device_count' => count($activeDevices) > 0
+                        ? count($activeDevices)
+                        : (is_numeric($activeCount) ? (int) $activeCount : 0),
                     'temperature' => $read($info, 'TemperatureStatus'),
                     'rx_power' => is_numeric($rx) ? (float) $rx : null,
                     'last_inform' => $lastInform ?? '',
-                    'wan' => [],
-                    'ssid' => [],
-                    'system' => [],
+                    'wan' => $wanItems,
+                    'ssid' => $ssidItems,
+                    'system' => $systemItems,
                 ],
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'ONT detail failed: {error}', ['error' => $e->getMessage()]);
             return $this->response->setStatusCode(502)->setBody(
                 '<h1>Data GenieACS tidak dapat dimuat</h1><p>Periksa koneksi GenieACS lalu coba kembali.</p>'
