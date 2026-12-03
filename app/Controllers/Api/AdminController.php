@@ -1780,7 +1780,7 @@ class AdminController extends BaseController
                 'taskId' => $result['taskId'] ?? '',
                 'httpStatus' => $result['httpStatus'] ?? null,
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Device detail refresh gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal mengirim refresh ke GenieACS. Periksa koneksi ACS dan Connection Request ONT.'], 502);
         }
@@ -1816,7 +1816,7 @@ class AdminController extends BaseController
                 'success' => true,
                 'message' => $action === 'add' ? 'Tag berhasil ditambahkan.' : 'Tag berhasil dihapus.',
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Perubahan tag perangkat gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal mengubah tag di GenieACS.'], 502);
         }
