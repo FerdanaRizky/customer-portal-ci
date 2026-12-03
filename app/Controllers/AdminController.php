@@ -293,8 +293,11 @@ class AdminController extends BaseController
                 if (is_scalar($tag)) {
                     $tag = (string) $tag;
                     $parts = explode(':', $tag, 2);
-                    $tags[] = ['name' => count($parts) === 2 ? $parts[0] : 'Tag',
-                        'value' => count($parts) === 2 ? $parts[1] : $tag];
+                    $tags[] = [
+                        'name' => count($parts) === 2 ? $parts[0] : 'Tag',
+                        'value' => count($parts) === 2 ? $parts[1] : $tag,
+                        'raw' => $tag,
+                    ];
                 }
             }
 
