@@ -37,5 +37,22 @@
   <header class="customer-signal-modal-head"><h2 id="customerSignalModalTitle">Daftar Perangkat</h2><button type="button" class="customer-signal-close" data-signal-close aria-label="Tutup">×</button></header>
   <div class="customer-signal-modal-body" id="customerSignalModalBody"></div>
  </section>
+
+<div class="ont-confirm-modal" id="ontDeleteConfirmModal" hidden aria-hidden="true">
+ <div class="ont-confirm-backdrop"></div>
+ <section class="ont-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="ontDeleteConfirmTitle">
+  <div class="ont-confirm-icon" aria-hidden="true">!</div>
+  <div class="ont-confirm-content">
+   <h3 id="ontDeleteConfirmTitle">Hapus perangkat ONT?</h3>
+   <p>Perangkat ini akan dihapus dari daftar Customer Portal dan database GenieACS.</p>
+   <p class="ont-confirm-warning">Jika ONT mengirim Inform kembali, perangkat dapat terdaftar lagi secara otomatis.</p>
+   <div class="ont-confirm-device">Device ID: <strong id="ontDeleteConfirmDevice">-</strong></div>
+   <div class="ont-confirm-actions">
+    <button type="button" class="secondary" id="ontDeleteConfirmCancel">Batal</button>
+    <button type="button" class="danger" id="ontDeleteConfirmAccept">Ya, Hapus</button>
+   </div>
+  </div>
+ </section>
+</div>
 </div>
 </section>
