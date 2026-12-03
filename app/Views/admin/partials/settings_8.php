@@ -1,4 +1,8 @@
-<div class="card" style="margin-bottom:18px">
+<nav class="settings-tabs" role="tablist" aria-label="Vendor configuration" style="grid-template-columns:repeat(2,minmax(0,180px));justify-content:start">
+    <button type="button" class="settings-tab" data-vendor-subtab="vendors" aria-selected="true">▤ Vendors</button>
+    <button type="button" class="settings-tab" data-vendor-subtab="wifi" aria-selected="false">♧ WiFi Security Config</button>
+</nav>
+<div class="card" data-vendor-subpanel="vendors" style="margin-bottom:18px">
     <div class="settings-card-heading">
         <div>
             <h2>Profil Vendor ONT / ONU</h2>
@@ -60,7 +64,7 @@
 </div>
 
 
-<div class="card" style="margin-bottom:18px">
+<div class="card" data-vendor-subpanel="wifi" hidden style="margin-bottom:18px">
     <div class="settings-card-heading">
         <div>
             <h2>WiFi Security Config</h2>
@@ -113,7 +117,7 @@
     </div>
 </div>
 
-<div class="card" style="margin-bottom:18px">
+<div class="card" data-vendor-subpanel="vendors" style="margin-bottom:18px">
     <div class="settings-card-heading">
         <div>
             <h2>Mapping Parameter GenieACS per Vendor</h2>
@@ -145,7 +149,7 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card" data-vendor-subpanel="vendors">
     <div class="settings-card-heading">
         <h2>HIOSO OLT</h2>
         <div class="connection-actions">
