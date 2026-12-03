@@ -155,6 +155,9 @@ async function loadSettings(){
  const vp=d.virtualParameters||{};
  const vpFields={pppoe:'vpPppoe',wanBridge:'vpWanBridge',rxPower:'vpRxPower',temperature:'vpTemperature',activeDevices:'vpActiveDevices',superAdmin:'vpSuperAdmin',superPassword:'vpSuperPassword',userAdmin:'vpUserAdmin',userPassword:'vpUserPassword'};
  Object.entries(vpFields).forEach(([key,id])=>{if($(id)&&vp[key]!==undefined)$(id).value=vp[key];});
+ const wanParameters=d.wanParameters||{};
+ const wanParameterFields={vlan:'wanParamVlan',ipAddress:'wanParamIpAddress',username:'wanParamUsername',service:'wanParamService',type:'wanParamType',nat:'wanParamNat',status:'wanParamStatus',lanBindings:'wanParamLanBindings',wifiBindings:'wanParamWifiBindings'};
+ Object.entries(wanParameterFields).forEach(([key,id])=>{if($(id))$(id).value=wanParameters[key]??'';});
  const ranges=d.rxPowerRanges||{};
  if($('rxExcellent'))$('rxExcellent').value=ranges.excellent??-25;
  if($('rxFair'))$('rxFair').value=ranges.fair??-26;
@@ -762,6 +765,31 @@ $('saveSettings').onclick=async()=>{
  }finally{
   button.disabled=false;
  }
+};
+
+// Mapping parameter koneksi WAN dari GenieACS.
+$('saveWanParameters').onclick=async()=>{
+ const button=$('saveWanParameters');button.disabled=true;
+ $('wanParametersMsg').textContent='Menyimpan WAN Parameter Mapping...';
+ const wanParameters={
+  vlan:$('wanParamVlan').value,
+  ipAddress:$('wanParamIpAddress').value,
+  username:$('wanParamUsername').value,
+  service:$('wanParamService').value,
+  type:$('wanParamType').value,
+  nat:$('wanParamNat').value,
+  status:$('wanParamStatus').value,
+  lanBindings:$('wanParamLanBindings').value,
+  wifiBindings:$('wanParamWifiBindings').value
+ };
+ try{
+  await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({wanParameters})});
+  showAdminToast('WAN Parameter Mapping berhasil disimpan.','success');
+  await loadSettings();
+ }catch(e){
+  $('wanParametersMsg').textContent=e.message;
+  showAdminToast('Gagal menyimpan WAN Parameter Mapping: '+e.message,'error');
+ }finally{button.disabled=false;}
 };
 
 // Konfigurasi Virtual Parameters GenieACS.
