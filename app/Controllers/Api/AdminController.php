@@ -1751,6 +1751,77 @@ class AdminController extends BaseController
         return $this->json(['success' => true]);
     }
 
+    /**
+     * Meminta GenieACS mengambil ulang parameter perangkat dari ONT.
+     * Device ID diverifikasi terlebih dahulu agar aksi tidak dikirim ke ID kosong.
+     */
+    public function refreshDeviceDetail()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+        $objectName = trim((string) ($data['objectName'] ?? ''));
+        if ($deviceId === '' || mb_strlen($deviceId) > 512
+            || ($objectName !== '' && !preg_match('/^[A-Za-z0-9_.-]+$/', $objectName))) {
+            return $this->json(['success' => false, 'message' => 'Identitas perangkat atau objek refresh tidak valid.'], 422);
+        }
+        try {
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
+            if (empty($matches)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
+            $result = $client->refreshObject($deviceId, $objectName, true);
+            $this->audit('acs.device_detail_refresh_requested', session('admin.username'), [
+                'deviceId' => $deviceId, 'objectName' => $objectName,
+            ]);
+            return $this->json([
+                'success' => true,
+                'message' => 'Permintaan refresh berhasil dikirim ke GenieACS.',
+                'taskId' => $result['taskId'] ?? '',
+                'httpStatus' => $result['httpStatus'] ?? null,
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Device detail refresh gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal mengirim refresh ke GenieACS. Periksa koneksi ACS dan Connection Request ONT.'], 502);
+        }
+    }
+
+    /**
+     * Menambah atau menghapus tag pada perangkat GenieACS.
+     */
+    public function updateDeviceTag()
+    {
+        if ($response = $this->guard()) return $response;
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $deviceId = trim((string) ($data['deviceId'] ?? ''));
+        $tag = trim((string) ($data['tag'] ?? ''));
+        $action = strtolower(trim((string) ($data['action'] ?? 'add')));
+        if ($deviceId === '' || mb_strlen($deviceId) > 512
+            || $tag === '' || mb_strlen($tag) > 128
+            || !preg_match('/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_. -]+)?$/', $tag)
+            || !in_array($action, ['add', 'remove'], true)) {
+            return $this->json(['success' => false, 'message' => 'Device ID, tag, atau aksi tidak valid.'], 422);
+        }
+        try {
+            $client = new GenieAcsClient();
+            $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+            $matches = $client->request('GET', 'devices/?query=' . $query . '&projection=_id&limit=1');
+            if (empty($matches)) return $this->json(['success' => false, 'message' => 'Perangkat tidak ditemukan di GenieACS.'], 404);
+            $method = $action === 'add' ? 'PUT' : 'DELETE';
+            $client->request($method, 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($tag));
+            $this->audit('acs.device_tag_' . $action, session('admin.username'), [
+                'deviceId' => $deviceId, 'tag' => $tag,
+            ]);
+            return $this->json([
+                'success' => true,
+                'message' => $action === 'add' ? 'Tag berhasil ditambahkan.' : 'Tag berhasil dihapus.',
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Perubahan tag perangkat gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal mengubah tag di GenieACS.'], 502);
+        }
+    }
+
     public function genieacsDevices()
     {
         if ($response = $this->guard()) {
