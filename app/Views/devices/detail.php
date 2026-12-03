@@ -569,7 +569,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    closeSystemCredentialModal();
    await showActionDialog('Perubahan dikirim',result.message||'Perubahan kredensial telah dikirim ke GenieACS.');
    window.location.reload();
-  }catch(error){systemCredentialError.textContent=error.message||'Gagal mengirim perubahan.';systemCredentialError.classList.add('is-visible');}
+  }catch(error){systemCredentialError.textContent='';systemCredentialError.classList.remove('is-visible');showToast('Perubahan gagal: '+(error.message||'Gagal mengirim perubahan.'),'error');}
   finally{finishLoading();}
  });
  const rebootButton=root.querySelector('[data-device-action="reboot"]');
