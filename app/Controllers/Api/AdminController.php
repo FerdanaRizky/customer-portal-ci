@@ -1518,8 +1518,11 @@ class AdminController extends BaseController
                 $classes = trim((string) (($vendorProfile['product_patterns'] ?? '') ?: ($vendorProfile['product_class'] ?? '')));
             }
         }
-        if ($classes === '' || $path === '' || mb_strlen($classes) > 3000 || mb_strlen($path) > 1000 || mb_strlen($security) > 1000
-            || !preg_match('/^[A-Za-z0-9_.*:,()\/+ -]+$/', $classes)
+        // Product Class is optional for a shared/default WiFi Security Config.
+        // When a vendor profile is selected, the profile itself scopes the config.
+        if (($vendorProfileId > 0 && $classes === '') || $path === ''
+            || mb_strlen($classes) > 3000 || mb_strlen($path) > 1000 || mb_strlen($security) > 1000
+            || ($classes !== '' && !preg_match('/^[A-Za-z0-9_.*:,()\/+ -]+$/', $classes))
             || !preg_match('/^[A-Za-z0-9_.*:, -]+$/', $path)
             || ($security !== '' && !preg_match('/^[A-Za-z0-9_.*+\/,(): -]+$/', $security))) {
             return $this->json(['success' => false, 'message' => 'Product Class, path, atau security mapping tidak valid.'], 422);
