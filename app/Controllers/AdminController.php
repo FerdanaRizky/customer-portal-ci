@@ -457,12 +457,20 @@ class AdminController extends BaseController
                     }
                 }
 
+                $mappedWanStatus = null;
+                $mappedLanBinding = null;
+                $mappedWifiBinding = null;
+                if (isset($wanIndexPattern, $groupParts)) {
+                    $mappedWanStatus = $readMappedInstance(['connection_status'], $wanIndexPattern, $groupParts[1]);
+                    $mappedLanBinding = $readMappedInstance(['lan_binding'], $wanIndexPattern, $groupParts[1]);
+                    $mappedWifiBinding = $readMappedInstance(['wifi_binding'], $wanIndexPattern, $groupParts[1]);
+                }
                 $lanBindings = $parseWanBindings(
-                    $readWanParameter($source, $wanAliases('lanBindings')),
+                    $mappedLanBinding ?? $readWanParameter($source, $wanAliases('lanBindings')),
                     'LAN'
                 );
                 $wifiBindings = $parseWanBindings(
-                    $readWanParameter($source, $wanAliases('wifiBindings')),
+                    $mappedWifiBinding ?? $readWanParameter($source, $wanAliases('wifiBindings')),
                     'SSID'
                 );
 
@@ -476,14 +484,17 @@ class AdminController extends BaseController
                 // Referensi menampilkan VLAN N/A jika perangkat tidak menyediakan nilai VLAN.
                 if (!isset($summary['VLAN'])) $summary['VLAN'] = 'N/A';
 
-                $statusValue = $readWanParameter($source, $wanAliases('status'));
+                $statusValue = $mappedWanStatus ?? $readWanParameter($source, $wanAliases('status'));
                 $statusText = strtolower(trim((string) ($statusValue ?? '')));
                 $active = $statusText === ''
                     ? null
                     : in_array($statusText, ['connected', 'up', 'enabled', 'true', '1'], true);
 
                 $serviceValue = (string) ($summary['Service'] ?? '');
-                $connectionName = $readWanParameter($source, $wanAliases('name'));
+                $connectionName = $mappedByKey['connection_name'] ?? $readWanParameter($source, $wanAliases('name'));
+                if (isset($wanIndexPattern, $groupParts)) {
+                    $connectionName = $readMappedInstance(['connection_name'], $wanIndexPattern, $groupParts[1]) ?? $connectionName;
+                }
                 $displayName = is_scalar($connectionName) && trim((string) $connectionName) !== ''
                     ? trim((string) $connectionName)
                     : $group['name'];
