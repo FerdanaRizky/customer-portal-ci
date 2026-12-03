@@ -252,6 +252,14 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
       <div class="dd-kv"><span>Security</span><strong><?= esc($showValue($item['security'] ?? null)) ?></strong></div>
       <div class="dd-kv"><span>WiFi Password</span><strong><?= esc($showValue($item['password'] ?? null)) ?></strong></div>
       <div class="dd-kv"><span>Connected</span><strong><?= esc($showValue($item['connected_devices'] ?? null, '0')) ?></strong></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+       <button class="dd-btn" type="button" data-ssid-edit
+        data-ssid-family="<?= esc((string) ($item['family'] ?? '')) ?>"
+        data-ssid-index="<?= esc((string) ($item['index'] ?? '')) ?>"
+        data-ssid-name="<?= esc((string) ($item['network_name'] ?? '')) ?>"
+        data-ssid-security="<?= esc((string) ($item['security'] ?? '')) ?>"
+        data-ssid-active="<?= !empty($item['active']) ? 'true' : 'false' ?>">✎ Edit SSID</button>
+      </div>
      </article>
     <?php endforeach ?></div><?php else: ?><div class="dd-empty">Data SSID belum tersedia.</div><?php endif ?>
    </div>
@@ -341,6 +349,41 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   if(!tag||!window.confirm('Hapus tag '+tag+' dari perangkat GenieACS?'))return;
   try{const result=await sendDeviceAction('tag',{action:'remove',tag});alert(result.message);window.location.reload();}
   catch(error){alert(error.message||'Gagal menghapus tag.');}
+ }));
+
+ root.querySelectorAll('[data-ssid-edit]').forEach(button=>button.addEventListener('click',async()=>{
+  const family=button.dataset.ssidFamily||'';
+  const index=button.dataset.ssidIndex||'';
+  const values={};
+  const currentName=button.dataset.ssidName||'';
+  const name=window.prompt('Nama WiFi / SSID:',currentName);
+  if(name===null)return;
+  if(name.trim()!==currentName.trim())values.ssid_name=name.trim();
+  const currentSecurity=button.dataset.ssidSecurity||'';
+  const security=window.prompt('Mode keamanan WiFi (harus sesuai Security Types Mapping):',currentSecurity);
+  if(security===null)return;
+  if(security.trim()!==currentSecurity.trim())values.ssid_security=security.trim();
+  const currentActive=button.dataset.ssidActive==='true';
+  const enabled=window.confirm('Status SSID saat ini '+(currentActive?'ACTIVE':'INACTIVE')+'. Klik OK untuk mengaktifkan, Cancel untuk menonaktifkan.');
+  if(enabled!==currentActive)values.ssid_enable=enabled?'true':'false';
+  const password=window.prompt('Password WiFi baru (kosongkan jika tidak ingin mengubah password):');
+  if(password===null)return;
+  if(password!=='')values.ssid_password=password;
+  if(!Object.keys(values).length){alert('Tidak ada perubahan SSID.');return;}
+  if(!window.confirm('Kirim perubahan SSID '+index+' ke GenieACS sekarang?'))return;
+  button.disabled=true;
+  try{
+   const response=await fetch("<?= site_url('api/admin/genieacs/device/ssid') ?>",{
+    method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({deviceId,family,index,values})
+   });
+   const result=await response.json().catch(()=>({success:false,message:'Respons server tidak valid.'}));
+   if(!response.ok||!result.success)throw new Error(result.message||'Gagal mengubah SSID.');
+   alert(result.message||'Perintah perubahan SSID dikirim.');
+   window.location.reload();
+  }catch(error){alert(error.message||'Gagal mengubah SSID.');}
+  finally{button.disabled=false;}
  }));
  root.querySelectorAll('[data-device-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const selected=tab.dataset.deviceTab;
