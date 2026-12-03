@@ -1713,9 +1713,49 @@ class AdminController extends BaseController
             $rxRanges = is_array($rxRanges) ? array_merge(['excellent' => -25, 'fair' => -26], $rxRanges) : ['excellent' => -25, 'fair' => -26];
             $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
             $refreshIntervals = is_array($refreshIntervals) ? array_merge(['onlineThreshold' => 10], $refreshIntervals) : ['onlineThreshold' => 10];
-            $parameterPaths = array_values(array_unique(array_filter($virtualParameters, static fn ($path) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path))));
-            $projectionFields = array_merge(['_id', '_deviceId', '_tags', '_lastInform', 'InternetGatewayDevice.DeviceInfo.*'], $parameterPaths);
-            $projection = implode(',', $projectionFields);
+            // Ambil mapping vendor aktif agar projection GenieACS hanya meminta
+            // parameter yang memang dikonfigurasi pada profil vendor.
+            $db = db_connect();
+            $vendorProfiles = $db->table('acs_vendor_profiles')
+                ->where('is_active', 1)
+                ->orderBy('match_priority', 'DESC')
+                ->orderBy('id', 'ASC')
+                ->get()->getResultArray();
+            $vendorMappings = [];
+            if ($vendorProfiles) {
+                $mappingRows = $db->table('acs_vendor_parameter_mappings m')
+                    ->select('m.vendor_profile_id, m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type')
+                    ->join('acs_parameter_definitions d', 'd.id = m.parameter_definition_id')
+                    ->where('m.is_active', 1)
+                    ->where('d.is_active', 1)
+                    ->orderBy('d.sort_order', 'ASC')
+                    ->get()->getResultArray();
+                foreach ($mappingRows as $mappingRow) {
+                    $vendorMappings[(int) $mappingRow['vendor_profile_id']][] = $mappingRow;
+                }
+            }
+
+            $parameterPaths = array_values(array_unique(array_filter(
+                $virtualParameters,
+                static fn ($path) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path)
+            )));
+            $vendorProjectionPaths = [];
+            foreach ($vendorMappings as $rows) {
+                foreach ($rows as $mappingRow) {
+                    foreach (explode(',', (string) $mappingRow['parameter_path']) as $candidatePath) {
+                        $candidatePath = trim($candidatePath);
+                        if ($candidatePath !== '' && preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $candidatePath)) {
+                            $vendorProjectionPaths[] = $candidatePath;
+                        }
+                    }
+                }
+            }
+            $projectionFields = array_merge(
+                ['_id', '_deviceId', '_tags', '_lastInform', 'InternetGatewayDevice.DeviceInfo.*'],
+                $parameterPaths,
+                $vendorProjectionPaths
+            );
+            $projection = implode(',', array_values(array_unique($projectionFields)));
             $onlineThresholdSeconds = max(60, (float) ($refreshIntervals['onlineThreshold'] ?? 10) * 60);
             $batchSize = 500;
             $allDevices = [];
@@ -1749,6 +1789,60 @@ class AdminController extends BaseController
                 return $value ?? $fallback;
             };
 
+            $readMappedPath = static function (array $source, string $path) use ($readConfigured) {
+                $path = trim($path);
+                if ($path === '') return null;
+                // Mendukung path penuh dan path relatif ke root TR-069/VirtualParameters.
+                $candidates = [$path];
+                if (!str_starts_with($path, 'InternetGatewayDevice.')
+                    && !str_starts_with($path, 'Device.')
+                    && !str_starts_with($path, 'VirtualParameters.')) {
+                    $candidates[] = 'InternetGatewayDevice.' . $path;
+                }
+                foreach ($candidates as $candidate) {
+                    $value = $readConfigured($source, $candidate);
+                    if ($value !== null && $value !== '') return $value;
+                }
+                return null;
+            };
+
+            $matchVendorProfile = static function (
+                array $device,
+                array $profiles,
+                callable $readValue
+            ): ?array {
+                $deviceInfo = $device['InternetGatewayDevice']['DeviceInfo'] ?? [];
+                $deviceId = $device['_deviceId'] ?? [];
+                $identity = [
+                    'manufacturer' => trim((string) $readValue($deviceInfo, 'Manufacturer', $deviceId['_Manufacturer'] ?? '')),
+                    'oui' => strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($deviceId['_OUI'] ?? $readValue($deviceInfo, 'OUI', '')))),
+                    'product_class' => trim((string) $readValue($deviceInfo, 'ProductClass', $deviceId['_ProductClass'] ?? '')),
+                    'model' => trim((string) $readValue($deviceInfo, 'ModelName', '')),
+                ];
+
+                foreach ($profiles as $profile) {
+                    $checks = [
+                        'manufacturer' => trim((string) ($profile['manufacturer'] ?? '')),
+                        'oui' => strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? ''))),
+                        'product_class' => trim((string) ($profile['product_class'] ?? '')),
+                        'model' => trim((string) ($profile['model'] ?? '')),
+                    ];
+                    $matched = true;
+                    $hasCriteria = false;
+                    foreach ($checks as $key => $expected) {
+                        if ($expected === '') continue;
+                        $hasCriteria = true;
+                        $actual = (string) ($identity[$key] ?? '');
+                        if ($actual === '' || strcasecmp($actual, $expected) !== 0) {
+                            $matched = false;
+                            break;
+                        }
+                    }
+                    if ($matched && $hasCriteria) return $profile;
+                }
+                return null;
+            };
+
             // Ambil seluruh perangkat secara bertahap agar ringkasan tidak
             // hanya menghitung perangkat pada halaman tabel yang sedang dibuka.
             do {
@@ -1775,7 +1869,29 @@ class AdminController extends BaseController
                         }
                     }
 
+                    $vendorProfile = $matchVendorProfile($device, $vendorProfiles, $readValue);
+                    $mappedParameters = [];
+                    if ($vendorProfile) {
+                        foreach ($vendorMappings[(int) $vendorProfile['id']] ?? [] as $mapping) {
+                            $resolved = null;
+                            $configuredPaths = array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path'])));
+                            foreach ($configuredPaths as $configuredPath) {
+                                $resolved = $readMappedPath($device, $configuredPath);
+                                if ($resolved !== null && $resolved !== '') break;
+                            }
+                            $mappedParameters[$mapping['parameter_key']] = [
+                                'label' => $mapping['label'],
+                                'group' => $mapping['group_key'],
+                                'type' => $mapping['data_type'],
+                                'value' => is_scalar($resolved) ? $resolved : null,
+                            ];
+                        }
+                    }
+
                     $rxPowerRaw = $readConfigured($device, (string) $virtualParameters['rxPower']);
+                    if (($mappedParameters['rx_power']['value'] ?? null) !== null) {
+                        $rxPowerRaw = $mappedParameters['rx_power']['value'];
+                    }
                     $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
                     $lastInform = $device['_lastInform'] ?? null;
                     $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
@@ -1787,6 +1903,11 @@ class AdminController extends BaseController
                         'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
                         'model' => $deviceIdInfo['_ProductClass'] ?? $readValue($deviceInfo, 'ModelName'),
                         'serialNumber' => $readValue($deviceInfo, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? null),
+                        'vendorProfile' => $vendorProfile ? [
+                            'id' => (int) $vendorProfile['id'],
+                            'name' => (string) $vendorProfile['vendor_name'],
+                        ] : null,
+                        'mappedParameters' => $mappedParameters,
                         'rxPower' => $rxPower,
                         'status' => $isOnline ? 'online' : 'offline',
                         'pppoe' => $readConfigured($device, (string) $virtualParameters['pppoe']),
