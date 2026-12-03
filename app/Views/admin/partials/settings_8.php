@@ -59,6 +59,60 @@
     </div>
 </div>
 
+
+<div class="card" style="margin-bottom:18px">
+    <div class="settings-card-heading">
+        <div>
+            <h2>WiFi Security Config</h2>
+            <p class="muted">Atur path password WiFi dan pemetaan tipe keamanan berdasarkan Product Class perangkat ONT/ONU.</p>
+        </div>
+        <div class="connection-actions">
+            <button type="button" class="secondary" id="exportAcsWifiConfig">Export</button>
+            <button type="button" class="secondary" id="importAcsWifiConfig">Import</button>
+            <button type="button" id="addAcsWifiConfig">＋ Add WiFi Config</button>
+            <input type="file" id="importAcsWifiConfigFile" accept="application/json,.json" hidden>
+        </div>
+    </div>
+    <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:760px">
+            <thead><tr>
+                <th style="text-align:left;padding:9px">Product Class</th>
+                <th style="text-align:left;padding:9px">Password Parameter Path</th>
+                <th style="text-align:left;padding:9px">Security Types</th>
+                <th style="text-align:right;padding:9px">Actions</th>
+            </tr></thead>
+            <tbody id="acsWifiSecurityConfigsBody"><tr><td colspan="4" class="muted">Memuat konfigurasi WiFi...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="acsWifiConfigModal" hidden style="position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.52);display:flex;align-items:center;justify-content:center;padding:16px">
+    <div role="dialog" aria-modal="true" aria-labelledby="acsWifiConfigModalTitle" style="width:min(100%,680px);max-height:90vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)">
+        <h2 id="acsWifiConfigModalTitle" style="font-size:18px;margin:0 0 16px">Add WiFi Security Config</h2>
+        <input type="hidden" id="acsWifiConfigId" value="">
+        <div class="field">
+            <label>Product Class *</label>
+            <input id="acsWifiProductClasses" maxlength="3000" placeholder="e.g., HS8145C, hg8245h, EG8145V5">
+            <small class="muted">Pisahkan beberapa Product Class dengan koma.</small>
+        </div>
+        <div class="field" style="margin-top:12px">
+            <label>Password Parameter Path *</label>
+            <input id="acsWifiPasswordPath" maxlength="1000" placeholder="KeyPassphrase atau PreSharedKey.1.KeyPassphrase">
+            <small class="muted">Gunakan path relatif atau lengkap sesuai parameter GenieACS.</small>
+        </div>
+        <div class="field" style="margin-top:12px">
+            <label>Security Types Mapping</label>
+            <input id="acsWifiSecurityTypes" maxlength="1000" placeholder="WPA/WPA2-PSK, WPA2-PSK">
+            <small class="muted">Pisahkan beberapa nilai dengan koma. Contoh: WPA/WPA2-PSK, WPA2-PSK, 11i, Basic, None.</small>
+        </div>
+        <p class="message" id="acsWifiConfigMsg"></p>
+        <div class="connection-actions" style="justify-content:flex-end;margin-top:16px">
+            <button type="button" class="secondary" id="cancelAcsWifiConfig">Cancel</button>
+            <button type="button" id="saveAcsWifiConfig">Create Config</button>
+        </div>
+    </div>
+</div>
+
 <div class="card" style="margin-bottom:18px">
     <div class="settings-card-heading">
         <div>
