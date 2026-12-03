@@ -1874,7 +1874,7 @@ function closeOntDeleteConfirm(confirmed){
 $('ontDeleteConfirmCancel')?.addEventListener('click',()=>closeOntDeleteConfirm(false));
 $('ontDeleteConfirmAccept')?.addEventListener('click',()=>closeOntDeleteConfirm(true));
 $('ontDeleteConfirmModal')?.addEventListener('click',event=>{
- if(event.target===$('ontDeleteConfirmModal'))closeOntDeleteConfirm(false);
+ if(event.target===$('ontDeleteConfirmModal')||event.target.classList.contains('ont-confirm-backdrop'))closeOntDeleteConfirm(false);
 });
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!$('ontDeleteConfirmModal')?.hidden)closeOntDeleteConfirm(false);
@@ -1907,7 +1907,14 @@ $('customerResult').addEventListener('click',async event=>{
   refresh.disabled=true;
   refresh.classList.add('is-loading');
   try{
-   const response=await api('/api/admin/genieacs/device/summon',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
+   let response;
+   try{
+    response=await api('/api/admin/genieacs/device/summon',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
+   }catch(firstError){
+    // Kompatibilitas sementara untuk server yang belum memuat route alias /summon.
+    if(firstError.status!==404)throw firstError;
+    response=await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
+   }
    showAdminToast(response.message||'Permintaan Summon All dikirim ke GenieACS.','success');
   }catch(error){
    showAdminToast('Summon All gagal: '+error.message,'error');
