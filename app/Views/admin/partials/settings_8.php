@@ -256,3 +256,107 @@
 
     <p class="message" id="hiosoSettingsMsg"></p>
 </div>
+
+
+<style>
+/* Vendor menu: compact controls with consistent visual weight. */
+[data-vendor-subtab]{
+    min-height:36px!important;
+    padding:7px 11px!important;
+    border-radius:8px!important;
+    font-size:12px!important;
+    line-height:1.25!important;
+    font-weight:650!important;
+    gap:6px!important;
+}
+[data-vendor-subtab]::first-letter{font-size:13px}
+.vendor-list-heading{gap:12px;align-items:center}
+.vendor-list-heading .connection-actions{
+    display:flex;align-items:center;justify-content:flex-end;
+    gap:7px;flex-wrap:wrap
+}
+.vendor-list-heading .connection-actions button{
+    min-height:32px!important;
+    padding:6px 10px!important;
+    border-radius:7px!important;
+    font-size:12px!important;
+    line-height:1.2!important;
+    font-weight:650!important;
+    white-space:nowrap
+}
+.vendor-management-table th{
+    padding:11px 13px;
+    font-size:10px;
+    letter-spacing:.045em
+}
+.vendor-management-table td{padding:12px 13px}
+.vendor-management-table .vendor-ident{gap:10px;min-width:190px}
+.vendor-avatar{
+    width:34px;height:34px;flex:0 0 34px;
+    font-size:13px;font-weight:700
+}
+.vendor-management-table .vendor-name{font-size:13px;line-height:1.35}
+.vendor-management-table .vendor-desc{font-size:11px;line-height:1.4}
+.vendor-config-label{font-size:10px;margin-bottom:4px}
+.vendor-prefix-chip{padding:3px 8px;font-size:11px}
+.vendor-pattern-line{gap:6px;margin:3px 0;font-size:11px;line-height:1.4}
+.vendor-pattern-tag{padding:3px 6px;font-size:10px}
+.vendor-priority-chip{
+    min-width:28px;height:28px;
+    font-size:11px
+}
+.vendor-status-chip{
+    gap:5px;padding:4px 9px;
+    font-size:11px
+}
+.vendor-status-chip:before{width:6px;height:6px}
+.vendor-row-actions{gap:6px}
+.vendor-row-actions button{
+    min-height:29px!important;
+    padding:5px 9px!important;
+    border-radius:6px!important;
+    font-size:11px!important;
+    line-height:1.2!important;
+    font-weight:650!important
+}
+.vendor-profile-dialog{padding:22px}
+.vendor-modal-header{margin-bottom:15px}
+.vendor-modal-header h2{font-size:17px}
+.vendor-modal-close{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;padding:0;
+    border:1px solid var(--border);border-radius:7px;
+    background:var(--surface2);font-size:19px;line-height:1
+}
+.vendor-form-grid{gap:12px 15px}
+.vendor-form-section{margin-top:13px;padding-top:13px}
+.vendor-form-section h3{font-size:13px;margin-bottom:10px}
+.vendor-modal-actions{gap:8px;margin-top:15px}
+.vendor-modal-actions button,
+#saveAcsVendorProfile,
+#resetAcsVendorProfile{
+    min-height:34px!important;
+    padding:7px 12px!important;
+    border-radius:7px!important;
+    font-size:12px!important
+}
+.wifi-security-table .vendor-ident{gap:10px}
+.wifi-security-table .vendor-avatar{
+    width:34px;height:34px;flex-basis:34px;font-size:13px
+}
+#acsWifiConfigModal [role="dialog"] button{
+    min-height:32px;
+    padding:6px 10px;
+    border-radius:7px;
+    font-size:12px
+}
+#acsWifiConfigModal #cancelAcsWifiConfig,
+#acsWifiConfigModal #saveAcsWifiConfig{min-height:34px}
+@media(max-width:700px){
+    .vendor-list-heading{align-items:flex-start;flex-direction:column}
+    .vendor-list-heading .connection-actions{justify-content:flex-start;width:100%}
+    .vendor-list-heading .connection-actions button{flex:0 1 auto}
+    .vendor-profile-dialog{padding:16px}
+    .vendor-modal-actions button{flex:1}
+}
+</style>
