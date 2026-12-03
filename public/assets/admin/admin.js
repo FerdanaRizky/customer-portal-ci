@@ -1242,15 +1242,39 @@ wifiPathSuggestions?.querySelectorAll('[data-wifi-path]').forEach(button=>{
 function renderAcsWifiSecurityConfigs(items){
  const body=$('acsWifiSecurityConfigsBody');if(!body)return;
  body.replaceChildren();
- if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='muted';td.textContent='Belum ada WiFi Security Config. Klik Add WiFi Config untuk menambahkan.';tr.append(td);body.append(tr);return;}
+ if(!items.length){
+  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='muted';td.textContent='Belum ada WiFi Security Config. Klik Add WiFi Config untuk menambahkan.';tr.append(td);body.append(tr);return;
+ }
  items.forEach(item=>{
   const tr=document.createElement('tr');
-  [item.product_classes||'-',item.password_parameter_path||'-',item.security_types_mapping||'-'].forEach(value=>{
-   const td=document.createElement('td');td.style.cssText='padding:10px;border-top:1px solid var(--border)';td.textContent=value;tr.append(td);
-  });
-  const actions=document.createElement('td');actions.style.cssText='padding:8px;text-align:right;border-top:1px solid var(--border);white-space:nowrap';
-  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='✎ Edit';edit.addEventListener('click',()=>openAcsWifiConfigModal(item));
-  const del=document.createElement('button');del.type='button';del.className='secondary';del.style.cssText='margin-left:6px;color:#dc2626';del.textContent='Delete';
+  const info=document.createElement('td');
+  const ident=document.createElement('div');ident.className='vendor-ident';
+  const avatar=document.createElement('span');avatar.className='vendor-avatar';
+  const firstClass=String(item.product_classes||'WiFi').split(',')[0].trim();
+  avatar.textContent=(firstClass.match(/[A-Za-z0-9]/)?.[0]||'W').toUpperCase();
+  const detail=document.createElement('div');
+  const name=document.createElement('div');name.className='vendor-name';name.textContent=firstClass||'WiFi Configuration';
+  const desc=document.createElement('div');desc.className='vendor-desc';desc.textContent='Product Class / ONT-ONU';
+  detail.append(name,desc);ident.append(avatar,detail);info.append(ident);tr.append(info);
+
+  const password=document.createElement('td');
+  const passLabel=document.createElement('div');passLabel.className='vendor-config-label';passLabel.textContent='Password Parameter Path';
+  const passValue=document.createElement('span');passValue.className='vendor-prefix-chip';passValue.textContent=item.password_parameter_path||'-';
+  password.append(passLabel,passValue);tr.append(password);
+
+  const security=document.createElement('td');
+  const tokens=String(item.security_types_mapping||'').split(',').map(value=>value.trim()).filter(Boolean);
+  if(tokens.length){
+   tokens.forEach(value=>{const chip=document.createElement('span');chip.className='vendor-pattern-tag prod';chip.style.cssText='display:inline-block;margin:2px 4px 2px 0';chip.textContent=value;security.append(chip);});
+  }else{const empty=document.createElement('span');empty.className='vendor-desc';empty.textContent='Belum ditentukan';security.append(empty);}
+  tr.append(security);
+
+  const status=document.createElement('td');
+  const active=document.createElement('span');active.className='vendor-status-chip';active.textContent='Configured';status.append(active);tr.append(status);
+
+  const actions=document.createElement('td');actions.className='vendor-row-actions';
+  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.textContent='✎ Edit';edit.addEventListener('click',()=>openAcsWifiConfigModal(item));
+  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.textContent='▤ Delete';
   del.addEventListener('click',async()=>{if(!confirm('Hapus konfigurasi WiFi untuk Product Class '+item.product_classes+'?'))return;try{await api('/api/admin/acs/wifi-security/'+item.id,{method:'DELETE'});await loadAcsWifiSecurityConfigs();showAdminToast('WiFi Security Config berhasil dihapus.','success');}catch(e){showAdminToast('Gagal menghapus konfigurasi: '+e.message,'error');}});
   actions.append(edit,del);tr.append(actions);body.append(tr);
  });
