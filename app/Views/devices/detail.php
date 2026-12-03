@@ -114,7 +114,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 
 </style>
 
-<div class="device-detail-page">
+<div class="device-detail-page" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
  <div class="dd-container">
   <div class="dd-titlebar"><h1>Device Details</h1><button class="dd-btn" type="button" aria-disabled="true">▣ Summon All</button></div>
 
@@ -125,6 +125,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
      <div class="dd-info"><span class="dd-info-icon">⚙</span><div><small>Serial Number</small><strong><?= esc($showValue($device['serial_number'] ?? null)) ?></strong></div></div>
      <div class="dd-info"><span class="dd-info-icon">▣</span><div><small>Product Class</small><strong><?= esc($showValue($device['product_class'] ?? null)) ?></strong></div></div>
      <div class="dd-info"><span class="dd-info-icon">‹/›</span><div><small>Parameter Prefix</small><strong><?= esc($showValue($device['parameter_prefix'] ?? null)) ?></strong></div></div>
+     <div class="dd-info"><span class="dd-info-icon">⌁</span><div><small>PPPoE Username</small><strong><?= esc($showValue($device['pppoe_username'] ?? null)) ?></strong></div></div>
     </div>
    </div>
   </section>
@@ -274,17 +275,19 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <?php
       $systemMap = [];
       foreach ($systemItems as $systemItem) {
-        $key = strtolower((string) ($systemItem['key'] ?? $systemItem['label'] ?? $systemItem['name'] ?? ''));
-        $systemMap[$key] = $systemItem['value'] ?? null;
+        $key = strtolower((string) ($systemItem['key'] ?? ''));
+        $label = strtolower((string) ($systemItem['label'] ?? $systemItem['name'] ?? ''));
+        if ($key !== '') $systemMap[$key] = $systemItem['value'] ?? null;
+        if ($label !== '') $systemMap[$label] = $systemItem['value'] ?? null;
       }
       $findSystemValue = static function(array $needles, $fallback = null) use ($systemMap) {
         foreach ($systemMap as $key => $value) foreach ($needles as $needle) if (str_contains($key, strtolower($needle))) return $value;
         return $fallback;
       };
-      $superUser = $findSystemValue(['superadmin.username','super admin username','administrator.username']);
-      $superPass = $findSystemValue(['superadmin.password','super admin password','administrator.password']);
-      $userUser = $findSystemValue(['useradmin.username','user admin username']);
-      $userPass = $findSystemValue(['useradmin.password','user admin password']);
+      $superUser = $findSystemValue(['superadmin.username','super admin username','superadmin']);
+      $superPass = $findSystemValue(['superadmin.password','super admin password','superpassword']);
+      $userUser = $findSystemValue(['useradmin.username','user admin username','useradmin']);
+      $userPass = $findSystemValue(['useradmin.password','user admin password','userpassword']);
       $faultItems = array_values(array_filter($systemItems, static function($item) {
         $label = strtolower((string) ($item['label'] ?? $item['key'] ?? ''));
         return str_contains($label, 'fault') || str_contains($label, 'alarm');
@@ -307,6 +310,16 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  const titles={wan:'WAN Configuration',ssid:'SSID Configuration',system:'System Information',parameters:'Vendor Parameters'};
  const heading=root.querySelector('#deviceTabHeading');
  if(heading) heading.hidden=true;
+
+ // Device detail follows the Device Data Refresh interval configured in ACS.
+ const refreshMinutes=Number(root.dataset.deviceRefreshMin||5);
+ if(Number.isFinite(refreshMinutes)&&refreshMinutes>0){
+  const refreshMs=Math.max(30000,refreshMinutes*60000);
+  window.setInterval(()=>{
+   if(!document.hidden) window.location.reload();
+  },refreshMs);
+ }
+
  root.querySelectorAll('[data-device-tab]').forEach(tab=>tab.addEventListener('click',()=>{
   const selected=tab.dataset.deviceTab;
   root.querySelectorAll('[data-device-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===tab)));
