@@ -1936,7 +1936,7 @@ class AdminController extends BaseController
         $family = strtolower(trim((string) ($data['family'] ?? '')));
         $index = trim((string) ($data['index'] ?? ''));
         $values = is_array($data['values'] ?? null) ? $data['values'] : [];
-        $allowed = ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_password'];
+        $allowed = ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_password', 'ssid_channel'];
         if ($deviceId === '' || mb_strlen($deviceId) > 512
             || !in_array($family, ['wlan', 'wifi'], true)
             || !preg_match('/^\d{1,4}$/', $index) || !$values || count($values) > 4) {
@@ -1957,6 +1957,10 @@ class AdminController extends BaseController
             }
             if ($key === 'ssid_security' && mb_strlen((string) $value) > 80) {
                 return $this->json(['success' => false, 'message' => 'Mode keamanan terlalu panjang.'], 422);
+            }
+            if ($key === 'ssid_channel'
+                && (!preg_match('/^\\d{1,3}$/', (string) $value) || (int) $value < 0 || (int) $value > 196)) {
+                return $this->json(['success' => false, 'message' => 'Channel WiFi harus berupa angka 0-196.'], 422);
             }
         }
 
@@ -1986,7 +1990,7 @@ class AdminController extends BaseController
             }
             if (!$profile) return $this->json(['success' => false, 'message' => 'Profil vendor aktif untuk perangkat ini tidak ditemukan.'], 422);
 
-            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security'])->get()->getResultArray();
+            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_channel'])->get()->getResultArray();
             $definitionIds = [];
             foreach ($definitions as $definition) $definitionIds[$definition['parameter_key']] = (int) $definition['id'];
             $mappingRows = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $profile['id'])->where('is_active', 1)->get()->getResultArray();
@@ -2047,7 +2051,8 @@ class AdminController extends BaseController
                     }
                 }
                 if (!$resolved) return $this->json(['success' => false, 'message' => 'Path mapping ' . $key . ' tidak ditemukan pada data perangkat.'], 422);
-                $valuesToSet[] = [$resolved, (string) $value, 'xsd:' . ($key === 'ssid_enable' ? 'boolean' : 'string')];
+                $xsdType = $key === 'ssid_enable' ? 'boolean' : ($key === 'ssid_channel' ? 'unsignedInt' : 'string');
+                $valuesToSet[] = [$resolved, (string) $value, 'xsd:' . $xsdType];
             }
             $result = $client->command($deviceId, 'setParameterValues', $valuesToSet);
             $this->audit('acs.device_ssid_updated', session('admin.username'), ['deviceId' => $deviceId, 'ssidIndex' => $index, 'fields' => array_keys($values)]);
