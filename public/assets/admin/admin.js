@@ -45,7 +45,7 @@ function setLogo(url){
 
 const adminRoutes={
  dashboard:'/admin/dashboard',
- customers:'/admin/data-pelanggan',
+ onu:'/admin/onu',
  whatsapp:'/admin/whatsapp',
  health:'/admin/status-sistem',
  settings:'/admin/pengaturan',
@@ -1679,7 +1679,7 @@ document.querySelectorAll('[data-signal-filter]').forEach(button=>{
 });
 document.querySelectorAll('#customerSignalModal [data-signal-close]').forEach(button=>button.addEventListener('click',closeCustomerSignalModal));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('customerSignalModal').hidden)closeCustomerSignalModal();});
-async function loadCustomers(page=1){
+async async function loadCustomers(page=1){
  const result=$('customerResult');
  const button=$('customers');
 
