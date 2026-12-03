@@ -154,6 +154,21 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 </style>
 
 <div class="device-detail-page" data-device-id="<?= esc((string) ($device['device_id'] ?? '')) ?>" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
+ <div class="dd-modal-backdrop" id="ddSystemCredentialModal" aria-hidden="true">
+  <form class="dd-modal" id="ddSystemCredentialForm" role="dialog" aria-modal="true" aria-labelledby="ddSystemCredentialTitle">
+   <h3 id="ddSystemCredentialTitle">Edit System Admin</h3>
+   <p>Perubahan akan dikirim ke ONT melalui GenieACS menggunakan parameter path pada Vendor Profile perangkat.</p>
+   <label for="ddSystemUsername">Username</label>
+   <input id="ddSystemUsername" name="username" type="text" maxlength="128" autocomplete="off" required>
+   <label for="ddSystemPassword">Password Baru</label>
+   <input id="ddSystemPassword" name="password" type="password" maxlength="128" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah password">
+   <div class="dd-modal-error" id="ddSystemCredentialError" role="alert"></div>
+   <div class="dd-modal-actions">
+    <button class="dd-btn secondary" type="button" id="ddSystemCredentialCancel">Batal</button>
+    <button class="dd-btn" type="submit" id="ddSystemCredentialSubmit">Kirim Perubahan</button>
+   </div>
+  </form>
+ </div>
  <div class="dd-modal-backdrop" id="ddAddTagModal" aria-hidden="true">
   <form class="dd-modal" id="ddAddTagForm" role="dialog" aria-modal="true" aria-labelledby="ddAddTagTitle">
    <h3 id="ddAddTagTitle">Tambah Tag Perangkat</h3>
@@ -387,9 +402,9 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
      </div></section>
     <?php endif ?>
     <div class="dd-system-stack">
-     <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password"><?= $superPass !== null && $superPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
-     <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value"><?= $userPass !== null && $userPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></section>
-     <section class="dd-system-card reboot"><div class="dd-system-heading"><span>⟳</span><div><h3>Reboot Device</h3><p>Restart the device to apply changes or resolve issues. This will temporarily disconnect all connected clients.</p></div><button class="dd-btn danger" type="button" aria-disabled="true">⟳ Reboot Now</button></div><div class="dd-notice">⚠ Warning<br><span>Make sure you have saved all configurations before rebooting. Active connections will be interrupted during the reboot process.</span></div></section>
+     <section class="dd-system-card super"><div class="dd-system-heading"><span>⬡</span><div><h3>Super Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($superUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value dd-password"><?= $superPass !== null && $superPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="super_admin">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card user"><div class="dd-system-heading"><span>♙</span><div><h3>User Admin</h3></div></div><label>Username</label><div class="dd-system-value"><?= esc($showValue($userUser, 'N/A')) ?></div><label>Password</label><div class="dd-system-value"><?= $userPass !== null && $userPass !== '' ? '••••••' : 'N/A' ?></div><div class="dd-system-actions"><button class="dd-btn" type="button" data-system-account="user_admin">✎ Edit Configuration</button></div></section>
+     <section class="dd-system-card reboot"><div class="dd-system-heading"><span>⟳</span><div><h3>Reboot Device</h3><p>Restart the device to apply changes or resolve issues. This will temporarily disconnect all connected clients.</p></div><button class="dd-btn danger" type="button" data-device-action="reboot">⟳ Reboot Now</button></div><div class="dd-notice">⚠ Warning<br><span>Make sure you have saved all configurations before rebooting. Active connections will be interrupted during the reboot process.</span></div></section>
      <section class="dd-system-card faults"><div class="dd-system-heading"><span>⚠</span><div><h3>Device Faults</h3><p><?= count($faultItems) ?> faults detected</p></div></div><?php if ($faultItems): ?><div class="dd-data-grid"><?php foreach ($faultItems as $fault): ?><div class="dd-data-item"><small><?= esc($showValue($fault['label'] ?? $fault['key'] ?? null, 'Fault')) ?></small><strong><?= esc($showValue($fault['value'] ?? null)) ?></strong></div><?php endforeach ?></div><?php else: ?><div class="dd-fault-empty"><strong>✓</strong><b>No faults detected</b><span>The device is operating normally</span></div><?php endif ?></section>
     </div>
    </div>
