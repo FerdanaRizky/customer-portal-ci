@@ -738,7 +738,10 @@ class AdminController extends BaseController
                         ? count($activeDevices)
                         : (is_numeric($activeCount) ? (int) $activeCount : 0),
                     'temperature' => $temperature ?? $read($info, 'TemperatureStatus'),
-                    'rx_power' => is_numeric($rx) ? (float) $rx : null,
+                    'rx_power' => is_numeric($rx)
+                        ? (float) $rx
+                        : (is_scalar($rx) && preg_match('/-?\\d+(?:\\.\\d+)?/', (string) $rx, $rxMatch)
+                            ? (float) $rxMatch[0] : null),
                     'rx_excellent' => (float) $rxRanges['excellent'],
                     'rx_fair' => (float) $rxRanges['fair'],
                     'wan_bridge' => $wanBridge,
