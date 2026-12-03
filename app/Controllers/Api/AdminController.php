@@ -2092,7 +2092,9 @@ class AdminController extends BaseController
                             'InternetGatewayDevice.LANDevice.*.WLANConfiguration.' . $index . '.PreSharedKey.1.PreSharedKey',
                         ],
                 ];
-                if (!$paths) $paths = $standardPaths[$key] ?? [];
+                // Keep vendor-specific paths first, then try the common data model.
+                // A stale/inapplicable vendor path must not block a valid standard path.
+                $paths = array_values(array_unique(array_merge($paths, $standardPaths[$key] ?? [])));
                 if (!$paths) return $this->json(['success' => false, 'message' => 'Parameter ' . $key . ' tidak ditemukan pada mapping vendor maupun data model standar perangkat.'], 422);
                 $resolved = null;
                 foreach ($paths as $configuredPath) {
