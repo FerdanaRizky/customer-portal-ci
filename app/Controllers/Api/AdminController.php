@@ -1975,19 +1975,20 @@ class AdminController extends BaseController
             $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
             $productClass = (string) ($info['ProductClass']['_value'] ?? $device['_deviceId']['_ProductClass'] ?? '');
             $manufacturer = (string) ($info['Manufacturer']['_value'] ?? $device['_deviceId']['_Manufacturer'] ?? '');
+            $model = (string) ($info['ModelName']['_value'] ?? $info['ModelName'] ?? '');
             $oui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($device['_deviceId']['_OUI'] ?? '')));
-            $profiles = $db->table('acs_vendor_profiles')->where('is_active', 1)->orderBy('match_priority', 'DESC')->orderBy('id', 'ASC')->get()->getResultArray();
-            $profile = null;
-            foreach ($profiles as $candidate) {
-                $manufacturerPatterns = array_filter(array_map('trim', explode(',', (string) ($candidate['manufacturer_patterns'] ?: $candidate['manufacturer']))));
-                $productPatterns = array_filter(array_map('trim', explode(',', (string) ($candidate['product_patterns'] ?: $candidate['product_class']))));
-                $manufacturerOk = !$manufacturerPatterns;
-                foreach ($manufacturerPatterns as $pattern) if ($manufacturer !== '' && stripos($manufacturer, $pattern) !== false) {$manufacturerOk = true; break;}
-                $productOk = !$productPatterns;
-                foreach ($productPatterns as $pattern) if ($productClass !== '' && stripos($productClass, $pattern) !== false) {$productOk = true; break;}
-                $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($candidate['oui'] ?? '')));
-                if ($manufacturerOk && $productOk && ($profileOui === '' || $profileOui === $oui)) {$profile = $candidate; break;}
-            }
+            $profiles = $db->table('acs_vendor_profiles')
+                ->where('is_active', 1)
+                ->orderBy('match_priority', 'DESC')
+                ->orderBy('id', 'ASC')
+                ->get()->getResultArray();
+            $profile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+                $profiles,
+                $manufacturer,
+                $productClass,
+                $model,
+                $oui
+            );
             if (!$profile) return $this->json(['success' => false, 'message' => 'Profil vendor aktif untuk perangkat ini tidak ditemukan.'], 422);
 
             $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_channel'])->get()->getResultArray();
