@@ -2072,6 +2072,8 @@ class AdminController extends BaseController
         $perPage = (int) $this->request->getGet('perPage');
         $perPage = max(10, min(100, $perPage ?: 25));
         $skip = ($page - 1) * $perPage;
+        $searchQuery = trim((string) $this->request->getGet('q'));
+        $searchQuery = mb_substr($searchQuery, 0, 100);
 
         try {
             $client = new GenieAcsClient();
@@ -2316,6 +2318,9 @@ class AdminController extends BaseController
                     $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= $onlineThresholdSeconds;
 
                     $allDevices[] = [
+                        // Indeks pencarian sementara mencakup seluruh parameter hasil projection
+                        // GenieACS, termasuk serial, tags, PPPoE, SSID dan parameter vendor.
+                        '_searchText' => (string) json_encode($device, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                         'id' => (string) ($device['_id'] ?? ''),
                         'phone' => $phone,
                         'manufacturer' => $readValue($deviceInfo, 'Manufacturer', $deviceIdInfo['_Manufacturer'] ?? null),
@@ -2363,15 +2368,38 @@ class AdminController extends BaseController
                 }
             }
 
+            // Ringkasan dan kartu signal tetap memakai seluruh perangkat.
+            // Pencarian dilakukan di server SEBELUM pagination, bukan hanya pada 10/20/50/100 baris.
+            $signalDevices = $allDevices;
+            if ($searchQuery !== '') {
+                $allDevices = array_values(array_filter(
+                    $allDevices,
+                    static fn (array $item): bool => mb_stripos((string) ($item['_searchText'] ?? ''), $searchQuery) !== false
+                ));
+            }
+
+            $total = count($allDevices);
+            $pagedDevices = array_slice($allDevices, $skip, $perPage);
+
+            // Jangan kirim indeks pencarian internal ke browser.
+            foreach ($signalDevices as &$signalDevice) {
+                unset($signalDevice['_searchText']);
+            }
+            unset($signalDevice);
+            foreach ($pagedDevices as &$pagedDevice) {
+                unset($pagedDevice['_searchText']);
+            }
+            unset($pagedDevice);
+
             return $this->json([
                 'success' => true,
-                'devices' => array_slice($allDevices, $skip, $perPage),
-                'signalDevices' => $allDevices,
+                'devices' => $pagedDevices,
+                'signalDevices' => $signalDevices,
                 'summary' => $signalSummary,
-                'total' => count($allDevices),
+                'total' => $total,
                 'page' => $page,
                 'perPage' => $perPage,
-                'hasMore' => ($skip + $perPage) < count($allDevices),
+                'hasMore' => ($skip + $perPage) < $total,
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Admin GenieACS device listing failed: {error}', [
