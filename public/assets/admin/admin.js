@@ -149,6 +149,7 @@ async function loadSettings(){
  const d=await api('/api/admin/settings');
   settingsCache=d;
   renderPortalDisplayConfig(d.portalDisplayConfig);
+  renderAcsParameterDefinitions(d.acsParameterDefinitions||[]);
   $('appName').value=d.appName||'';
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
@@ -791,6 +792,39 @@ $('saveWanParameters').onclick=async()=>{
   $('wanParametersMsg').textContent=e.message;
   showAdminToast('Gagal menyimpan WAN Parameter Mapping: '+e.message,'error');
  }finally{button.disabled=false;}
+};
+
+// Master Parameter Definitions ACS — disimpan di tabel database.
+function renderAcsParameterDefinitions(items){
+ const body=$('acsParameterDefinitionsBody');if(!body)return;
+ body.replaceChildren();(items||[]).forEach(item=>appendAcsParameterDefinitionRow(item));
+}
+function appendAcsParameterDefinitionRow(item={}){
+ const body=$('acsParameterDefinitionsBody');if(!body)return;
+ const tr=document.createElement('tr');
+ const makeInput=(value,type='text',placeholder='')=>{const el=document.createElement('input');el.type=type;el.value=value??'';el.placeholder=placeholder;el.style.cssText='width:100%;min-width:90px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px';return el;};
+ const key=makeInput(item.parameter_key||'','text','contoh: optical_rx');
+ const label=makeInput(item.label||'','text','Label tampilan');
+ const group=document.createElement('select');
+ [['wan','WAN'],['ssid','SSID / WiFi'],['system','System'],['rx_power','RX Power'],['custom','Custom']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;group.append(o);});
+ group.value=item.group_key||'custom';group.style.cssText='min-width:120px;padding:8px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px';
+ const type=document.createElement('select');
+ [['string','Text'],['number','Number'],['boolean','Boolean'],['list','List'],['object','Object']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;type.append(o);});
+ type.value=item.data_type||'string';type.style.cssText=group.style.cssText;
+ const active=document.createElement('input');active.type='checkbox';active.checked=item.is_active===undefined?true:!!Number(item.is_active);
+ const order=makeInput(item.sort_order??((body.children.length+1)*10),'number');
+ [key,label,group,type,active,order].forEach((control,index)=>{const td=document.createElement('td');td.style.cssText='padding:7px;border-top:1px solid var(--border)';if(index===4)td.style.textAlign='center';td.append(control);tr.append(td);});
+ const action=document.createElement('td');action.style.cssText='padding:7px;border-top:1px solid var(--border)';
+ const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Hapus';remove.onclick=()=>tr.remove();action.append(remove);tr.append(action);
+ tr.dataset.parameterRow='1';tr._controls={key,label,group,type,active,order};body.append(tr);
+}
+$('addAcsParameterDefinition').onclick=()=>appendAcsParameterDefinitionRow({group_key:'custom',data_type:'string',is_active:1,sort_order:($('acsParameterDefinitionsBody').children.length+1)*10});
+$('saveAcsParameterDefinitions').onclick=async()=>{
+ const button=$('saveAcsParameterDefinitions');button.disabled=true;$('acsParameterDefinitionsMsg').textContent='Menyimpan master parameter ACS...';
+ const definitions=Array.from($('acsParameterDefinitionsBody').querySelectorAll('tr[data-parameter-row]')).map(tr=>{const x=tr._controls;return {parameter_key:x.key.value.trim(),label:x.label.value.trim(),group_key:x.group.value,data_type:x.type.value,is_active:x.active.checked,sort_order:Number(x.order.value)||0};});
+ try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({acsParameterDefinitions:definitions})});showAdminToast('Master Parameter ACS berhasil disimpan ke database.','success');await loadSettings();}
+ catch(e){$('acsParameterDefinitionsMsg').textContent=e.message;showAdminToast('Gagal menyimpan Master Parameter ACS: '+e.message,'error');}
+ finally{button.disabled=false;}
 };
 
 // Konfigurasi Virtual Parameters GenieACS.
