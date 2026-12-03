@@ -176,7 +176,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    <div class="dd-card-body">
     <?php if ($tags): ?><div class="dd-tags">
      <?php foreach ($tags as $tag): ?>
-      <div class="dd-tag"><small><?= esc($showValue($tag['name'] ?? null, 'TAG')) ?></small><strong><?= esc($showValue($tag['value'] ?? null)) ?></strong><button class="dd-tag-remove" type="button" data-device-action="remove-tag" data-tag="<?= esc((string) ($tag['name'] ?? 'Tag') . (isset($tag['value']) ? ':' . (string) $tag['value'] : '')) ?>">▣ Remove</button></div>
+      <div class="dd-tag"><small><?= esc($showValue($tag['name'] ?? null, 'TAG')) ?></small><strong><?= esc($showValue($tag['value'] ?? null)) ?></strong><button class="dd-tag-remove" type="button" data-device-action="remove-tag" data-tag="<?= esc((string) ($tag['raw'] ?? ($tag['name'] ?? 'Tag') . (isset($tag['value']) ? ':' . (string) $tag['value'] : ''))) ?>">▣ Remove</button></div>
      <?php endforeach ?>
     </div><?php else: ?><div class="dd-empty">Belum ada tag perangkat.</div><?php endif ?>
    </div>
