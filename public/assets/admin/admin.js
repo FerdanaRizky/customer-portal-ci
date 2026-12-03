@@ -1679,7 +1679,7 @@ document.querySelectorAll('[data-signal-filter]').forEach(button=>{
 });
 document.querySelectorAll('#customerSignalModal [data-signal-close]').forEach(button=>button.addEventListener('click',closeCustomerSignalModal));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('customerSignalModal').hidden)closeCustomerSignalModal();});
-async async function loadCustomers(page=1){
+async function loadCustomers(page=1){
  const result=$('customerResult');
  const button=$('customers');
 
