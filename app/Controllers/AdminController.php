@@ -93,14 +93,32 @@ class AdminController extends BaseController
                 return $result;
             };
 
-            $requestedSlug = strtolower(trim($slug));
+            $requestedSlug = trim($slug);
             if ($requestedSlug === '') {
                 return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
+            }
+
+            // URL alternatif berbasis GenieACS _id agar detail tetap dapat dibuka
+            // walaupun serial number, nomor WhatsApp, atau Product Class belum lengkap.
+            $requestedDeviceId = null;
+            if (str_starts_with($requestedSlug, 'device-')) {
+                $encodedId = substr($requestedSlug, 7);
+                $encodedId = strtr($encodedId, '-_', '+/');
+                $encodedId .= str_repeat('=', (4 - strlen($encodedId) % 4) % 4);
+                $decodedId = base64_decode($encodedId, true);
+                if (is_string($decodedId) && $decodedId !== '' && mb_strlen($decodedId) <= 512) {
+                    $requestedDeviceId = $decodedId;
+                }
             }
 
             $matched = null;
             foreach ($devices as $candidate) {
                 if (!is_array($candidate)) continue;
+                if ($requestedDeviceId !== null
+                    && hash_equals((string) ($candidate['_id'] ?? ''), $requestedDeviceId)) {
+                    $matched = $candidate;
+                    break;
+                }
                 $tree = $candidate['InternetGatewayDevice'] ?? [];
                 $info = is_array($tree['DeviceInfo'] ?? null) ? $tree['DeviceInfo'] : [];
                 $idInfo = is_array($candidate['_deviceId'] ?? null) ? $candidate['_deviceId'] : [];
