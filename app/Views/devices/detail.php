@@ -576,10 +576,13 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
    if(!response.ok||!result.success)throw new Error(result.message||('Permintaan gagal (HTTP '+response.status+').'));
    showToast(result.message||'Konfigurasi SSID berhasil dikirim.');
+   // Keep the SSID editor open after each successful field save so the admin
+   // can continue editing other SSID settings without reopening the modal.
    if(values.ssid_name!==undefined)activeSsidButton.dataset.ssidName=values.ssid_name;
+   if(values.ssid_channel!==undefined)activeSsidButton.dataset.ssidChannel=values.ssid_channel;
    if(values.ssid_security!==undefined)activeSsidButton.dataset.ssidSecurity=values.ssid_security;
    if(values.ssid_enable!==undefined)activeSsidButton.dataset.ssidActive=values.ssid_enable;
-   window.setTimeout(()=>window.location.reload(),700);
+   if(values.ssid_password!==undefined)ssidPasswordInput.value='';
   }catch(error){
    const message=error.message||'Gagal mengubah konfigurasi SSID.';
    ssidError.textContent=message;ssidError.classList.add('is-visible');
