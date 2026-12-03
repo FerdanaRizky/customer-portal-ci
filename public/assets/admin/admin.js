@@ -1121,6 +1121,10 @@ $('importAcsVendorProfilesFile')?.addEventListener('change',async event=>{
     vlan_id_path:String(vendor.vlan_id_path??prior.vlan_id_path??''),
     http_wan_enable_path:String(vendor.http_wan_enable_path??prior.http_wan_enable_path??''),
     firewall_level_path:String(vendor.firewall_level_path??prior.firewall_level_path??''),
+    super_admin_username_path:String(vendor.super_admin_username_path??prior.super_admin_username_path??''),
+    super_admin_password_path:String(vendor.super_admin_password_path??prior.super_admin_password_path??''),
+    user_admin_username_path:String(vendor.user_admin_username_path??prior.user_admin_username_path??''),
+    user_admin_password_path:String(vendor.user_admin_password_path??prior.user_admin_password_path??''),
     match_priority:Number(vendor.match_priority??vendor.priority??prior.match_priority??100),
     is_active:Number(vendor.is_active??vendor.enabled??prior.is_active??1)?1:0
    };
