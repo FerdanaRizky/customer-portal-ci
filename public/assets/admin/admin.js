@@ -1023,7 +1023,7 @@ function renderAcsVendorProfiles(profiles){
   const priority=document.createElement('td');priority.style.textAlign='center';const priorityChip=document.createElement('span');priorityChip.className='vendor-priority-chip';priorityChip.textContent=String(Math.min(...items.map(x=>Number(x.match_priority??10))));priority.append(priorityChip);row.append(priority);
   const status=document.createElement('td');const active=items.every(x=>Number(x.is_active));const badge=document.createElement('span');badge.className='vendor-status-chip'+(active?'':' off');badge.textContent=active?'Active':'Disabled';status.append(badge);row.append(status);
   const actions=document.createElement('td');actions.className='vendor-row-actions';
-  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.textContent='✎ Edit';
+  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';edit.title='Edit';edit.setAttribute('aria-label','Edit');
   edit.addEventListener('click',()=>{
    const map={acsVendorProfileId:profile.id,acsVendorName:profile.vendor_name,acsVendorParameterPrefix:profile.parameter_prefix,acsVendorManufacturerPatterns:profile.manufacturer_patterns||profile.manufacturer,acsVendorProductPatterns:profile.product_patterns||profile.product_class,acsVendorOui:profile.oui,acsVendorProductClass:profile.product_class,acsVendorModel:profile.model,acsVendorServiceListPath:profile.service_list_path,acsVendorLanBindingPath:profile.lan_binding_path,acsVendorVlanIdPath:profile.vlan_id_path,acsVendorHttpWanEnablePath:profile.http_wan_enable_path,acsVendorFirewallLevelPath:profile.firewall_level_path,acsVendorPriority:profile.match_priority,acsVendorDescription:profile.description};
    Object.entries(map).forEach(([id,value])=>{if($(id))$(id).value=value??'';});
@@ -1032,7 +1032,7 @@ function renderAcsVendorProfiles(profiles){
    $('saveAcsVendorProfile').textContent='Update Vendor';
    $('acsVendorProfileMsg').textContent='';$('acsVendorProfileModal').hidden=false;
   });
-  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.textContent='▤ Delete';
+  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';del.title='Hapus';del.setAttribute('aria-label','Hapus');
   del.addEventListener('click',async()=>{
    if(!confirm('Hapus seluruh '+items.length+' profil dalam kelompok vendor '+profile.vendor_name+'? Mapping parameter pada profil terkait juga akan terhapus.'))return;
    try{for(const item of items)await api('/api/admin/acs/vendors/'+item.id,{method:'DELETE'});await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil dihapus.','success');}
@@ -1304,8 +1304,8 @@ function renderAcsWifiSecurityConfigs(items){
   const active=document.createElement('span');active.className='vendor-status-chip';active.textContent='Configured';status.append(active);tr.append(status);
 
   const actions=document.createElement('td');actions.className='vendor-row-actions';
-  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.textContent='✎ Edit';edit.addEventListener('click',()=>openAcsWifiConfigModal(item));
-  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.textContent='▤ Delete';
+  const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';edit.title='Edit';edit.setAttribute('aria-label','Edit');edit.addEventListener('click',()=>openAcsWifiConfigModal(item));
+  const del=document.createElement('button');del.type='button';del.className='vendor-delete-btn';del.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';del.title='Hapus';del.setAttribute('aria-label','Hapus');
   del.addEventListener('click',async()=>{if(!confirm('Hapus konfigurasi WiFi untuk Product Class '+item.product_classes+'?'))return;try{await api('/api/admin/acs/wifi-security/'+item.id,{method:'DELETE'});await loadAcsWifiSecurityConfigs();showAdminToast('WiFi Security Config berhasil dihapus.','success');}catch(e){showAdminToast('Gagal menghapus konfigurasi: '+e.message,'error');}});
   actions.append(edit,del);tr.append(actions);body.append(tr);
  });
