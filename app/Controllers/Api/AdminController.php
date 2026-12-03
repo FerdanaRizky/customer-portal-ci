@@ -1412,8 +1412,13 @@ class AdminController extends BaseController
             'product_patterns' => $productPatterns,
         ]);
         if ($id > 0) {
-            if (!$db->table('acs_vendor_profiles')->where('id', $id)->countAllResults()) {
+            $existingProfile = $db->table('acs_vendor_profiles')->where('id', $id)->get()->getRowArray();
+            if (!$existingProfile) {
                 return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+            }
+            if (strcasecmp((string) ($existingProfile['vendor_name'] ?? ''), 'Default / Generic') === 0
+                && $vendor !== 'Default / Generic') {
+                return $this->json(['success' => false, 'message' => 'Nama profil Default / Generic adalah identitas sistem dan tidak dapat diganti.'], 422);
             }
             $db->table('acs_vendor_profiles')->where('id', $id)->update($row);
         } else {
@@ -1476,6 +1481,9 @@ class AdminController extends BaseController
         $profile = $db->table('acs_vendor_profiles')->where('id', $id)->get()->getRowArray();
         if (!$profile) {
             return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+        }
+        if (strcasecmp((string) ($profile['vendor_name'] ?? ''), 'Default / Generic') === 0) {
+            return $this->json(['success' => false, 'message' => 'Profil Default / Generic tidak dapat dihapus karena menjadi konfigurasi bersama perangkat.'], 422);
         }
 
         $db->table('acs_vendor_profiles')->where('id', $id)->delete();
