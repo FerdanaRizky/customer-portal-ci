@@ -39,9 +39,9 @@
 .nm-field input,.nm-field select,.nm-field textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--nm-line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
 .nm-field textarea{min-height:74px;resize:vertical}
 .nm-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px;flex-wrap:wrap}
-.nm-modal{position:fixed;inset:0;z-index:10080;background:#020617bb;display:none;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
+.nm-modal{position:fixed;inset:0;z-index:20000;background:#020617bb;display:none;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
 .nm-modal.open{display:flex}
-.nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:auto 0;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
+.nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
 .nm-dialog h2{font-size:17px;margin:0 0 16px}
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
 .nm-hidden{display:none!important}
@@ -180,7 +180,10 @@ const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
 let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
 let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null;
-const $=id=>root.querySelector('#'+id);
+const $=id=>root.querySelector('#'+id)||document.getElementById(id);
+// Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
+const nodeModalElement=document.getElementById('nmNodeModal');
+if(nodeModalElement&&nodeModalElement.parentElement!==document.body)document.body.appendChild(nodeModalElement);
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const toast=(message,error=false)=>{const el=$('nmToast');el.textContent=message;el.classList.toggle('error',error);el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show','error'),3000);};
 const map=L.map('nmMap',{zoomControl:true,preferCanvas:true}).setView([-7.4572112,112.646278],18);
@@ -272,7 +275,7 @@ window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
 map.on('click',event=>{
  if(drawMode){drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});if(draftLine)draftLine.setLatLngs(drawnPoints.map(p=>[p.lat,p.lng]));return;}
- const active=root.querySelector('#nmNodeModal.open');
+ const active=document.querySelector('#nmNodeModal.open');
  if(active){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
 });
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
