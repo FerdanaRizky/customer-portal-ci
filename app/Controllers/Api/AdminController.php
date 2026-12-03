@@ -1234,6 +1234,101 @@ class AdminController extends BaseController
         return $this->json(['success' => true]);
     }
 
+    public function vendorParameterMappings($profileId)
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $profileId = (int) $profileId;
+        $db = db_connect();
+        $profile = $db->table('acs_vendor_profiles')->where('id', $profileId)->get()->getRowArray();
+        if (!$profile) {
+            return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+        }
+
+        $definitions = $db->table('acs_parameter_definitions')
+            ->where('is_active', 1)
+            ->orderBy('group_key', 'ASC')->orderBy('sort_order', 'ASC')
+            ->get()->getResultArray();
+        $mappings = $db->table('acs_vendor_parameter_mappings')
+            ->where('vendor_profile_id', $profileId)
+            ->get()->getResultArray();
+
+        return $this->json([
+            'success' => true,
+            'profile' => $profile,
+            'definitions' => $definitions,
+            'mappings' => $mappings,
+        ]);
+    }
+
+    public function saveVendorParameterMappings($profileId)
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $profileId = (int) $profileId;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        $items = is_array($d) ? ($d['mappings'] ?? null) : null;
+        if (!is_array($items) || count($items) > 200) {
+            return $this->json(['success' => false, 'message' => 'Daftar mapping tidak valid (maksimal 200 field).'], 422);
+        }
+
+        $db = db_connect();
+        $profile = $db->table('acs_vendor_profiles')->where('id', $profileId)->get()->getRowArray();
+        if (!$profile) {
+            return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
+        }
+
+        $clean = [];
+        $seen = [];
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                return $this->json(['success' => false, 'message' => 'Baris mapping tidak valid pada baris ' . ($index + 1) . '.'], 422);
+            }
+            $definitionId = (int) ($item['parameter_definition_id'] ?? 0);
+            $path = trim((string) ($item['parameter_path'] ?? ''));
+            $active = filter_var($item['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            if ($definitionId < 1 || isset($seen[$definitionId]) || mb_strlen($path) > 2000
+                || ($path !== '' && !preg_match('/^[A-Za-z0-9_.*-]+(?:,[A-Za-z0-9_.*-]+)*$/', $path))) {
+                return $this->json(['success' => false, 'message' => 'Parameter GenieACS tidak valid atau ada master parameter ganda pada baris ' . ($index + 1) . '. Gunakan path parameter dipisahkan koma untuk alternatif.'], 422);
+            }
+            $definition = $db->table('acs_parameter_definitions')
+                ->where('id', $definitionId)->where('is_active', 1)->get()->getRowArray();
+            if (!$definition) {
+                return $this->json(['success' => false, 'message' => 'Master parameter tidak ditemukan atau tidak aktif pada baris ' . ($index + 1) . '.'], 422);
+            }
+            $seen[$definitionId] = true;
+            $clean[] = [
+                'vendor_profile_id' => $profileId,
+                'parameter_definition_id' => $definitionId,
+                'parameter_path' => $path,
+                'is_active' => $active ? 1 : 0,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        $db->transStart();
+        $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', $profileId)->delete();
+        if ($clean) {
+            $db->table('acs_vendor_parameter_mappings')->insertBatch($clean);
+        }
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            return $this->json(['success' => false, 'message' => 'Gagal menyimpan mapping parameter vendor.'], 500);
+        }
+
+        $this->audit('acs.vendor_mapping_saved', session('admin.username'), [
+            'profileId' => $profileId,
+            'mappingCount' => count($clean),
+        ]);
+
+        return $this->json(['success' => true, 'message' => 'Mapping parameter vendor berhasil disimpan.', 'count' => count($clean)]);
+    }
+
     public function vendorProfiles()
     {
         if ($r = $this->guard()) {
