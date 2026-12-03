@@ -334,7 +334,7 @@ class AdminController extends BaseController
             $deviceProductClass = trim((string) $read($info, 'ProductClass', $idInfo['_ProductClass'] ?? ''));
             $wifiConfigs = $db->table('acs_vendor_wifi_security_configs')
                 ->orderBy('id', 'DESC')->get()->getResultArray();
-            $wifiSecurityConfig = \\App\\Libraries\\AcsWifiSecurityConfigResolver::resolve(
+            $wifiSecurityConfig = \App\Libraries\AcsWifiSecurityConfigResolver::resolve(
                 $wifiConfigs,
                 $vendorProfile ? (int) $vendorProfile['id'] : null,
                 $deviceProductClass
