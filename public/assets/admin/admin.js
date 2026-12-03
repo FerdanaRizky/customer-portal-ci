@@ -2144,7 +2144,7 @@ async function init(){
   const page=document.body.dataset.adminPage || 'dashboard';
   if(page==='dashboard'){
    await loadDashboardOnus();
-  }else if(page==='customers'){
+  }else if(page==='onu'){
    await loadCustomers();
   }else if(page==='otp-logs'){
    await loadOtpDeliveryLogs();
