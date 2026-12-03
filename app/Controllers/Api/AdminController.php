@@ -1989,11 +1989,21 @@ class AdminController extends BaseController
                         }
                     }
 
+                    // Samakan sumber RX dengan Device Detail: mapping vendor aktif
+                    // (termasuk alias optical_rx_power/rxpower) mengoverride Virtual Parameter.
                     $rxPowerRaw = $readConfigured($device, (string) $virtualParameters['rxPower']);
-                    if (($mappedParameters['rx_power']['value'] ?? null) !== null) {
-                        $rxPowerRaw = $mappedParameters['rx_power']['value'];
+                    foreach (['rx_power', 'optical_rx_power', 'rxpower'] as $rxKey) {
+                        if (($mappedParameters[$rxKey]['value'] ?? null) !== null
+                            && $mappedParameters[$rxKey]['value'] !== '') {
+                            $rxPowerRaw = $mappedParameters[$rxKey]['value'];
+                            break;
+                        }
                     }
-                    $rxPower = is_numeric($rxPowerRaw) ? (float) $rxPowerRaw : null;
+                    // GenieACS/vendor kadang mengirim nilai dengan satuan, misalnya "-24.5 dBm".
+                    $rxPower = is_numeric($rxPowerRaw)
+                        ? (float) $rxPowerRaw
+                        : (is_scalar($rxPowerRaw) && preg_match('/-?\\d+(?:\\.\\d+)?/', (string) $rxPowerRaw, $rxMatch)
+                            ? (float) $rxMatch[0] : null);
                     $lastInform = $device['_lastInform'] ?? null;
                     $lastInformTime = is_string($lastInform) ? strtotime($lastInform) : false;
                     $isOnline = $lastInformTime !== false && ($now - $lastInformTime) <= $onlineThresholdSeconds;
