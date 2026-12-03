@@ -2021,7 +2021,7 @@ class AdminController extends BaseController
                     foreach ($securityConfigs as $candidateConfig) {
                         $classes = array_filter(array_map('trim', explode(',', (string) ($candidateConfig['product_classes'] ?? ''))));
                         foreach ($classes as $classPattern) {
-                            $classRegex = '/^' . str_replace('\\\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
+                            $classRegex = '/^' . str_replace('\\*', '.*', preg_quote($classPattern, '/')) . '$/i';
                             if ($productClass !== '' && preg_match($classRegex, $productClass)) {
                                 $securityConfig = $candidateConfig;
                                 break 2;
