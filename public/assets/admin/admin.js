@@ -996,7 +996,7 @@ $('saveAcsVendorMappings')?.addEventListener('click',async()=>{
 
 // Manajemen profil identitas vendor ONT/ONU untuk konfigurasi ACS.
 function resetAcsVendorProfileForm(){
- ['acsVendorProfileId','acsVendorName','acsVendorParameterPrefix','acsVendorManufacturerPatterns','acsVendorProductPatterns','acsVendorOui','acsVendorProductClass','acsVendorModel','acsVendorServiceListPath','acsVendorLanBindingPath','acsVendorVlanIdPath','acsVendorHttpWanEnablePath','acsVendorFirewallLevelPath','acsVendorDescription'].forEach(id=>{if($(id))$(id).value='';});
+ ['acsVendorProfileId','acsVendorName','acsVendorParameterPrefix','acsVendorManufacturerPatterns','acsVendorProductPatterns','acsVendorOui','acsVendorProductClass','acsVendorModel','acsVendorServiceListPath','acsVendorLanBindingPath','acsVendorVlanIdPath','acsVendorHttpWanEnablePath','acsVendorFirewallLevelPath','acsVendorSuperAdminUsernamePath','acsVendorSuperAdminPasswordPath','acsVendorUserAdminUsernamePath','acsVendorUserAdminPasswordPath','acsVendorDescription'].forEach(id=>{if($(id))$(id).value='';});
  $('acsVendorPriority').value='10';
  $('acsVendorActive').value='1';
 }
@@ -1025,7 +1025,7 @@ function renderAcsVendorProfiles(profiles){
   const actions=document.createElement('td');actions.className='vendor-row-actions';
   const edit=document.createElement('button');edit.type='button';edit.className='vendor-edit-btn';edit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';edit.title='Edit';edit.setAttribute('aria-label','Edit');
   edit.addEventListener('click',()=>{
-   const map={acsVendorProfileId:profile.id,acsVendorName:profile.vendor_name,acsVendorParameterPrefix:profile.parameter_prefix,acsVendorManufacturerPatterns:profile.manufacturer_patterns||profile.manufacturer,acsVendorProductPatterns:profile.product_patterns||profile.product_class,acsVendorOui:profile.oui,acsVendorProductClass:profile.product_class,acsVendorModel:profile.model,acsVendorServiceListPath:profile.service_list_path,acsVendorLanBindingPath:profile.lan_binding_path,acsVendorVlanIdPath:profile.vlan_id_path,acsVendorHttpWanEnablePath:profile.http_wan_enable_path,acsVendorFirewallLevelPath:profile.firewall_level_path,acsVendorPriority:profile.match_priority,acsVendorDescription:profile.description};
+   const map={acsVendorProfileId:profile.id,acsVendorName:profile.vendor_name,acsVendorParameterPrefix:profile.parameter_prefix,acsVendorManufacturerPatterns:profile.manufacturer_patterns||profile.manufacturer,acsVendorProductPatterns:profile.product_patterns||profile.product_class,acsVendorOui:profile.oui,acsVendorProductClass:profile.product_class,acsVendorModel:profile.model,acsVendorServiceListPath:profile.service_list_path,acsVendorLanBindingPath:profile.lan_binding_path,acsVendorVlanIdPath:profile.vlan_id_path,acsVendorHttpWanEnablePath:profile.http_wan_enable_path,acsVendorFirewallLevelPath:profile.firewall_level_path,acsVendorSuperAdminUsernamePath:profile.super_admin_username_path,acsVendorSuperAdminPasswordPath:profile.super_admin_password_path,acsVendorUserAdminUsernamePath:profile.user_admin_username_path,acsVendorUserAdminPasswordPath:profile.user_admin_password_path,acsVendorPriority:profile.match_priority,acsVendorDescription:profile.description};
    Object.entries(map).forEach(([id,value])=>{if($(id))$(id).value=value??'';});
    $('acsVendorActive').value=Number(profile.is_active)?'1':'0';
    $('acsVendorProfileModalTitle').textContent='Edit Vendor';
@@ -1057,7 +1057,7 @@ $('saveAcsVendorProfile')?.addEventListener('click',async()=>{
   product_class:$('acsVendorProductPatterns').value.split(',')[0].trim(),model:$('acsVendorModel').value.trim(),
   oui:$('acsVendorOui').value.trim(),service_list_path:$('acsVendorServiceListPath').value.trim(),
   lan_binding_path:$('acsVendorLanBindingPath').value.trim(),vlan_id_path:$('acsVendorVlanIdPath').value.trim(),
-  http_wan_enable_path:$('acsVendorHttpWanEnablePath').value.trim(),firewall_level_path:$('acsVendorFirewallLevelPath').value.trim(),
+  http_wan_enable_path:$('acsVendorHttpWanEnablePath').value.trim(),firewall_level_path:$('acsVendorFirewallLevelPath').value.trim(),super_admin_username_path:$('acsVendorSuperAdminUsernamePath').value.trim(),super_admin_password_path:$('acsVendorSuperAdminPasswordPath').value.trim(),user_admin_username_path:$('acsVendorUserAdminUsernamePath').value.trim(),user_admin_password_path:$('acsVendorUserAdminPasswordPath').value.trim(),
   match_priority:Number($('acsVendorPriority').value)||0,description:$('acsVendorDescription').value.trim(),
   is_active:$('acsVendorActive').value==='1'
  };
