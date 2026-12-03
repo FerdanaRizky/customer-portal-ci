@@ -214,46 +214,113 @@ class AdminController extends BaseController
                 $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
             }
 
-            $wanFieldAliases = [
-                'VLANID' => 'VLAN',
-                'VLANIdentifier' => 'VLAN',
-                'ExternalIPAddress' => 'IP Address',
-                'Username' => 'Username',
-                'Name' => 'Name',
-                'ConnectionType' => 'Type',
-                'NATEnabled' => 'NAT',
-                'X_CT-COM_ServiceList' => 'Service',
-                'X_CT-COM_ServiceName' => 'Service',
-                'X_CT-COM_VLANID' => 'VLAN',
-                'X_CT-COM_IPMode' => 'IP Mode',
+            $wanConfigStore = new ConfigStore();
+            $wanParameterDefaults = [
+                'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN',
+                'ipAddress' => 'ExternalIPAddress',
+                'username' => 'Username',
+                'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST',
+                'type' => 'ConnectionType',
+                'nat' => 'NATEnabled',
+                'status' => 'ConnectionStatus',
+                'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND',
+                'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND',
+            ];
+            $wanParameterConfig = json_decode(
+                (string) $wanConfigStore->get('genieacs_wan_parameters', ''),
+                true
+            );
+            $wanParameterConfig = is_array($wanParameterConfig)
+                ? array_merge($wanParameterDefaults, $wanParameterConfig)
+                : $wanParameterDefaults;
+            $wanAliases = static function (string $key) use ($wanParameterConfig): array {
+                $raw = (string) ($wanParameterConfig[$key] ?? '');
+                return array_values(array_filter(array_map('trim', explode(',', $raw))));
+            };
+            $readWanParameter = static function (array $source, array $aliases) {
+                foreach ($aliases as $alias) {
+                    foreach ($source as $parameter => $value) {
+                        if (
+                            strcasecmp((string) $parameter, $alias) === 0
+                            || str_ends_with(strtolower((string) $parameter), '.' . strtolower($alias))
+                        ) {
+                            if ($value !== null && $value !== '') return $value;
+                        }
+                    }
+                }
+                return null;
+            };
+            $parseWanBindings = static function ($raw, string $prefix): array {
+                if (is_array($raw)) {
+                    $tokens = $raw;
+                } elseif (is_scalar($raw) && trim((string) $raw) !== '') {
+                    $text = trim((string) $raw);
+                    $decoded = null;
+                    if (str_starts_with($text, '[')) {
+                        $decoded = json_decode($text, true);
+                    }
+                    $tokens = is_array($decoded)
+                        ? $decoded
+                        : preg_split('/[,;|\\s]+/', $text, -1, PREG_SPLIT_NO_EMPTY);
+                } else {
+                    return [];
+                }
+
+                $result = [];
+                foreach ($tokens as $token) {
+                    if (!is_scalar($token)) continue;
+                    $token = trim((string) $token);
+                    if ($token === '' || in_array(strtolower($token), ['0', 'false', 'none', 'null', 'off'], true)) continue;
+                    if (preg_match('/^\\d+$/', $token)) $token = $prefix . $token;
+                    elseif (preg_match('/^(?:LAN|SSID)\\s*\\d+$/i', $token)) {
+                        $token = strtoupper(preg_replace('/\\s+/', '', $token));
+                    }
+                    $result[] = $token;
+                }
+                return array_values(array_unique($result));
+            };
+
+            $wanFieldMap = [
+                'vlan' => 'VLAN',
+                'ipAddress' => 'IP Address',
+                'username' => 'Username',
+                'service' => 'Service',
+                'type' => 'Type',
+                'nat' => 'NAT',
             ];
             foreach ($wanConnectionGroups as $group) {
                 $source = $group['fields'] ?? [];
                 $summary = [];
-                foreach ($wanFieldAliases as $parameter => $label) {
-                    if (array_key_exists($parameter, $source)
-                        && $source[$parameter] !== null && $source[$parameter] !== '') {
-                        $summary[$label] = $source[$parameter];
-                    }
+                foreach ($wanFieldMap as $key => $label) {
+                    $value = $readWanParameter($source, $wanAliases($key));
+                    if ($value !== null) $summary[$label] = $value;
                 }
 
-                // Ambil VLAN jika vendor menaruhnya di bawah path VLANID yang lebih dalam.
-                if (!isset($summary['VLAN'])) {
-                    foreach ($source as $parameter => $parameterValue) {
-                        if (preg_match('/(?:^|\\.)VLAN(?:ID|Identifier)$/i', (string) $parameter)
-                            && $parameterValue !== '') {
-                            $summary['VLAN'] = $parameterValue;
-                            break;
-                        }
-                    }
-                }
+                $lanBindings = $parseWanBindings(
+                    $readWanParameter($source, $wanAliases('lanBindings')),
+                    'LAN'
+                );
+                $wifiBindings = $parseWanBindings(
+                    $readWanParameter($source, $wanAliases('wifiBindings')),
+                    'SSID'
+                );
 
-                // Resolve status and management role from available values only.
-                $statusValue = $source['ConnectionStatus'] ?? $source['Status'] ?? null;
-                $active = $statusValue === null
-                    ? true
-                    : in_array(strtolower((string) $statusValue), ['connected', 'up', 'enabled', 'true', '1'], true);
+                // Hindari kartu kosong untuk instance WAN yang tidak mempunyai data ringkasan.
+                $hasConnectionData = count(array_filter(
+                    $summary,
+                    static fn($value) => $value !== null && trim((string) $value) !== ''
+                )) > 0;
+                if (!$hasConnectionData && !$lanBindings && !$wifiBindings) continue;
 
+                // Referensi menampilkan VLAN N/A jika perangkat tidak menyediakan nilai VLAN.
+                if (!isset($summary['VLAN'])) $summary['VLAN'] = 'N/A';
+
+                $statusValue = $readWanParameter($source, $wanAliases('status'));
+                $statusText = strtolower(trim((string) ($statusValue ?? '')));
+                $active = $statusText === ''
+                    || in_array($statusText, ['connected', 'up', 'enabled', 'true', '1'], true);
+
+                $serviceValue = (string) ($summary['Service'] ?? '');
                 $wanItems[] = [
                     'kind' => $group['kind'],
                     'name' => $group['name'],
@@ -261,8 +328,12 @@ class AdminController extends BaseController
                     'active' => $active,
                     'management' => $group['kind'] === 'IP' && (
                         stripos($group['name'], 'TR069') !== false
-                        || stripos((string) ($summary['Service'] ?? ''), 'TR069') !== false
+                        || stripos($serviceValue, 'TR069') !== false
                     ),
+                    'bindings' => [
+                        'lan' => $lanBindings,
+                        'wifi' => $wifiBindings,
+                    ],
                 ];
             }
 
