@@ -152,6 +152,15 @@ async function loadSettings(){
   $('appName').value=d.appName||'';
  $('appUrl').value=d.appUrl||'';
  $('genieacsUrl').value=d.genieacsUrl||'';
+ const vp=d.virtualParameters||{};
+ const vpFields={pppoe:'vpPppoe',wanBridge:'vpWanBridge',rxPower:'vpRxPower',temperature:'vpTemperature',activeDevices:'vpActiveDevices',superAdmin:'vpSuperAdmin',superPassword:'vpSuperPassword',userAdmin:'vpUserAdmin',userPassword:'vpUserPassword'};
+ Object.entries(vpFields).forEach(([key,id])=>{if($(id)&&vp[key]!==undefined)$(id).value=vp[key];});
+ const ranges=d.rxPowerRanges||{};
+ if($('rxExcellent'))$('rxExcellent').value=ranges.excellent??-25;
+ if($('rxFair'))$('rxFair').value=ranges.fair??-26;
+ const intervals=d.ontRefreshIntervals||{};
+ const intervalFields={deviceData:'refreshDeviceData',mappingData:'refreshMappingData',dashboardData:'refreshDashboardData',deviceStatus:'refreshDeviceStatus',onlineThreshold:'deviceOnlineThreshold'};
+ Object.entries(intervalFields).forEach(([key,id])=>{if($(id))$(id).value=intervals[key]??({deviceData:5.5,mappingData:5.5,dashboardData:5.5,deviceStatus:0.5,onlineThreshold:10}[key]);});
  if($('gowaBaseUrl')) $('gowaBaseUrl').value=d.gowaBaseUrl||'';
  $('hiosoUrl').value=d.hiosoUrl||'http://pesonawifi.my.id:45126';
  $('hiosoUsername').value='';
@@ -753,6 +762,34 @@ $('saveSettings').onclick=async()=>{
  }finally{
   button.disabled=false;
  }
+};
+
+// Konfigurasi Virtual Parameters GenieACS.
+$('saveVirtualParameters').onclick=async()=>{
+ const button=$('saveVirtualParameters');button.disabled=true;
+ $('virtualParametersMsg').textContent='Menyimpan Virtual Parameters...';
+ const virtualParameters={pppoe:$('vpPppoe').value,wanBridge:$('vpWanBridge').value,rxPower:$('vpRxPower').value,temperature:$('vpTemperature').value,activeDevices:$('vpActiveDevices').value,superAdmin:$('vpSuperAdmin').value,superPassword:$('vpSuperPassword').value,userAdmin:$('vpUserAdmin').value,userPassword:$('vpUserPassword').value};
+ try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({virtualParameters})});showAdminToast('Virtual Parameters berhasil disimpan.','success');await loadSettings();}
+ catch(e){$('virtualParametersMsg').textContent=e.message;showAdminToast('Gagal menyimpan Virtual Parameters: '+e.message,'error');}
+ finally{button.disabled=false;}
+};
+
+$('saveRxPowerRanges').onclick=async()=>{
+ const button=$('saveRxPowerRanges');button.disabled=true;
+ $('rxPowerRangesMsg').textContent='Menyimpan batas RX Power...';
+ const rxPowerRanges={excellent:Number($('rxExcellent').value),fair:Number($('rxFair').value)};
+ try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({rxPowerRanges})});showAdminToast('Batas RX Power berhasil disimpan.','success');}
+ catch(e){$('rxPowerRangesMsg').textContent=e.message;showAdminToast('Gagal menyimpan batas RX Power: '+e.message,'error');}
+ finally{button.disabled=false;}
+};
+
+$('saveOntRefreshIntervals').onclick=async()=>{
+ const button=$('saveOntRefreshIntervals');button.disabled=true;
+ $('ontRefreshIntervalsMsg').textContent='Menyimpan interval refresh...';
+ const ontRefreshIntervals={deviceData:Number($('refreshDeviceData').value),mappingData:Number($('refreshMappingData').value),dashboardData:Number($('refreshDashboardData').value),deviceStatus:Number($('refreshDeviceStatus').value),onlineThreshold:Number($('deviceOnlineThreshold').value)};
+ try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({ontRefreshIntervals})});showAdminToast('Interval refresh berhasil disimpan.','success');}
+ catch(e){$('ontRefreshIntervalsMsg').textContent=e.message;showAdminToast('Gagal menyimpan interval refresh: '+e.message,'error');}
+ finally{button.disabled=false;}
 };
 
 // Pengaturan GenieACS saja.
