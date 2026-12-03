@@ -539,8 +539,24 @@ class AdminController extends BaseController
 
     public function status()
     {
-        return $this->guard()
-            ?? $this->json(['success' => true, 'admin' => session('admin')]);
+        try {
+            $response = $this->guard();
+            if ($response) return $response;
+
+            return $this->json([
+                'success' => true,
+                'admin' => session('admin'),
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Admin status endpoint gagal: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Pemeriksaan sesi admin gagal. Periksa tabel admins dan koneksi database.',
+            ], 500);
+        }
     }
 
     public function adminManagementList()
