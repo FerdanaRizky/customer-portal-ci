@@ -123,6 +123,9 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 .dd-modal-actions .dd-btn.secondary{background:transparent;border:1px solid var(--dd-border,#34445e);color:var(--dd-text,#e5edf9)}
 .dd-modal-error{display:none;color:#fca5a5;font-size:12px;margin-top:8px}
 .dd-modal-error.is-visible{display:block}
+.dd-toast{position:fixed;top:20px;right:20px;z-index:10050;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 40px));padding:13px 17px;border:1px solid rgba(34,197,94,.35);border-radius:12px;background:#10251f;color:#d1fae5;box-shadow:0 12px 35px rgba(0,0,0,.3);font-size:13px;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.dd-toast.is-visible{opacity:1;transform:translateY(0)}
+.dd-toast-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(34,197,94,.18);color:#4ade80;font-weight:700;flex:none}
 </style>
 
 <div class="device-detail-page" data-device-id="<?= esc((string) ($device['device_id'] ?? '')) ?>" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
@@ -138,6 +141,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    </div>
   </form>
  </div>
+ <div class="dd-toast" id="ddToast" role="status" aria-live="polite"><span class="dd-toast-icon">✓</span><span id="ddToastMessage"></span></div>
  <div class="dd-modal-backdrop" id="ddActionModal" aria-hidden="true">
   <div class="dd-modal" role="dialog" aria-modal="true" aria-labelledby="ddActionTitle">
    <h3 id="ddActionTitle">Informasi</h3>
@@ -355,6 +359,14 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  }
 
 
+ const toast=root.querySelector('#ddToast');
+ const toastMessage=root.querySelector('#ddToastMessage');
+ let toastTimer=null;
+ const showToast=message=>{
+  toastMessage.textContent=message;toast.classList.add('is-visible');
+  if(toastTimer)window.clearTimeout(toastTimer);
+  toastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),3200);
+ };
  const actionModal=root.querySelector('#ddActionModal');
  const actionTitle=root.querySelector('#ddActionTitle');
  const actionMessage=root.querySelector('#ddActionMessage');
@@ -392,7 +404,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
  };
  root.querySelectorAll('[data-device-action="refresh"]').forEach(button=>button.addEventListener('click',async()=>{
   const label=button.textContent;button.disabled=true;button.textContent='Mengirim...';
-  try{const result=await sendDeviceAction('refresh');await showActionDialog('Summon berhasil',result.message||'Permintaan refresh berhasil dikirim ke GenieACS.');}
+  try{const result=await sendDeviceAction('refresh');showToast(result.message||'Permintaan refresh berhasil dikirim ke GenieACS.');}
   catch(error){await showActionDialog('Summon gagal',error.message||'Gagal mengirim refresh ke GenieACS.');}
   finally{button.disabled=false;button.textContent=label;}
  }));
