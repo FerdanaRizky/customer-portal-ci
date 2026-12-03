@@ -493,6 +493,41 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    await showActionDialog('Tag berhasil ditambahkan',result.message||'Tag berhasil ditambahkan ke perangkat.');window.location.reload();
   }catch(error){addTagError.textContent=error.message||'Gagal menambahkan tag.';addTagError.classList.add('is-visible');}
   finally{finishLoading();}
+ });
+ root.querySelectorAll('[data-device-action="remove-tag"]').forEach(button=>button.addEventListener('click',async()=>{
+  const tag=button.dataset.tag||'';
+  if(!tag||!(await showActionDialog('Hapus tag?', 'Tag '+tag+' akan dihapus dari perangkat GenieACS.', true)))return;
+  const finishLoading=setButtonLoading(button,'Menghapus...');
+  try{const result=await sendDeviceAction('tag',{action:'remove',tag});await showActionDialog('Tag dihapus',result.message||'Tag berhasil dihapus.');window.location.reload();}
+  catch(error){await showActionDialog('Gagal menghapus tag',error.message||'Gagal menghapus tag dari GenieACS.');}
+  finally{finishLoading();}
+ }));
+
+ const ssidModal=root.querySelector('#ddSsidModal');
+ const ssidForm=root.querySelector('#ddSsidForm');
+ const ssidNameInput=root.querySelector('#ddSsidName');
+ const ssidChannelInput=root.querySelector('#ddSsidChannel');
+ const ssidSecurityInput=root.querySelector('#ddSsidSecurity');
+ const ssidPasswordInput=root.querySelector('#ddSsidPassword');
+ const ssidEnabledInput=root.querySelector('#ddSsidEnabled');
+ const ssidError=root.querySelector('#ddSsidError');
+ let activeSsidButton=null;
+ const closeSsidModal=()=>{ssidModal.classList.remove('is-open');ssidModal.setAttribute('aria-hidden','true');activeSsidButton=null;};
+ const openSsidModal=button=>{
+  activeSsidButton=button;
+  root.querySelector('#ddSsidTitle').textContent='Edit '+(button.dataset.ssidLabel||'SSID')+' Configuration';
+  ssidNameInput.value=button.dataset.ssidName||'';
+  const fieldMappings=(()=>{try{return JSON.parse(button.dataset.ssidFieldMappings||'{}');}catch(e){return {};}})();
+  root.querySelectorAll('[data-ssid-field-group]').forEach(group=>{
+   const key=group.dataset.ssidFieldGroup;
+   const available=fieldMappings[key]===true;
+   // Data input must remain editable even while an ACS mapping is incomplete.
+   // Only the save action is blocked until a safe GenieACS parameter path exists.
+   group.querySelectorAll('input,select').forEach(control=>control.disabled=false);
+   // Keep save buttons clickable so missing mapping is reported explicitly.
+   group.querySelectorAll('[data-ssid-save-field]').forEach(control=>control.disabled=false);
+   const note=group.querySelector('.dd-ssid-mapping-note');
+   if(note)note.hidden=available;
   });
   const channelInput=root.querySelector('#ddSsidChannel');
   channelInput.value=button.dataset.ssidChannel||'0';
