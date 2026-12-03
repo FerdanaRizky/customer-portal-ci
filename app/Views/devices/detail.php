@@ -112,9 +112,32 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 @media(max-width:760px){.dd-wan-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-system-heading{align-items:flex-start}.dd-system-heading .dd-btn{white-space:nowrap}}
 @media(max-width:480px){.dd-wan-fields{grid-template-columns:1fr}.dd-system-heading{flex-wrap:wrap}.dd-system-heading>.dd-btn{margin-left:44px}}
 
+.dd-modal-backdrop{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.72);backdrop-filter:blur(4px)}
+.dd-modal-backdrop.is-open{display:flex}
+.dd-modal{width:min(100%,440px);background:var(--dd-card,#111c2e);color:var(--dd-text,#e5edf9);border:1px solid var(--dd-border,#2b3b55);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.45);padding:22px}
+.dd-modal h3{margin:0 0 8px;font-size:17px}
+.dd-modal p{margin:0 0 16px;color:var(--dd-muted,#94a3b8);font-size:12px;line-height:1.5}
+.dd-modal input{width:100%;box-sizing:border-box;border:1px solid var(--dd-border,#34445e);background:rgba(2,6,23,.35);color:var(--dd-text,#e5edf9);border-radius:9px;padding:12px;font:inherit;outline:none}
+.dd-modal input:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.dd-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.dd-modal-actions .dd-btn.secondary{background:transparent;border:1px solid var(--dd-border,#34445e);color:var(--dd-text,#e5edf9)}
+.dd-modal-error{display:none;color:#fca5a5;font-size:12px;margin-top:8px}
+.dd-modal-error.is-visible{display:block}
 </style>
 
 <div class="device-detail-page" data-device-id="<?= esc((string) ($device['device_id'] ?? '')) ?>" data-device-refresh-min="<?= esc((string) ($device['auto_refresh_intervals']['deviceData'] ?? 5)) ?>">
+ <div class="dd-modal-backdrop" id="ddAddTagModal" aria-hidden="true">
+  <form class="dd-modal" id="ddAddTagForm" role="dialog" aria-modal="true" aria-labelledby="ddAddTagTitle">
+   <h3 id="ddAddTagTitle">Tambah Tag Perangkat</h3>
+   <p>Masukkan tag yang ingin ditambahkan ke perangkat GenieACS. Contoh: <strong>customer:628123456789</strong></p>
+   <input id="ddAddTagInput" name="tag" type="text" maxlength="128" autocomplete="off" placeholder="contoh: customer:628123456789" required>
+   <div class="dd-modal-error" id="ddAddTagError" role="alert"></div>
+   <div class="dd-modal-actions">
+    <button class="dd-btn secondary" type="button" id="ddAddTagCancel">Batal</button>
+    <button class="dd-btn" type="submit" id="ddAddTagSubmit">Tambah Tag</button>
+   </div>
+  </form>
+ </div>
  <div class="dd-container">
   <div class="dd-titlebar"><h1>Device Details</h1><button class="dd-btn" type="button" data-device-action="refresh">▣ Summon All</button></div>
 
@@ -344,12 +367,38 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   catch(error){alert(error.message||'Gagal mengirim refresh.');}
   finally{button.disabled=false;button.textContent=label;}
  }));
- root.querySelectorAll('[data-device-action="add-tag"]').forEach(button=>button.addEventListener('click',async()=>{
-  const tag=window.prompt('Masukkan tag perangkat (contoh: customer:628123456789):');
-  if(tag===null||!tag.trim())return;
-  try{const result=await sendDeviceAction('tag',{action:'add',tag:tag.trim()});alert(result.message);window.location.reload();}
-  catch(error){alert(error.message||'Gagal menambahkan tag.');}
+ const addTagModal=root.querySelector('#ddAddTagModal');
+ const addTagForm=root.querySelector('#ddAddTagForm');
+ const addTagInput=root.querySelector('#ddAddTagInput');
+ const addTagError=root.querySelector('#ddAddTagError');
+ const addTagSubmit=root.querySelector('#ddAddTagSubmit');
+ const closeAddTagModal=()=>{
+  addTagModal.classList.remove('is-open');
+  addTagModal.setAttribute('aria-hidden','true');
+  addTagForm.reset();addTagError.textContent='';addTagError.classList.remove('is-visible');
+ };
+ root.querySelectorAll('[data-device-action="add-tag"]').forEach(button=>button.addEventListener('click',()=>{
+  addTagModal.classList.add('is-open');addTagModal.setAttribute('aria-hidden','false');
+  addTagError.textContent='';addTagError.classList.remove('is-visible');
+  window.setTimeout(()=>addTagInput.focus(),30);
  }));
+ root.querySelector('#ddAddTagCancel').addEventListener('click',closeAddTagModal);
+ addTagModal.addEventListener('click',event=>{if(event.target===addTagModal)closeAddTagModal();});
+ addTagForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const tag=addTagInput.value.trim();
+  if(!tag){addTagError.textContent='Tag wajib diisi.';addTagError.classList.add('is-visible');return;}
+  addTagSubmit.disabled=true;addTagSubmit.textContent='Menyimpan...';
+  try{
+   const result=await sendDeviceAction('tag',{action:'add',tag});
+   closeAddTagModal();
+   alert(result.message||'Tag berhasil ditambahkan.');
+   window.location.reload();
+  }catch(error){
+   addTagError.textContent=error.message||'Gagal menambahkan tag.';
+   addTagError.classList.add('is-visible');
+  }finally{addTagSubmit.disabled=false;addTagSubmit.textContent='Tambah Tag';}
+ });
  root.querySelectorAll('[data-device-action="remove-tag"]').forEach(button=>button.addEventListener('click',async()=>{
   const tag=button.dataset.tag||'';
   if(!tag||!window.confirm('Hapus tag '+tag+' dari perangkat GenieACS?'))return;
