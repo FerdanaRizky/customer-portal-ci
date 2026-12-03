@@ -1227,7 +1227,7 @@ function renderCustomers(){
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
-     '<button type="button" class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" '+(item.serialNumber&&item.phone?'data-device-url="'+escapeOtpHtml('/devices/'+item.serialNumber+'-'+String(item.phone).replace(/\D/g,'')+'-'+String(item.model||'').trim().replace(/[^a-zA-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,''))+'"':'disabled')+'>⌕</button>'+
+     '<button type="button" class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" '+(item.serialNumber&&item.phone?'data-device-url="'+escapeOtpHtml('/admin/devices/'+item.serialNumber+'-'+String(item.phone).replace(/\D/g,'')+'-'+String(item.model||'').trim().replace(/[^a-zA-Z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,''))+'"':'disabled')+'>⌕</button>'+
      '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
     '</div></td>'+
    '</tr>';
