@@ -2280,8 +2280,38 @@ class AdminController extends BaseController
                     $candidates[] = 'InternetGatewayDevice.' . $path;
                 }
                 foreach ($candidates as $candidate) {
-                    $value = $readConfigured($source, $candidate);
-                    if ($value !== null && $value !== '') return $value;
+                    if (!str_contains($candidate, '*')) {
+                        $value = $readConfigured($source, $candidate);
+                        if ($value !== null && $value !== '') return $value;
+                        continue;
+                    }
+                    // Resolve wildcard mapping against real GenieACS instance indexes.
+                    // This is essential for LANDevice.* / WLANConfiguration.* and
+                    // Device.WiFi.SSID.* paths; reading a literal '*' returns nothing.
+                    $flat = [];
+                    $flatten = static function ($node, string $prefix = '') use (&$flatten, &$flat): void {
+                        if (!is_array($node)) return;
+                        foreach ($node as $key => $item) {
+                            if (in_array((string) $key, ['_timestamp', '_type', '_writable'], true)) continue;
+                            $actual = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+                            if ($key === '_value') {
+                                if ($prefix !== '') $flat[$prefix] = $item;
+                            } elseif (is_array($item) && array_key_exists('_value', $item)) {
+                                $flat[$actual] = $item['_value'];
+                            } elseif (is_array($item)) {
+                                $flatten($item, $actual);
+                            } elseif (is_scalar($item)) {
+                                $flat[$actual] = $item;
+                            }
+                        }
+                    };
+                    $flatten($source);
+                    $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidate, '/')) . '$/i';
+                    foreach ($flat as $actualPath => $actualValue) {
+                        if (preg_match($pattern, (string) $actualPath) && $actualValue !== null && $actualValue !== '') {
+                            return $actualValue;
+                        }
+                    }
                 }
                 return null;
             };
@@ -2385,7 +2415,28 @@ class AdminController extends BaseController
                     $vendorProfile = $matchVendorProfile($device, $vendorProfiles, $readValue);
                     $mappedParameters = [];
                     if ($vendorProfile) {
+                        $effectiveMappings = [];
+                        $genericProfile = null;
+                        foreach ($vendorProfiles as $candidateProfile) {
+                            if (strcasecmp(trim((string) ($candidateProfile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
+                                $genericProfile = $candidateProfile;
+                                break;
+                            }
+                        }
                         foreach ($vendorMappings[(int) $vendorProfile['id']] ?? [] as $mapping) {
+                            if (trim((string) ($mapping['parameter_path'] ?? '')) !== '') {
+                                $effectiveMappings[(string) $mapping['parameter_key']] = $mapping;
+                            }
+                        }
+                        if ($genericProfile && (int) $genericProfile['id'] !== (int) $vendorProfile['id']) {
+                            foreach ($vendorMappings[(int) $genericProfile['id']] ?? [] as $mapping) {
+                                $key = (string) $mapping['parameter_key'];
+                                if (!isset($effectiveMappings[$key]) && trim((string) ($mapping['parameter_path'] ?? '')) !== '') {
+                                    $effectiveMappings[$key] = $mapping;
+                                }
+                            }
+                        }
+                        foreach ($effectiveMappings as $mapping) {
                             $resolved = null;
                             $configuredPaths = array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path'])));
                             foreach ($configuredPaths as $configuredPath) {
@@ -2435,6 +2486,7 @@ class AdminController extends BaseController
                             'name' => (string) $vendorProfile['vendor_name'],
                         ] : null,
                         'mappedParameters' => $mappedParameters,
+                        'ssid' => $mappedParameters['ssid_name']['value'] ?? null,
                         'rxPower' => $rxPower,
                         'status' => $isOnline ? 'online' : 'offline',
                         'pppoe' => $readConfigured($device, (string) $virtualParameters['pppoe']),
