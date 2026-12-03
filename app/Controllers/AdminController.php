@@ -398,6 +398,19 @@ class AdminController extends BaseController
             $wanParameterConfig = is_array($wanParameterConfig)
                 ? array_merge($wanParameterDefaults, $wanParameterConfig)
                 : $wanParameterDefaults;
+
+            // Konfigurasi khusus profil vendor mengoverride alias WAN global ACS.
+            if ($vendorProfile) {
+                if (!empty($vendorProfile['service_list_path'])) {
+                    $wanParameterConfig['service'] = $vendorProfile['service_list_path'];
+                }
+                if (!empty($vendorProfile['lan_binding_path'])) {
+                    $wanParameterConfig['lanBindings'] = $vendorProfile['lan_binding_path'];
+                }
+                if (!empty($vendorProfile['vlan_id_path'])) {
+                    $wanParameterConfig['vlan'] = $vendorProfile['vlan_id_path'];
+                }
+            }
             $wanAliases = static function (string $key) use ($wanParameterConfig): array {
                 $raw = (string) ($wanParameterConfig[$key] ?? '');
                 return array_values(array_filter(array_map('trim', explode(',', $raw))));
@@ -562,8 +575,16 @@ class AdminController extends BaseController
             $configuredVirtual = json_decode((string) $configStore->get('genieacs_virtual_parameters', ''), true);
             $configuredVirtual = is_array($configuredVirtual) ? array_merge($virtualDefaults, $configuredVirtual) : $virtualDefaults;
             $getConfiguredVirtual = static function (string $key) use ($flat, $configuredVirtual) {
-                $path = $configuredVirtual[$key] ?? '';
-                return is_string($path) ? ($flat[$path] ?? null) : null;
+                $path = trim((string) ($configuredVirtual[$key] ?? ''));
+                if ($path === '') return null;
+                if (array_key_exists($path, $flat)) return $flat[$path];
+                if (str_starts_with($path, 'InternetGatewayDevice.')) {
+                    return $flat[substr($path, strlen('InternetGatewayDevice.'))] ?? null;
+                }
+                if (str_starts_with($path, 'VirtualParameters.')) {
+                    return $flat[$path] ?? $virtualFlat[substr($path, strlen('VirtualParameters.'))] ?? null;
+                }
+                return $flat['VirtualParameters.' . $path] ?? $flat['InternetGatewayDevice.' . $path] ?? null;
             };
 
             // Mapping vendor menjadi sumber utama; konfigurasi virtual lama tetap
@@ -582,8 +603,58 @@ class AdminController extends BaseController
             if ($wanBridge !== null && $wanBridge !== '') {
                 $wanItems[] = ['label' => 'WAN Bridge', 'value' => $wanBridge];
             }
+
+            // Kredensial dan identitas admin ONT mengikuti path Virtual Parameters
+            // yang disimpan pada Menu ACS, bukan nama parameter yang ditanam di kode.
+            $configuredSystemValues = [
+                ['key' => 'superAdmin', 'label' => 'Super Admin Username'],
+                ['key' => 'superPassword', 'label' => 'Super Admin Password'],
+                ['key' => 'userAdmin', 'label' => 'User Admin Username'],
+                ['key' => 'userPassword', 'label' => 'User Admin Password'],
+            ];
+            foreach ($configuredSystemValues as $configuredItem) {
+                $value = $getConfiguredVirtual($configuredItem['key']);
+                if ($value !== null && $value !== '') {
+                    $systemItems[] = [
+                        'key' => $configuredItem['key'],
+                        'label' => $configuredItem['label'],
+                        'value' => (string) $value,
+                    ];
+                }
+            }
+
+            // Security paths yang disimpan pada Profil Vendor juga ikut ditampilkan
+            // pada tab System agar konfigurasi profil menjadi sumber data perangkat.
+            if ($vendorProfile) {
+                foreach ([
+                    'http_wan_enable_path' => 'HTTP WAN Enable',
+                    'firewall_level_path' => 'Firewall Level',
+                ] as $profilePathKey => $profileLabel) {
+                    $profilePath = trim((string) ($vendorProfile[$profilePathKey] ?? ''));
+                    if ($profilePath === '') continue;
+                    $candidatePaths = [$profilePath];
+                    if (!str_starts_with($profilePath, 'InternetGatewayDevice.')
+                        && !str_starts_with($profilePath, 'VirtualParameters.')) {
+                        $candidatePaths[] = 'InternetGatewayDevice.' . $profilePath;
+                    }
+                    foreach ($candidatePaths as $candidatePath) {
+                        $value = $flat[$candidatePath] ?? null;
+                        if ($value === null && str_starts_with($candidatePath, 'VirtualParameters.')) {
+                            $value = $virtualFlat[substr($candidatePath, strlen('VirtualParameters.'))] ?? null;
+                        }
+                        if ($value !== null) {
+                            $systemItems[] = ['key' => $profilePathKey, 'label' => $profileLabel, 'value' => (string) $value];
+                            break;
+                        }
+                    }
+                }
+            }
+
             $rxRanges = json_decode((string) $configStore->get('ont_rx_power_ranges', ''), true);
             $rxRanges = is_array($rxRanges) ? array_merge(['excellent' => -25, 'fair' => -26], $rxRanges) : ['excellent' => -25, 'fair' => -26];
+            $refreshDefaults = ['deviceData' => 5, 'mappingData' => 5, 'dashboardData' => 5, 'deviceStatus' => 0.5, 'onlineThreshold' => 10];
+            $refreshIntervals = json_decode((string) $configStore->get('ont_refresh_intervals', ''), true);
+            $refreshIntervals = is_array($refreshIntervals) ? array_merge($refreshDefaults, $refreshIntervals) : $refreshDefaults;
             $lastInform = $normalize($matched['_lastInform'] ?? null);
 
             return view('devices/detail', [
@@ -591,7 +662,9 @@ class AdminController extends BaseController
                     'serial_number' => $read($info, 'SerialNumber', $idInfo['_SerialNumber'] ?? ''),
                     'product_class' => $read($info, 'ProductClass',
                         $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')),
-                    'parameter_prefix' => 'InternetGatewayDevice',
+                    'pppoe_username' => $getConfiguredVirtual('pppoe'),
+                    'parameter_prefix' => (string) ($vendorProfile['parameter_prefix'] ?? 'InternetGatewayDevice'),
+                    'auto_refresh_intervals' => $refreshIntervals,
                     'vendor_profile' => $vendorProfile ? [
                         'id' => (int) $vendorProfile['id'],
                         'name' => (string) $vendorProfile['vendor_name'],
