@@ -375,8 +375,7 @@ class AdminController extends BaseController
                     // karena nomor LANDevice tidak selalu sama dengan nomor SSID.
                     $normalizedPath = preg_replace('/^(?:InternetGatewayDevice|Device)\\./i', '', $configuredPath);
                     $pattern = '/(?:^|.*\\.)' . str_replace('\\*', '([^.]+)', preg_quote($normalizedPath, '/')) . '$/i';
-                    $source = $ssidFamily === 'wifi' ? $flat : $flat;
-                    foreach ($source as $actualPath => $actualValue) {
+                    foreach ($flat as $actualPath => $actualValue) {
                         if (!is_scalar($actualValue) || !preg_match($pattern, (string) $actualPath)) continue;
                         $instancePattern = $ssidFamily === 'wifi'
                             ? '/(?:^|\\.)Device\\.WiFi\\.(?:SSID|AccessPoint)\\.' . preg_quote($ssidIndex, '/') . '\\./i'
