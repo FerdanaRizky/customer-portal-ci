@@ -216,8 +216,29 @@ class AdminController extends BaseController
                 }
             }
 
-            $rx = $read($virtual, 'RXPower');
-            $activeCount = $read($virtual, 'activedevices');
+            $configStore = new \App\Libraries\ConfigStore();
+            $virtualDefaults = [
+                'pppoe' => 'VirtualParameters.pppoeUsername2',
+                'wanBridge' => 'VirtualParameters.WANBridge',
+                'rxPower' => 'VirtualParameters.RXPower',
+                'temperature' => 'VirtualParameters.gettemp',
+                'activeDevices' => 'VirtualParameters.activedevices',
+                'superAdmin' => 'VirtualParameters.superAdmin',
+                'superPassword' => 'VirtualParameters.superPassword',
+                'userAdmin' => 'VirtualParameters.userAdmin',
+                'userPassword' => 'VirtualParameters.userPassword',
+            ];
+            $configuredVirtual = json_decode((string) $configStore->get('genieacs_virtual_parameters', ''), true);
+            $configuredVirtual = is_array($configuredVirtual) ? array_merge($virtualDefaults, $configuredVirtual) : $virtualDefaults;
+            $getConfiguredVirtual = static function (string $key) use ($flat, $configuredVirtual) {
+                $path = $configuredVirtual[$key] ?? '';
+                return is_string($path) ? ($flat[$path] ?? null) : null;
+            };
+
+            $rx = $getConfiguredVirtual('rxPower');
+            $activeCount = $getConfiguredVirtual('activeDevices');
+            $temperature = $getConfiguredVirtual('temperature');
+            $wanBridge = $getConfiguredVirtual('wanBridge');
             $lastInform = $normalize($matched['_lastInform'] ?? null);
 
             return view('devices/detail', [
@@ -231,8 +252,9 @@ class AdminController extends BaseController
                     'active_device_count' => count($activeDevices) > 0
                         ? count($activeDevices)
                         : (is_numeric($activeCount) ? (int) $activeCount : 0),
-                    'temperature' => $read($info, 'TemperatureStatus'),
+                    'temperature' => $temperature ?? $read($info, 'TemperatureStatus'),
                     'rx_power' => is_numeric($rx) ? (float) $rx : null,
+                    'wan_bridge' => $wanBridge,
                     'last_inform' => $lastInform ?? '',
                     'wan' => $wanItems,
                     'ssid' => $ssidItems,
