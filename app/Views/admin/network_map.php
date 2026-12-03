@@ -69,7 +69,7 @@
 <div class="nm-toolbar nm-hidden" id="nmSearchRow">
  <input class="nm-search" id="nmSearch" placeholder="Cari nama, kode, alamat, atau pelanggan...">
  <select id="nmTypeFilter" class="nm-search" style="width:170px"><option value="">Semua Tipe</option><option value="server">Server/OLT</option><option value="odc">ODC</option><option value="odp">ODP</option><option value="ont">ONT</option></select>
- <button type="button" class="nm-view-btn" id="nmResetFilters">Reset Filter</button>
+ <button type="button" class="nm-view-btn" id="nmResetFilters">Reset Filter</button><button type="button" class="nm-view-btn" id="nmViewMap">Kembali ke Map</button>
 </div>
 
 <div id="nmMapView">
@@ -190,6 +190,7 @@ const layers={server:L.layerGroup().addTo(map),odc:L.layerGroup().addTo(map),odp
 const request=async(path,method='GET',body=null)=>{
  const options={method,credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-TOKEN':csrfToken}};
  if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+ if(method!=='GET'&&method!=='HEAD') options.headers['X-CSRF-TOKEN']=csrfToken;
  const response=await fetch(path.startsWith('http')?path:apiBase+path,options);
  const raw=await response.text();let result;try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
  if(!response.ok||!result.success)throw new Error(result.message||('HTTP '+response.status));return result;
@@ -270,7 +271,7 @@ $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
  const payload={id:Number($('nmNodeId').value)||0,node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value.trim(),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
- try{await request('/nodes','POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
+ try{const id=Number($('nmNodeId').value)||0;await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
  if(!window.confirm('Hapus lokasi ini dari peta?'))return;
