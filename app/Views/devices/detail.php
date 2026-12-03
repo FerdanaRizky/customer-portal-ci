@@ -173,7 +173,6 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="wan">WAN</button>
     <button class="dd-tab" type="button" role="tab" aria-selected="true" data-device-tab="ssid">SSID</button>
     <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="system">System</button>
-    <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="parameters">Vendor Parameters</button>
    </div>
    <div class="dd-card-head" id="deviceTabHeading" hidden><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn summon" type="button" aria-disabled="true">▣ Summon</button></div>
    <div class="dd-tab-panel" data-device-panel="wan" hidden>
