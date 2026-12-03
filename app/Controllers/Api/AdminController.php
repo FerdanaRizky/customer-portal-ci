@@ -1434,6 +1434,65 @@ class AdminController extends BaseController
         return $this->json(['success' => true, 'message' => 'Profil vendor berhasil dihapus.']);
     }
 
+
+    public function vendorWifiSecurityConfigs()
+    {
+        if ($r = $this->guard()) return $r;
+        $rows = db_connect()->table('acs_vendor_wifi_security_configs')
+            ->orderBy('id', 'DESC')->get()->getResultArray();
+        return $this->json(['success' => true, 'configs' => $rows]);
+    }
+
+    public function saveVendorWifiSecurityConfig()
+    {
+        if ($r = $this->guard()) return $r;
+        $d = $this->request->getJSON(true) ?: $this->request->getPost();
+        if (!is_array($d)) return $this->json(['success' => false, 'message' => 'Format konfigurasi tidak valid.'], 422);
+
+        $id = (int) ($d['id'] ?? 0);
+        $classes = trim((string) ($d['product_classes'] ?? ''));
+        $path = trim((string) ($d['password_parameter_path'] ?? ''));
+        $security = trim((string) ($d['security_types_mapping'] ?? ''));
+        if ($classes === '' || $path === '' || mb_strlen($classes) > 3000 || mb_strlen($path) > 1000 || mb_strlen($security) > 1000
+            || !preg_match('/^[A-Za-z0-9_.*:, -]+$/', $classes)
+            || !preg_match('/^[A-Za-z0-9_.*:, -]+$/', $path)
+            || ($security !== '' && !preg_match('/^[A-Za-z0-9_.*+\/,(): -]+$/', $security))) {
+            return $this->json(['success' => false, 'message' => 'Product Class, path, atau security mapping tidak valid.'], 422);
+        }
+
+        $db = db_connect();
+        $row = [
+            'product_classes' => $classes,
+            'password_parameter_path' => $path,
+            'security_types_mapping' => $security,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        if ($id > 0) {
+            if (!$db->table('acs_vendor_wifi_security_configs')->where('id', $id)->countAllResults()) {
+                return $this->json(['success' => false, 'message' => 'WiFi Security Config tidak ditemukan.'], 404);
+            }
+            $db->table('acs_vendor_wifi_security_configs')->where('id', $id)->update($row);
+        } else {
+            $row['created_at'] = date('Y-m-d H:i:s');
+            $db->table('acs_vendor_wifi_security_configs')->insert($row);
+            $id = (int) $db->insertID();
+        }
+        $this->audit('acs.vendor_wifi_security_saved', session('admin.username'), ['configId' => $id, 'productClasses' => $classes]);
+        return $this->json(['success' => true, 'id' => $id, 'message' => 'WiFi Security Config berhasil disimpan.']);
+    }
+
+    public function deleteVendorWifiSecurityConfig($id)
+    {
+        if ($r = $this->guard()) return $r;
+        $id = (int) $id;
+        $db = db_connect();
+        $config = $db->table('acs_vendor_wifi_security_configs')->where('id', $id)->get()->getRowArray();
+        if (!$config) return $this->json(['success' => false, 'message' => 'WiFi Security Config tidak ditemukan.'], 404);
+        $db->table('acs_vendor_wifi_security_configs')->where('id', $id)->delete();
+        $this->audit('acs.vendor_wifi_security_deleted', session('admin.username'), ['configId' => $id]);
+        return $this->json(['success' => true, 'message' => 'WiFi Security Config berhasil dihapus.']);
+    }
+
     /**
      * Menguji koneksi HIOSO dengan request GET read-only.
      */
