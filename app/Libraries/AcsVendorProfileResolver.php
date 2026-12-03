@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Libraries;
+namespace App\Libraries;
 
 /**
  * Resolve one active ACS vendor profile consistently on device detail and write APIs.
@@ -16,7 +16,7 @@ final class AcsVendorProfileResolver
         }
 
         if (str_contains($pattern, '*')) {
-            $regex = '/^' . str_replace('\\\\*', '.*', preg_quote($pattern, '/')) . '$/i';
+            $regex = '/^' . str_replace('\\*', '.*', preg_quote($pattern, '/')) . '$/i';
             return (bool) preg_match($regex, $value);
         }
 
