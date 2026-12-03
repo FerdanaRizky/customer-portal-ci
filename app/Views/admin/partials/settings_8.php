@@ -478,3 +478,76 @@
     }
 }
 </style>
+
+
+<style>
+/* Keep action controls inside the ACTIONS table column and align them consistently. */
+#settingsPanelVendor .vendor-management-table{
+    table-layout:fixed;
+}
+#settingsPanelVendor .vendor-management-table thead th:last-child,
+#settingsPanelVendor .vendor-management-table tbody td:last-child{
+    width:112px;
+    min-width:112px;
+    max-width:112px;
+    box-sizing:border-box;
+    text-align:center!important;
+    vertical-align:middle;
+    white-space:normal;
+}
+#settingsPanelVendor .vendor-management-table tbody td:last-child{
+    padding:8px 6px!important;
+}
+#settingsPanelVendor .vendor-management-table .vendor-row-actions,
+#settingsPanelVendor .vendor-management-table tbody td:last-child .vendor-row-actions{
+    width:100%;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-flow:row nowrap;
+    gap:5px;
+    margin:0 auto;
+}
+#settingsPanelVendor .vendor-management-table tbody td:last-child button,
+#settingsPanelVendor .vendor-management-table .vendor-row-actions button{
+    display:inline-flex;
+    flex:0 0 30px;
+    align-items:center;
+    justify-content:center;
+    width:30px!important;
+    min-width:30px!important;
+    max-width:30px;
+    height:30px;
+    min-height:30px!important;
+    max-height:30px;
+    box-sizing:border-box;
+    padding:0!important;
+    margin:0!important;
+    border-radius:6px!important;
+    font-size:13px!important;
+    line-height:1!important;
+    white-space:nowrap;
+}
+#settingsPanelVendor .vendor-management-table tbody td:last-child button svg,
+#settingsPanelVendor .vendor-management-table .vendor-row-actions button svg{
+    width:14px!important;
+    height:14px!important;
+    min-width:14px;
+    min-height:14px;
+}
+#settingsPanelVendor .wifi-security-table thead th:last-child,
+#settingsPanelVendor .wifi-security-table tbody td:last-child{
+    width:104px;
+    min-width:104px;
+    max-width:104px;
+}
+@media(max-width:700px){
+    #settingsPanelVendor .vendor-management-table thead th:last-child,
+    #settingsPanelVendor .vendor-management-table tbody td:last-child{
+        width:104px;
+        min-width:104px;
+        max-width:104px;
+    }
+}
+</style>
