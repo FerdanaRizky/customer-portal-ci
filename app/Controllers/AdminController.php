@@ -30,6 +30,11 @@ class AdminController extends BaseController
      * Menampilkan detail ONT berdasarkan serial number dan PPPoE.
      * Slug dibuat dari serial-number + "-" + username-pppoe.
      */
+    /**
+     * Menampilkan detail ONT berdasarkan serial-number + nomor-WhatsApp + product-class.
+     * Semua nilai GenieACS dinormalisasi agar struktur object/array tidak dikonversi
+     * langsung menjadi string.
+     */
     public function deviceDetail(string $slug = '')
     {
         $sessionAdmin = $this->requireAdmin();
@@ -49,21 +54,35 @@ class AdminController extends BaseController
         }
 
         try {
-            $client = new \App\Libraries\GenieAcsClient();
+            $client = new \\App\\Libraries\\GenieAcsClient();
             $projection = '_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo.SerialNumber,InternetGatewayDevice.DeviceInfo.ModelName,InternetGatewayDevice.DeviceInfo.ProductClass,InternetGatewayDevice.DeviceInfo.TemperatureStatus,VirtualParameters.RXPower,VirtualParameters.pppoeUsername2,VirtualParameters.activedevices';
             $devices = $client->request('GET', 'devices/?projection=' . $projection);
 
-            $read = static function ($source, string $key, $fallback = null) {
-                $value = is_array($source) ? ($source[$key] ?? $fallback) : $fallback;
-                return is_array($value) && array_key_exists('_value', $value)
-                    ? $value['_value'] : $value;
+            $normalize = static function ($value) use (&$normalize) {
+                if (is_array($value)) {
+                    if (array_key_exists('_value', $value)) {
+                        return $normalize($value['_value']);
+                    }
+                    return null;
+                }
+
+                return is_scalar($value) ? $value : null;
             };
 
-            // Slug format: SERIAL-NOMOR_WHATSAPP-PRODUCTCLASS.
-            // Nomor WhatsApp berasal dari tag customer:<nomor> GenieACS.
+            $read = static function ($source, string $key, $fallback = null) use ($normalize) {
+                $value = is_array($source) && array_key_exists($key, $source)
+                    ? $source[$key]
+                    : $fallback;
+                $value = $normalize($value);
+
+                return $value !== null ? $value : $normalize($fallback);
+            };
+
+            // Format slug: SERIAL-NOMOR_WHATSAPP-PRODUCTCLASS.
             $parts = explode('-', $slug, 2);
-            $requestedSerial = (string) ($parts[0] ?? '');
-            $requestedSuffix = (string) ($parts[1] ?? '');
+            $requestedSerial = trim((string) ($parts[0] ?? ''));
+            $requestedSuffix = trim((string) ($parts[1] ?? ''));
+
             if ($requestedSerial === '' || $requestedSuffix === '') {
                 return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
             }
@@ -75,16 +94,29 @@ class AdminController extends BaseController
 
             $matched = null;
             foreach ($devices as $candidate) {
+                if (!is_array($candidate)) {
+                    continue;
+                }
+
                 $info = $candidate['InternetGatewayDevice']['DeviceInfo'] ?? [];
                 $deviceIdInfo = $candidate['_deviceId'] ?? [];
-                $serial = (string) $read($info, 'SerialNumber', $deviceIdInfo['_SerialNumber'] ?? '');
+
+                $serial = (string) $read(
+                    $info,
+                    'SerialNumber',
+                    is_array($deviceIdInfo) ? ($deviceIdInfo['_SerialNumber'] ?? '') : ''
+                );
                 $productClass = (string) $read(
                     $info,
                     'ProductClass',
-                    $deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName', '')
+                    is_array($deviceIdInfo)
+                        ? ($deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName', ''))
+                        : $read($info, 'ModelName', '')
                 );
+
                 $phone = '';
-                foreach (($candidate['_tags'] ?? []) as $tag) {
+                $tags = is_array($candidate['_tags'] ?? null) ? $candidate['_tags'] : [];
+                foreach ($tags as $tag) {
                     if (is_string($tag) && preg_match('/^customer:(.+)$/', $tag, $matches)) {
                         $phone = preg_replace('/\\D/', '', $matches[1]);
                         break;
@@ -93,11 +125,11 @@ class AdminController extends BaseController
 
                 $expectedSuffix = $phone . '-' . $slugify($productClass);
                 if (
-                    $serial !== '' &&
-                    $phone !== '' &&
-                    $productClass !== '' &&
-                    hash_equals($requestedSerial, $serial) &&
-                    hash_equals($requestedSuffix, $expectedSuffix)
+                    $serial !== ''
+                    && $phone !== ''
+                    && $productClass !== ''
+                    && hash_equals($requestedSerial, $serial)
+                    && hash_equals($requestedSuffix, $expectedSuffix)
                 ) {
                     $matched = $candidate;
                     break;
@@ -105,9 +137,7 @@ class AdminController extends BaseController
             }
 
             if (!$matched) {
-                return $this->response->setStatusCode(404)->setBody(
-                    'Perangkat ONT tidak ditemukan.'
-                );
+                return $this->response->setStatusCode(404)->setBody('Perangkat ONT tidak ditemukan.');
             }
 
             $info = $matched['InternetGatewayDevice']['DeviceInfo'] ?? [];
@@ -115,28 +145,43 @@ class AdminController extends BaseController
             $virtual = $matched['VirtualParameters'] ?? [];
             $rx = $read($virtual, 'RXPower');
             $activeCount = $read($virtual, 'activedevices', 0);
+
             $tags = [];
             foreach (($matched['_tags'] ?? []) as $tag) {
-                $tags[] = ['name' => 'Tag', 'value' => (string) $tag];
+                if (is_scalar($tag)) {
+                    $tags[] = ['name' => 'Tag', 'value' => (string) $tag];
+                }
             }
+
+            $lastInform = $normalize($matched['_lastInform'] ?? null);
 
             return view('devices/detail', [
                 'device' => [
-                    'serial_number' => $read($info, 'SerialNumber'),
-                    'product_class' => $read($info, 'ProductClass', $deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName')),
+                    'serial_number' => $read(
+                        $info,
+                        'SerialNumber',
+                        is_array($deviceIdInfo) ? ($deviceIdInfo['_SerialNumber'] ?? '') : ''
+                    ),
+                    'product_class' => $read(
+                        $info,
+                        'ProductClass',
+                        is_array($deviceIdInfo)
+                            ? ($deviceIdInfo['_ProductClass'] ?? $read($info, 'ModelName'))
+                            : $read($info, 'ModelName')
+                    ),
                     'parameter_prefix' => 'InternetGatewayDevice',
                     'tags' => $tags,
                     'active_devices' => [],
                     'active_device_count' => is_numeric($activeCount) ? (int) $activeCount : 0,
                     'temperature' => $read($info, 'TemperatureStatus'),
                     'rx_power' => is_numeric($rx) ? (float) $rx : null,
-                    'last_inform' => $matched['_lastInform'] ?? '',
+                    'last_inform' => $lastInform ?? '',
                     'wan' => [],
                     'ssid' => [],
                     'system' => [],
                 ],
             ]);
-        } catch (\Throwable $e) {
+        } catch (\\Throwable $e) {
             log_message('error', 'ONT detail failed: {error}', ['error' => $e->getMessage()]);
             return $this->response->setStatusCode(502)->setBody(
                 '<h1>Data GenieACS tidak dapat dimuat</h1><p>Periksa koneksi GenieACS lalu coba kembali.</p>'
