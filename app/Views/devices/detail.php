@@ -322,6 +322,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    </div>
    <div class="dd-tab-panel" data-device-panel="ssid">
     <?php if ($ssidItems): ?><div class="dd-grid dd-data-grid"><?php foreach ($ssidItems as $index => $item): ?>
+     <?php $ssidSecurityOptionsJson = json_encode(array_values(array_unique(array_filter(array_merge((array) ($item['security_options'] ?? []), [(string) ($item['security'] ?? '')])))) ?: '[]'; ?>
      <article class="dd-data-item"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px"><strong><?= esc($showValue($item['name'] ?? null, 'SSID ' . ($index + 1))) ?></strong><span class="dd-pill <?= !empty($item['active']) ? '' : 'neutral' ?>"><?= !empty($item['active']) ? 'Active' : 'Inactive' ?></span></div>
       <div class="dd-kv"><span>Network Name</span><strong><?= esc($showValue($item['network_name'] ?? null)) ?></strong></div>
       <div class="dd-kv"><span>Security</span><strong><?= esc($showValue($item['security'] ?? null)) ?></strong></div>
@@ -335,7 +336,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
         data-ssid-name="<?= esc((string) ($item['network_name'] ?? '')) ?>"
         data-ssid-security="<?= esc((string) ($item['security'] ?? '')) ?>"
         data-ssid-active="<?= !empty($item['active']) ? 'true' : 'false' ?>"
-        data-ssid-security-options="<?= esc(json_encode(array_values(array_unique(array_filter(array_merge((array) ($item['security_options'] ?? []), [(string) ($item['security'] ?? '')])))), 'attr') ?>">✎ Edit SSID</button>
+        data-ssid-security-options="<?= esc($ssidSecurityOptionsJson, 'attr') ?>">✎ Edit SSID</button>
       </div>
      </article>
     <?php endforeach ?></div><?php else: ?><div class="dd-empty">Data SSID belum tersedia.</div><?php endif ?>
