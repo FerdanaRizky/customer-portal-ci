@@ -1227,7 +1227,7 @@ function renderCustomers(){
     '<td>'+escapeOtpHtml(lastInform)+'</td>'+
     '<td><div class="customer-row-actions">'+
      '<button type="button" class="customer-action refresh" title="Refresh" aria-label="Refresh" disabled>↻</button>'+
-     '<button type="button" class="customer-action view" title="Lihat" aria-label="Lihat" disabled>⌕</button>'+
+     '<button type="button" class="customer-action view" title="Lihat detail ONT" aria-label="Lihat detail ONT" '+(item.serialNumber&&item.pppoe?'data-device-url="'+escapeOtpHtml('/devices/'+encodeURIComponent(item.serialNumber+'-'+item.pppoe))+'"':'disabled')+'>⌕</button>'+
      '<button type="button" class="customer-action delete" title="Hapus" aria-label="Hapus" disabled>▤</button>'+
     '</div></td>'+
    '</tr>';
@@ -1322,6 +1322,12 @@ async function loadCustomers(page=1){
  }
 }
 
+$('customerResult').addEventListener('click',event=>{
+ const button=event.target.closest('.customer-action.view');
+ if(!button||button.disabled)return;
+ const target=button.dataset.deviceUrl;
+ if(target)window.location.href=target;
+});
 $('customers').onclick=()=>loadCustomers(customerPage);
 $('customerSearch').addEventListener('input',renderCustomers);
 $('customerPrev').onclick=()=>loadCustomers(customerPage-1);
