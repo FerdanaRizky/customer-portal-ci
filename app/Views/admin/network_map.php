@@ -261,6 +261,7 @@ const openNodeForm=(node=null,type='odc')=>{
  deviceSelect.value=node?.genieacs_device_id||'';
  $('nmNodeTitle').textContent=(node?'Edit ':'Tambah ')+(labels[node?.node_type||type]||'Lokasi');
  $('nmNodeType').value=node?.node_type||type;$('nmNodeType').onchange=()=>parentOptions('', $('nmNodeType').value);$('nmNodeName').value=node?.name||'';
+ $('nmDeviceSelect').onchange=()=>{$('nmDeviceId').value=$('nmDeviceSelect').value;};
  $('nmNodeCode').value=node?.code||'';$('nmNodeLat').value=node?.latitude??map.getCenter().lat;$('nmNodeLng').value=node?.longitude??map.getCenter().lng;
  $('nmDeviceId').value=node?.genieacs_device_id||'';$('nmCustomerId').value=node?.customer_id||'';
  $('nmAddress').value=node?.address||'';$('nmStatus').value=node?.status||'active';$('nmCapacity').value=node?.capacity??'';$('nmUsed').value=node?.used_ports??0;$('nmNotes').value=node?.notes||'';
