@@ -19,6 +19,8 @@ $activeDevices = is_array($device['active_devices'] ?? null) ? $device['active_d
 $wanItems = is_array($device['wan'] ?? null) ? $device['wan'] : [];
 $ssidItems = is_array($device['ssid'] ?? null) ? $device['ssid'] : [];
 $systemItems = is_array($device['system'] ?? null) ? $device['system'] : [];
+$mappedParameters = is_array($device['mapped_parameters'] ?? null) ? $device['mapped_parameters'] : [];
+$vendorProfile = is_array($device['vendor_profile'] ?? null) ? $device['vendor_profile'] : null;
 
 $showValue = static function ($value, string $fallback = '—'): string {
     if ($value === null || $value === '') return $fallback;
@@ -165,6 +167,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
     <button class="dd-tab" type="button" role="tab" aria-selected="true" data-device-tab="wan">WAN</button>
     <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="ssid">SSID</button>
     <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="system">System</button>
+    <button class="dd-tab" type="button" role="tab" aria-selected="false" data-device-tab="parameters">Vendor Parameters</button>
    </div>
    <div class="dd-card-head" id="deviceTabHeading" hidden><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn summon" type="button" aria-disabled="true">▣ Summon</button></div>
    <div class="dd-tab-panel" data-device-panel="wan">
@@ -246,6 +249,27 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
      </article>
     <?php endforeach ?></div><?php else: ?><div class="dd-empty">Data SSID belum tersedia.</div><?php endif ?>
    </div>
+   <div class="dd-tab-panel" data-device-panel="parameters" hidden>
+    <div class="dd-section-heading"><div><h3>Vendor Parameter Configuration</h3>
+     <div class="dd-muted" style="font-size:11px;margin-top:4px">
+      <?= $vendorProfile ? 'Profil: ' . esc($vendorProfile['name'] ?? 'Vendor') : 'Belum ada profil vendor yang cocok dengan perangkat ini.' ?>
+     </div></div>
+    </div>
+    <?php if ($mappedParameters): ?>
+     <?php $parameterGroups = []; foreach ($mappedParameters as $parameter) { $group = trim((string) ($parameter['group'] ?? 'custom')) ?: 'custom'; $parameterGroups[$group][] = $parameter; } ?>
+     <?php foreach ($parameterGroups as $group => $parameters): ?>
+      <section class="dd-config-group"><h3><?= esc(ucwords(str_replace('_', ' ', $group))) ?></h3>
+       <div class="dd-grid dd-data-grid">
+        <?php foreach ($parameters as $parameter): ?>
+         <article class="dd-data-item"><small><?= esc($showValue($parameter['label'] ?? null, $parameter['key'] ?? 'Parameter')) ?></small><strong><?= esc($showValue($parameter['value'] ?? null)) ?></strong></article>
+        <?php endforeach ?>
+       </div>
+      </section>
+     <?php endforeach ?>
+    <?php else: ?>
+     <div class="dd-empty">Belum ada mapping parameter aktif untuk profil vendor perangkat ini. Atur melalui Menu ACS dan Vendor.</div>
+    <?php endif ?>
+   </div>
    <div class="dd-tab-panel" data-device-panel="system" hidden>
     <?php
       $systemMap = [];
@@ -280,7 +304,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
 (function(){
  const root=document.querySelector('.device-detail-page');
  if(!root) return;
- const titles={wan:'WAN Configuration',ssid:'SSID Configuration',system:'System Information'};
+ const titles={wan:'WAN Configuration',ssid:'SSID Configuration',system:'System Information',parameters:'Vendor Parameters'};
  const heading=root.querySelector('#deviceTabHeading');
  if(heading) heading.hidden=true;
  root.querySelectorAll('[data-device-tab]').forEach(tab=>tab.addEventListener('click',()=>{
