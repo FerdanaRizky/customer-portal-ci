@@ -1044,11 +1044,11 @@ function renderAcsVendorProfiles(profiles){
 }
 async function loadAcsVendorProfiles(){
  if(!$('acsVendorProfilesBody')||!$('acsVendorProfilesBody').replaceChildren)return;
- try{const result=await api('/api/admin/acs/vendors');renderAcsVendorProfiles(Array.isArray(result.profiles)?result.profiles:[]);}
+ try{const result=await api('/api/admin/acs/vendors');renderAcsVendorProfiles(Array.isArray(result.profiles)?result.profiles:[]);await loadAcsVendorMappingProfiles();}
  catch(error){$('acsVendorProfilesBody').textContent='Gagal memuat profil vendor: '+error.message;}
 }
 
-  await loadAcsVendorMappingProfiles();$('saveAcsVendorProfile')?.addEventListener('click',async()=>{
+$('saveAcsVendorProfile')?.addEventListener('click',async()=>{
  const button=$('saveAcsVendorProfile');button.disabled=true;
  $('acsVendorProfileMsg').textContent='Menyimpan profil vendor...';
  const payload={
