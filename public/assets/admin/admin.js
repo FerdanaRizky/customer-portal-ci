@@ -1694,6 +1694,8 @@ let customerPage=1;
 let customerHasMore=false;
 let customerPerPage=10;
 let customerAllCache=[];
+let customerTotal=0;
+let customerSearchTimer=null;
 
 function customerDeviceDetailUrl(item){
  const deviceId=String(item.id??'').trim();
@@ -1707,21 +1709,18 @@ function customerDeviceDetailUrl(item){
 
 function renderCustomers(){
  const result=$('customerResult');
- const query=$('customerSearch').value.trim().toLowerCase();
- const filtered=customerCache.filter(item=>{
-  const searchable=[item.phone,item.id,item.manufacturer,item.model,item.serialNumber,item.pppoe,item.device].join(' ').toLowerCase();
-  return searchable.includes(query);
- });
+ const query=$('customerSearch').value.trim();
+ const filtered=customerCache; // server sudah mencari pada SELURUH perangkat GenieACS sebelum pagination
 
  const summary=customerSummary||{excellent:0,fair:0,poor:0,offline:0};
  $('customerExcellentCount').textContent=summary.excellent??0;
  $('customerFairCount').textContent=summary.fair??0;
  $('customerPoorCount').textContent=summary.poor??0;
  $('customerOfflineCount').textContent=summary.offline??0;
- $('customerFooterInfo').textContent='Showing '+filtered.length+' perangkat pada halaman ini';
+ $('customerFooterInfo').textContent='Menampilkan '+filtered.length+' dari '+customerTotal+' perangkat'+(query?' yang cocok':'');
 
  if(!filtered.length){
-  result.innerHTML='<div class="customer-empty">'+(query?'Tidak ada perangkat yang cocok pada halaman ini.':'Belum ada perangkat pada halaman ini.')+'</div>';
+  result.innerHTML='<div class="customer-empty">'+(query?'Tidak ditemukan perangkat yang cocok di seluruh data GenieACS.':'Belum ada perangkat pada halaman ini.')+'</div>';
  }else{
   const rows=filtered.map(item=>{
    let lastInform='-';
@@ -1816,9 +1815,11 @@ async function loadCustomers(page=1){
  result.innerHTML='<div class="customer-empty">Mengambil data perangkat dari GenieACS...</div>';
 
  try{
+  const searchQuery=$('customerSearch').value.trim();
   const data=await api(
    '/api/admin/genieacs/devices?page='+customerPage+
-   '&perPage='+customerPerPage
+   '&perPage='+customerPerPage+
+   '&q='+encodeURIComponent(searchQuery)
   );
 
   if(!data.success || !Array.isArray(data.devices)){
@@ -1828,6 +1829,7 @@ async function loadCustomers(page=1){
   customerCache=data.devices;
   customerAllCache=Array.isArray(data.signalDevices)?data.signalDevices:data.devices;
   customerSummary=data.summary||{excellent:0,fair:0,poor:0,offline:0};
+  customerTotal=Number(data.total)||0;
   customerHasMore=!!data.hasMore;
   renderCustomers();
  }catch(e){
@@ -1835,6 +1837,7 @@ async function loadCustomers(page=1){
   customerAllCache=[];
   customerSummary={excellent:0,fair:0,poor:0,offline:0};
   customerHasMore=false;
+  customerTotal=0;
   $('customerCount').textContent='0';
   $('customerLoadStatus').textContent='Gagal dimuat';
   result.innerHTML='<div class="customer-empty customer-error">'+
@@ -1937,7 +1940,10 @@ $('customerResult').addEventListener('click',async event=>{
  if(link && !link.getAttribute('href'))event.preventDefault();
 });
 $('customers').onclick=()=>loadCustomers(customerPage);
-$('customerSearch').addEventListener('input',renderCustomers);
+$('customerSearch').addEventListener('input',()=>{
+ if(customerSearchTimer)clearTimeout(customerSearchTimer);
+ customerSearchTimer=setTimeout(()=>loadCustomers(1),350);
+});
 $('customerPrev').onclick=()=>loadCustomers(customerPage-1);
 $('customerNext').onclick=()=>loadCustomers(customerPage+1);
 $('customerPageSize')?.addEventListener('change',event=>{customerPerPage=Math.max(10,Math.min(100,Number(event.target.value)||10));loadCustomers(1);});
