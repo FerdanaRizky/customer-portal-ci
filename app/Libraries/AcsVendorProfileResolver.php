@@ -49,6 +49,8 @@ final class AcsVendorProfileResolver
             return $priority !== 0 ? $priority : ((int) ($a['id'] ?? 0) <=> (int) ($b['id'] ?? 0));
         });
 
+        $candidates = [];
+
         foreach ($profiles as $profile) {
             if (!(int) ($profile['is_active'] ?? 0)) {
                 continue;
@@ -66,24 +68,64 @@ final class AcsVendorProfileResolver
             )));
             $profileOui = strtoupper(preg_replace('/[^A-Fa-f0-9]/', '', (string) ($profile['oui'] ?? '')));
 
-            // Profiles without any identity criteria are never a catch-all.
+            // Profiles without identity criteria are never a catch-all.
             if (!$manufacturerPatterns && !$productPatterns && $profileOui === '') {
                 continue;
             }
 
-            if ($manufacturerPatterns && !self::matchesAny($manufacturer, $manufacturerPatterns)) {
-                continue;
-            }
-            if ($productPatterns && !self::matchesAny($productText, $productPatterns)) {
-                continue;
-            }
-            if ($profileOui !== '' && ($oui === '' || $profileOui !== $oui)) {
+            $manufacturerMatched = $manufacturerPatterns
+                ? self::matchesAny($manufacturer, $manufacturerPatterns)
+                : false;
+            $productMatched = $productPatterns
+                ? self::matchesAny($productText, $productPatterns)
+                : false;
+            $ouiMatched = $profileOui !== '' && $oui !== '' && $profileOui === $oui;
+
+            // OUI is an explicit hardware identifier and remains a strict constraint.
+            if ($profileOui !== '' && !$ouiMatched) {
                 continue;
             }
 
-            return $profile;
+            // When product patterns exist, use them as the primary model match.
+            // Manufacturer strings reported by ACS often differ between firmware
+            // revisions (for example chipset/vendor aliases vs. "ZTE").
+            // Do not reject a valid product-class match only because that string
+            // differs. If no product patterns exist, manufacturer is the fallback.
+            if ($productPatterns) {
+                if (!$productMatched) {
+                    continue;
+                }
+            } elseif ($manufacturerPatterns && !$manufacturerMatched) {
+                continue;
+            } elseif (!$ouiMatched) {
+                continue;
+            }
+
+            $score = 0;
+            if ($ouiMatched) $score += 100;
+            if ($productMatched) $score += 20;
+            if ($manufacturerMatched) $score += 5;
+
+            $candidates[] = [
+                'profile' => $profile,
+                'score' => $score,
+                'priority' => (int) ($profile['match_priority'] ?? 0),
+                'id' => (int) ($profile['id'] ?? 0),
+            ];
         }
 
-        return null;
+        if (!$candidates) {
+            return null;
+        }
+
+        usort($candidates, static function (array $a, array $b): int {
+            $score = $b['score'] <=> $a['score'];
+            if ($score !== 0) return $score;
+            $priority = $b['priority'] <=> $a['priority'];
+            return $priority !== 0 ? $priority : ($a['id'] <=> $b['id']);
+        });
+
+        return $candidates[0]['profile'];
+
     }
 }
