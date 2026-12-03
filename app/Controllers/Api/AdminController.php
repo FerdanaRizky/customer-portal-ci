@@ -1967,9 +1967,10 @@ class AdminController extends BaseController
                 && (str_starts_with($path, 'InternetGatewayDevice.')
                     || str_starts_with($path, 'Device.')
                     || str_starts_with($path, 'VirtualParameters.'));
+            $accountLabel = $account === 'super_admin' ? 'Super Admin' : 'User Admin';
             $missingPaths = [];
-            if (!$validPath($usernamePath)) $missingPaths[] = 'Super/User Admin Username Path';
-            if ($password !== '' && !$validPath($passwordPath)) $missingPaths[] = 'Super/User Admin Password Path';
+            if (!$validPath($usernamePath)) $missingPaths[] = $accountLabel . ' Username Path';
+            if ($password !== '' && !$validPath($passwordPath)) $missingPaths[] = $accountLabel . ' Password Path';
             if ($missingPaths) {
                 return $this->json([
                     'success' => false,
