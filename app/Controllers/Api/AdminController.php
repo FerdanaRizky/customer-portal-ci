@@ -2133,7 +2133,18 @@ class AdminController extends BaseController
                 }
             }
             $projectionFields = array_merge(
-                ['_id', '_deviceId', '_tags', '_lastInform', 'InternetGatewayDevice.DeviceInfo.*'],
+                [
+                    '_id',
+                    '_deviceId',
+                    '_tags',
+                    '_lastInform',
+                    'InternetGatewayDevice.DeviceInfo.*',
+                    // SSID umum untuk perangkat TR-098 dan TR-181.
+                    'InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.SSID',
+                    'InternetGatewayDevice.WLANConfiguration.*.SSID',
+                    'Device.WiFi.SSID.*.SSID',
+                    'Device.WiFi.AccessPoint.*.SSID',
+                ],
                 $parameterPaths,
                 $vendorProjectionPaths
             );
