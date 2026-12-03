@@ -34,6 +34,14 @@ final class AcsWifiSecurityConfigResolver
             }
         }
 
+        // Shared configuration: no vendor profile and no product-class filter.
+        // This becomes the reusable default for newly added vendors/models.
+        foreach ($configs as $config) {
+            $profileId = (int) ($config['vendor_profile_id'] ?? 0);
+            $productPatterns = trim((string) ($config['product_classes'] ?? ''));
+            if ($profileId === 0 && $productPatterns === '') return $config;
+        }
+
         return null;
     }
 }
