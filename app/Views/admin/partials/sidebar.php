@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.5 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.6 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -93,6 +93,22 @@
         </div>
         <div class="version-notes-body">
             <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.6</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Indikator RX Power pada Marker ONT</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
+                    <ul>
+                        <li>Warna marker ONT mengikuti nilai RX Power dari data GenieACS atau nilai RX Power tersimpan pada node.</li>
+                        <li>Hijau untuk RX Power ≥ -25 dBm, kuning untuk -27 sampai kurang dari -25 dBm, dan merah untuk di bawah -27 dBm.</li>
+                        <li>Marker abu-abu menandakan nilai RX Power belum tersedia atau tidak dapat dibaca.</li>
+                        <li>Legenda kondisi RX Power ditampilkan pada panel Filter Tampilan.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.5</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
