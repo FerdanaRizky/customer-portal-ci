@@ -1296,7 +1296,7 @@ class AdminController extends BaseController
         }
 
         try {
-            $result = (new \\App\\Libraries\\TelegramBot())->test();
+            $result = (new \App\Libraries\TelegramBot())->test();
             return $this->json([
                 'success' => true,
                 'message' => 'Token valid dan webhook berhasil dipasang. Bot @' . $result['botUsername'] . ' siap menerima interaksi dari ' . $result['authorizedChats'] . ' Chat ID.',
@@ -1304,7 +1304,7 @@ class AdminController extends BaseController
                 'webhookUrl' => $result['webhookUrl'],
                 'authorizedChats' => $result['authorizedChats'],
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Telegram bot webhook setup failed: {error}', ['error' => $e->getMessage()]);
             return $this->json([
                 'success' => false,
