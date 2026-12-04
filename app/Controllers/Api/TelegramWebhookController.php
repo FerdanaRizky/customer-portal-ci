@@ -201,8 +201,16 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
             return;
         }
-        $buttons = array_chunk($lines, 1);
-        $this->send($chatId, ($offline ? '🔴 <b>ONT Offline</b>' : '📱 <b>Daftar ONT</b>') . "\nPilih perangkat untuk melihat detail:", [
+        $perPage = 10;
+        $total = count($lines);
+        $pages = (int) ceil($total / $perPage);
+        $page = max(1, min($pages, $page));
+        $buttons = array_chunk(array_slice($lines, ($page - 1) * $perPage, $perPage), 1);
+        $nav = [];
+        if ($page > 1) $nav[] = ['text' => '‹ Sebelumnya', 'callback_data' => 'page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1)];
+        if ($page < $pages) $nav[] = ['text' => 'Berikutnya ›', 'callback_data' => 'page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1)];
+        if ($nav) $buttons[] = $nav;
+        $this->send($chatId, ($offline ? '🔴 <b>ONT Offline</b>' : '📱 <b>Daftar ONT</b>') . "\nTotal: " . $total . "\nHalaman " . $page . ' dari ' . $pages . "\nPilih perangkat untuk melihat detail:", [
             'inline_keyboard' => $buttons
         ]);
     }
@@ -328,7 +336,7 @@ final class TelegramWebhookController extends BaseController
             ->get()->getRowArray();
         $odpName = (string) ($odpNode['odp_name'] ?? '-');
         $tags = implode(', ', $d['_tags'] ?? []);
-        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-');
+        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-');
         $b = base64_encode($deviceId);
         $this->send($chatId, $text, ['inline_keyboard' => [
             [['text' => '🔄 SUMMON', 'callback_data' => 'summon:' . $b]],
