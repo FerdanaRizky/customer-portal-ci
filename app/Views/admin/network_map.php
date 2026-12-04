@@ -109,6 +109,19 @@
 .nm-pop-bottom-actions .nm-pop-action{flex:0 0 38px!important}
 .nm-pop-copy.nm-pop-icon-action{margin:0!important}
 .nm-pop-device-link{margin:0!important}
+/* Align map popup tools in intentional rows: coordinate tools, inline PPPoE detail, compact actions. */
+.nm-pop-coord-tools{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;width:100%;min-width:0}
+.nm-pop-coord-tools .nm-pop-coord{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.nm-pop-inline-actions{display:inline-flex;align-items:center;flex:none}
+.nm-pop-coord-tools .nm-pop-copy{flex:none;margin:0!important}
+.nm-pop-pppoe-row{display:grid!important;grid-template-columns:72px minmax(0,1fr) 36px!important;align-items:center!important;gap:7px!important}
+.nm-pop-pppoe-row b{text-align:left!important;min-width:0!important}
+.nm-pop-inline-device{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#4f46e5;color:#fff!important;flex:none}
+.nm-pop-inline-device svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nm-pop-actions.nm-pop-bottom-actions{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:8px!important;margin-top:10px!important}
+.nm-pop-actions.nm-pop-bottom-actions .nm-pop-icon-action{flex:0 0 38px!important}
+.nm-pop-card .nm-pop-actions-stack{display:flex!important;flex-direction:row!important}
+@media(max-width:390px){.nm-pop-pppoe-row{grid-template-columns:62px minmax(0,1fr) 34px!important;gap:5px!important}.nm-pop-coord-tools{gap:5px!important}}
 /* Compact icon-only popup actions and a scrollable card that never clips its footer. */
 .leaflet-popup-content-wrapper{overflow:visible!important;max-height:none!important}
 .leaflet-popup-content{width:340px!important;max-width:calc(100vw - 48px)!important;min-width:0!important;max-height:calc(100dvh - 78px)!important;margin:8px!important;overflow:visible!important;box-sizing:border-box!important}
@@ -443,12 +456,12 @@ const nodePopup=n=>{
  let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
  if(n.node_type==='ont'){
   const last=device?.last_inform?new Date(device.last_inform):null;
-  body='<div class="nm-pop-kv nm-pop-pppoe-row"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b>'+(device?.device_id?'<a class="nm-pop-action nm-pop-device-link nm-pop-icon-action" style="background:#4f46e5;color:#fff!important;text-decoration:none" title="Open Device Detail" aria-label="Open Device Detail" href="'+deviceDetailUrl(device.device_id)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>':'')+'</div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body='<div class="nm-pop-kv nm-pop-pppoe-row"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b>'+(device?.device_id?'<a class="nm-pop-inline-device" title="Open Device Detail" aria-label="Open Device Detail" href="'+deviceDetailUrl(device.device_id)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>':'')+'</div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';;
  }else if(n.node_type==='odp'||n.node_type==='odc'){
   const label=n.node_type==='odp'?'ONTs':'ODPs';
-  body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+(n.node_type==='odc'||n.node_type==='odp'?action('Edit '+n.node_type.toUpperCase(),'#2563eb','window.nmEditNode('+n.id+')'):'')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+(n.node_type==='odc'||n.node_type==='odp'?fiberAction.replace('<div class="nm-pop-actions">','').replace('</div>',''):'')+'</div>';
+  body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Edit '+n.node_type.toUpperCase(),'#2563eb','window.nmEditNode('+n.id+')')+action('Buat Fiber Line','#4f46e5','window.nmCreateFiberLine('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }else{
-  body='<section><b>Connected to ODCs:</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+fiberAction.replace('<div class="nm-pop-actions">','').replace('</div>','')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body='<section><b>Connected to ODCs:</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Buat Fiber Line','#4f46e5','window.nmCreateFiberLine('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }
  return '<div class="nm-pop-card nm-pop-'+n.node_type+'"><div class="nm-pop-head"><span>'+labels[n.node_type]+'</span></div><h3>'+esc(title)+'</h3>'+body+'</div>';
 };
