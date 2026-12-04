@@ -63,6 +63,9 @@
 .nm-segment button.active{background:#ea580c;color:#fff}
 .nm-help{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .nm-line-progress{display:grid;gap:7px;padding:12px;border:1px solid var(--nm-line);border-radius:9px;font-size:12px;color:var(--muted)}
+.nm-draw-panel{position:absolute;z-index:800;left:14px;top:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;min-width:210px;box-shadow:0 5px 20px #0004;display:grid;gap:8px;font-size:12px;color:var(--text)}
+.nm-draw-panel>div{display:flex;gap:7px;margin-top:4px}.nm-draw-panel button{border:0;border-radius:7px;padding:8px 11px;color:#fff;background:#dc2626;font-weight:700;cursor:pointer}.nm-draw-panel button:last-child{background:#16a34a}
+.nm-draw-panel.nm-hidden{display:none!important}
 .nm-line-progress span:first-child{font-weight:800;color:var(--text)}
 
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
@@ -97,6 +100,7 @@
 <div id="nmMapView">
  <div class="nm-card nm-map-wrap">
   <div id="nmMap" aria-label="Peta jaringan fiber"></div>
+  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Drawing Fiber Line</strong><span id="nmDrawStep">Click source node</span><span>Waypoints: <b id="nmDrawWaypointCount">0</b></span><span>Distance: <b id="nmDrawDistance">0.0 m</b></span><div><button type="button" id="nmDrawCancel">Cancel</button><button type="button" id="nmDrawFinish">Finish</button></div></div>
   <div class="nm-map-controls">
    <button id="nmSatellite">Satellite</button>
    <button id="nmStreet">Street</button>
@@ -205,7 +209,7 @@ const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
 const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
 let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
-let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null;
+let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source';
 const $=id=>root.querySelector('#'+id)||document.getElementById(id);
 // Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
 const nodeModalElement=document.getElementById('nmNodeModal');
@@ -279,54 +283,141 @@ root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>s
 $('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
-const parentOptions=(selected='',type='odp')=>{
- const select=$('nmParent');select.innerHTML='<option value="">Tidak ada</option>';
- const allowed=type==='ont'?['odp','odc']:type==='odp'?['server','odc']:type==='odc'?['server']:[];
- data.nodes.filter(n=>allowed.includes(n.node_type)).forEach(n=>{const o=document.createElement('option');o.value=n.id;o.textContent=labels[n.node_type]+' — '+n.name;if(String(n.id)===String(selected))o.selected=true;select.append(o);});
+const setCoordinateEdit=enabled=>{$('nmNodeLat').readOnly=!enabled;$('nmNodeLng').readOnly=!enabled;};
+const setIdentifier=type=>{
+ $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.classList.toggle('active',b.dataset.identifier===type));
+ $('nmPppoeField').classList.toggle('nm-hidden',type!=='pppoe');
+ $('nmSerialField').classList.toggle('nm-hidden',type!=='serial');
 };
-const openNodeForm=(node=null,type='odc')=>{
+const populateOntOptions=()=>{
+ const pppoe=$('nmPppoeOptions'),serial=$('nmSerialOptions');pppoe.replaceChildren();serial.replaceChildren();
+ const accounts=[...new Set(data.genieacs_devices.map(d=>d.pppoe_username).filter(Boolean))];
+ const serials=[...new Set(data.genieacs_devices.map(d=>d.serial_number).filter(Boolean))];
+ accounts.forEach(v=>{const o=document.createElement('option');o.value=v;pppoe.append(o);});
+ serials.forEach(v=>{const o=document.createElement('option');o.value=v;serial.append(o);});
+ $('nmPppoeCount').textContent=accounts.length+' akun PPPoE tersedia';
+};
+const openNodeForm=(node=null,type='server')=>{
  $('nmNodeForm').reset();$('nmNodeId').value=node?.id||'';
- const deviceSelect=$('nmDeviceSelect');deviceSelect.innerHTML='<option value="">Pilih perangkat atau isi ID manual</option>';
- data.genieacs_devices.forEach(device=>{const opt=document.createElement('option');opt.value=device.device_id;opt.textContent=[device.serial_number,device.product_class,device.customer_phone].filter(Boolean).join(' · ')||device.device_id;deviceSelect.append(opt);});
- deviceSelect.value=node?.genieacs_device_id||'';
- $('nmNodeTitle').textContent=(node?'Edit ':'Tambah ')+(labels[node?.node_type||type]||'Lokasi');
- $('nmNodeType').value=node?.node_type||type;$('nmNodeType').onchange=()=>parentOptions('', $('nmNodeType').value);$('nmNodeName').value=node?.name||'';
- $('nmDeviceSelect').onchange=()=>{$('nmDeviceId').value=$('nmDeviceSelect').value;};
- $('nmNodeCode').value=node?.code||'';$('nmNodeLat').value=node?.latitude??map.getCenter().lat;$('nmNodeLng').value=node?.longitude??map.getCenter().lng;
- $('nmDeviceId').value=node?.genieacs_device_id||'';$('nmCustomerId').value=node?.customer_id||'';
- $('nmAddress').value=node?.address||'';$('nmStatus').value=node?.status||'active';$('nmCapacity').value=node?.capacity??'';$('nmUsed').value=node?.used_ports??0;$('nmNotes').value=node?.notes||'';
- parentOptions(node?.parent_id||'',node?.node_type||type);openModal($('nmNodeModal'));
+ const nodeType=node?.node_type||type;
+ $('nmNodeType').value=nodeType;
+ const title={server:'Server',odc:'ODC',odp:'ODP',ont:'ONT'};
+ $('nmNodeTitle').textContent=(node?'Edit ':'Add New ')+title[nodeType];
+ $('nmNameLabel').innerHTML=title[nodeType]+' Name <b>*</b>';
+ $('nmNodeName').placeholder=nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name';
+ $('nmNodeName').value=node?.name||'';
+ $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
+ $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
+ $('nmPppoeField').classList.add('nm-hidden');$('nmSerialField').classList.add('nm-hidden');
+ $('nmSplitter').value=node?.splitter_type||'1:8';
+ populateOntOptions();
+ const identifier=node?.serial_number?'serial':'pppoe';
+ setIdentifier(identifier);
+ $('nmPppoe').value=node?.pppoe_username||'';
+ $('nmSerial').value=node?.serial_number||'';
+ $('nmDeviceId').value=node?.genieacs_device_id||'';
+ $('nmManualCoordinates').checked=false;setCoordinateEdit(false);
+ $('nmNodeLat').value=node?.latitude??map.getCenter().lat.toFixed(7);
+ $('nmNodeLng').value=node?.longitude??map.getCenter().lng.toFixed(7);
+ $('nmNotes').value=node?.notes||'';
+ $('nmSaveNode').textContent=node?'Save Changes':'＋ Add Node';
+ openModal($('nmNodeModal'));
 };
 window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
+$('nmManualCoordinates').addEventListener('change',e=>setCoordinateEdit(e.target.checked));
+$('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
+const matchOntDevice=(identifier,value)=>{
+ const field=identifier==='pppoe'?'pppoe_username':'serial_number';
+ const found=data.genieacs_devices.find(d=>String(d[field]||'').toLowerCase()===String(value||'').trim().toLowerCase());
+ $('nmDeviceId').value=found?.device_id||'';
+ if(found&&identifier==='pppoe'&&found.serial_number)$('nmSerial').value=found.serial_number;
+};
+$('nmPppoe').addEventListener('input',e=>matchOntDevice('pppoe',e.target.value));
+$('nmSerial').addEventListener('input',e=>matchOntDevice('serial',e.target.value));
 map.on('click',event=>{
- if(drawMode){drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});if(draftLine)draftLine.setLatLngs(drawnPoints.map(p=>[p.lat,p.lng]));return;}
+ if(drawMode){
+  if(drawStep==='waypoints'){
+   drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
+   if(draftLine)draftLine.setLatLngs([ [lineSource.latitude,lineSource.longitude], ...drawnPoints.map(p=>[p.lat,p.lng]) ]);
+   updateDrawPanel();
+  }
+  return;
+ }
  const active=document.querySelector('#nmNodeModal.open');
- if(active){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
+ if(active&&!$('nmManualCoordinates').checked){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
 });
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
+$('nmCloseNode').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
- const id=Number($('nmNodeId').value)||0;
- const payload={node_type:$('nmNodeType').value,name:$('nmNodeName').value.trim(),code:$('nmNodeCode').value.trim(),parent_id:$('nmParent').value||null,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:($('nmDeviceSelect').value||$('nmDeviceId').value.trim()),customer_id:$('nmCustomerId').value||null,address:$('nmAddress').value.trim(),status:$('nmStatus').value,capacity:$('nmCapacity').value||null,used_ports:Number($('nmUsed').value)||0,notes:$('nmNotes').value.trim()};
+ const id=Number($('nmNodeId').value)||0,type=$('nmNodeType').value;
+ const identifier=$('nmIdentifierSegment').querySelector('[data-identifier].active')?.dataset.identifier||'pppoe';
+ const pppoe=type==='ont'&&identifier==='pppoe'?$('nmPppoe').value.trim():'';
+ const serial=type==='ont'&&identifier==='serial'?$('nmSerial').value.trim():'';
+ if(type==='ont'&&!(pppoe||serial)){toast('Isi PPPoE atau Serial Number terlebih dahulu.',true);b.disabled=false;return;}
+ const selectedDevice=data.genieacs_devices.find(d=>d.device_id===$('nmDeviceId').value);
+ const payload={node_type:type,name:$('nmNodeName').value.trim(),latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
  if(!window.confirm('Hapus lokasi ini dari peta?'))return;
  try{await request('/nodes/'+id,'DELETE');await load();toast('Lokasi berhasil dihapus.');}catch(e){toast(e.message,true);}
 };
-const closeLine=()=>{drawMode=false;drawnPoints=[];if(draftLine){map.removeLayer(draftLine);draftLine=null;}};
+const haversine=(a,b)=>{
+ const rad=v=>v*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng);
+ const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x));
+};
+const updateDrawPanel=()=>{
+ const pts=lineSource?[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,...(lineTarget?[{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}]:[])]:[];
+ let distance=0;for(let i=1;i<pts.length;i++)distance+=haversine(pts[i-1],pts[i]);
+ $('nmDrawStep').textContent=drawStep==='source'?'Click source node':drawStep==='waypoints'?'Click waypoints, then target node':'Target selected — ready to save';
+ $('nmDrawWaypointCount').textContent=drawnPoints.length;
+ $('nmDrawDistance').textContent=distance.toFixed(1)+' m';
+ if(draftLine&&pts.length>1)draftLine.setLatLngs(pts.map(p=>[p.lat,p.lng]));
+};
+const finishDrawMode=async()=>{
+ if(!lineSource||!lineTarget){toast('Pilih node sumber dan node tujuan.',true);return;}
+ const coords=[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}];
+ let distance=0;for(let i=1;i<coords.length;i++)distance+=haversine(coords[i-1],coords[i]);
+ try{
+  await request('/lines','POST',{name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
+  closeLine();await load();toast('Fiber Line berhasil disimpan.');
+ }catch(e){toast(e.message,true);}
+};
+const closeLine=()=>{
+ drawMode=false;drawnPoints=[];lineSource=null;lineTarget=null;drawStep='source';
+ if(draftLine){map.removeLayer(draftLine);draftLine=null;}
+ $('nmDrawPanel').classList.add('nm-hidden');
+};
+const selectLineNode=node=>{
+ if(!drawMode)return;
+ if(drawStep==='source'){
+  lineSource=node;drawStep='waypoints';draftLine=L.polyline([[node.latitude,node.longitude]],{color:'#f97316',weight:4,dashArray:'7 6'}).addTo(map);
+  toast('Node sumber dipilih. Klik titik belok, lalu pilih node tujuan.');
+ }else if(drawStep==='waypoints'){
+  if(Number(node.id)===Number(lineSource.id)){toast('Node tujuan harus berbeda dari sumber.',true);return;}
+  if(drawnPoints.length<1){toast('Tambahkan minimal satu titik jalur atau klik node tujuan lagi setelah titik belok.',true);return;}
+  lineTarget=node;drawStep='finish';
+  toast('Node tujuan dipilih. Periksa jalur lalu tekan Finish.');
+ }
+ updateDrawPanel();
+};
+const oldRenderMapMarkerHook="const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));";
+s=s.replace(oldRenderMapMarkerHook,oldRenderMapMarkerHook+"
+  marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});");
 $('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();openModal($('nmLineModal'));});
 $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
+$('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmStartLine').addEventListener('click',()=>{
  if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
- drawMode=true;drawnPoints=[];draftLine=L.polyline([],{color:'#f97316',weight:4,dashArray:'7 6'}).addTo(map);
- $('nmStartLine').classList.add('nm-hidden');$('nmFinishLine').classList.remove('nm-hidden');toast('Klik beberapa titik pada peta untuk menggambar jalur.');
+ drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
+ closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
+ toast('Klik node sumber pada peta.');
 });
-$('nmFinishLine').addEventListener('click',async()=>{
- if(drawnPoints.length<2){toast('Pilih minimal dua titik jalur.',true);return;}
- try{await request('/lines','POST',{name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,coordinates:drawnPoints});closeLine();closeModal($('nmLineModal'));$('nmStartLine').classList.remove('nm-hidden');$('nmFinishLine').classList.add('nm-hidden');await load();toast('Fiber Line berhasil disimpan.');}catch(e){toast(e.message,true);}
-});
+$('nmDrawCancel').addEventListener('click',closeLine);
+$('nmDrawFinish').addEventListener('click',finishDrawMode);
 root.querySelectorAll('[data-layer-filter]').forEach(cb=>cb.addEventListener('change',()=>{const name=cb.dataset.layerFilter;const layer=layers[name];if(cb.checked)map.addLayer(layer);else map.removeLayer(layer);}));
 $('nmSearchToggle').addEventListener('click',()=>$('nmSearchRow').classList.toggle('nm-hidden'));
 $('nmSearch').addEventListener('input',renderAll);$('nmTypeFilter').addEventListener('change',renderAll);
