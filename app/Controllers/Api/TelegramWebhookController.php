@@ -174,7 +174,7 @@ final class TelegramWebhookController extends BaseController
     private function fetchDevices(int $limit = 100): array
     {
         $acs = new GenieAcsClient();
-        return $acs->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters');
+        return $acs->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters&limit=' . max(1, min(500, $limit)));
     }
 
     private function listDevices(string $chatId, bool $offline = false, ?string $odp = null, int $page = 1): void
@@ -195,7 +195,6 @@ final class TelegramWebhookController extends BaseController
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
             $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_data' => 'device:' . base64_encode($id)];
-            if (count($lines) >= 30) break;
         }
         if (!$lines) {
             $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
@@ -276,6 +275,14 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
         }
+        if (str_starts_with($action, 'summon_wifi:')) {
+            $id = base64_decode(substr($action, 12), true);
+            if ($id) {
+                (new GenieAcsClient())->refreshObject($id, 'InternetGatewayDevice.LANDevice.1', true);
+                $this->send($chatId, '📶 Permintaan refresh WiFi berhasil dikirim ke GenieACS.');
+            }
+            return;
+        }
         if (str_starts_with($action, 'summon:')) {
             $id = base64_decode(substr($action, 7), true);
             if ($id) {
@@ -336,10 +343,21 @@ final class TelegramWebhookController extends BaseController
             ->get()->getRowArray();
         $odpName = (string) ($odpNode['odp_name'] ?? '-');
         $tags = implode(', ', $d['_tags'] ?? []);
-        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-');
+        $ssidLines = [];
+        $wifi = $d['InternetGatewayDevice']['LANDevice']['1']['WLANConfiguration'] ?? [];
+        foreach ($wifi as $ssidIndex => $ssidData) {
+            if (!is_array($ssidData) || !is_numeric($ssidIndex)) continue;
+            $ssidName = (string) $this->value($ssidData, 'SSID', '');
+            if ($ssidName === '') continue;
+            $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
+            $ssidLines[] = ($enabled ? '🟢 ' : '🔴 ') . 'SSID ' . (int) $ssidIndex . ': ' . esc($ssidName);
+        }
+        $ssidText = $ssidLines ? "\\n\\n📶 <b>WiFi / SSID</b>\\n" . implode("\\n", $ssidLines) : '';
+        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $this->send($chatId, $text, ['inline_keyboard' => [
             [['text' => '🔄 SUMMON', 'callback_data' => 'summon:' . $b]],
+            [['text' => '📶 Summon WiFi', 'callback_data' => 'summon_wifi:' . $b]],
             [['text' => '🏷 Add Tag', 'callback_data' => 'tagadd:' . $b], ['text' => '➖ Remove Tag', 'callback_data' => 'tagremove:' . $b]],
             [['text' => '🔁 REBOOT', 'callback_data' => 'reboot:' . $b]]
         ]]);
