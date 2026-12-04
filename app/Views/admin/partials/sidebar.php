@@ -109,7 +109,7 @@
                     <h4><span class="version-change-icon fixed">✓</span> Perubahan</h4>
                     <ul>
                         <li>Versi aplikasi ditampilkan dengan nomor versi yang jelas, bukan hanya kode commit.</li>
-                        <li>Versi 1.0.0 dipertahankan sebagai baseline sebelum pengembangan Versi 2.</li>
+                        <li>Versi 1.0.0 dipertahankan sebagai baseline sebelum pengembangan Versi 2.0.1</li>
                     </ul>
                 </div>
             </article>
@@ -118,7 +118,7 @@
                     <div><span class="version-release-number">Versi 1.0.0</span><span class="version-release-date">Baseline</span></div>
                     <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
-                <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2. Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
+                <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2.0.1 Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
             </article>
         </div>
         <div class="version-notes-footer">
