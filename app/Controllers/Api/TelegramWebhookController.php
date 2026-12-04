@@ -48,7 +48,7 @@ final class TelegramWebhookController extends BaseController
 
         try {
             $this->handleUpdate($update);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Telegram webhook processing failed (update_id={updateId}): {error}', [
                 'updateId' => (string) ($update['update_id'] ?? 'unknown'),
                 'error' => $e->getMessage(),
