@@ -104,14 +104,14 @@ class TelegramBot
         $bot = $me['result'] ?? [];
         $ids = $this->chatIds();
         if (!$ids) {
-            throw new \\RuntimeException('Authorized Chat IDs belum diisi.');
+            throw new \RuntimeException('Authorized Chat IDs belum diisi.');
         }
 
         $token = $this->token();
         $store = new ConfigStore();
         $baseUrl = rtrim((string) ($store->get('app_url', '') ?: config('App')->baseURL), '/');
         if (!preg_match('~^https://[^/]+(?:/.*)?$~i', $baseUrl)) {
-            throw new \\RuntimeException('URL aplikasi HTTPS belum dikonfigurasi. Isi App URL pada Pengaturan sebelum mengaktifkan Telegram Bot.');
+            throw new \RuntimeException('URL aplikasi HTTPS belum dikonfigurasi. Isi App URL pada Pengaturan sebelum mengaktifkan Telegram Bot.');
         }
 
         $secret = hash('sha256', $token . (string) config('Encryption')->key);
