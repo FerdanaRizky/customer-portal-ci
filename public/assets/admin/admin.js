@@ -2834,3 +2834,65 @@ if (dashboardOnuModalElement && $('dashboardOltRefresh')) {
 
 // Refresh relative Inform ages without reloading the ONT list.
 setInterval(updateLastInformLabels,30000);
+
+
+/* Normalize icon-only action controls consistently across all Admin modules. */
+(()=>{
+ const iconPaths={
+  refresh:'<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  delete:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+  view:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+  zoom:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.8v6M7.8 10.8h6"/>',
+  add:'<path d="M12 5v14M5 12h14"/>',
+  save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>',
+  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.6v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2H15v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1Z"/>'
+ };
+ const classify=el=>{
+  const cls=String(el.className?.baseVal||el.className||'').toLowerCase();
+  const meta=[el.title,el.getAttribute('aria-label'),el.dataset.iconAction,el.dataset.action,cls].filter(Boolean).join(' ').toLowerCase();
+  if(/(?:^|[\s_-])(delete|trash|hapus|remove)(?:$|[\s_-])|action-delete|btn-delete/.test(meta))return 'delete';
+  if(/(?:^|[\s_-])(refresh|reload|sync)(?:$|[\s_-])|connection-refresh|customer-refresh|action-refresh/.test(meta))return 'refresh';
+  if(/(?:^|[\s_-])(edit|ubah|pencil)(?:$|[\s_-])|vendor-edit|tag-edit/.test(meta))return 'edit';
+  if(/(?:^|[\s_-])(zoom|locate)(?:$|[\s_-])/.test(meta))return 'zoom';
+  if(/(?:^|[\s_-])(search|cari)(?:$|[\s_-])/.test(meta))return 'search';
+  if(/(?:^|[\s_-])(view|detail|lihat|eye)(?:$|[\s_-])/.test(meta))return 'view';
+  if(/(?:^|[\s_-])(download|unduh)(?:$|[\s_-])/.test(meta))return 'download';
+  if(/(?:^|[\s_-])(copy|salin)(?:$|[\s_-])/.test(meta))return 'copy';
+  if(/(?:^|[\s_-])(add|tambah|plus)(?:$|[\s_-])/.test(meta))return 'add';
+  if(/(?:^|[\s_-])(save|simpan)(?:$|[\s_-])/.test(meta))return 'save';
+  if(/action-qr|qr/.test(meta))return 'qr';
+  if(/action-code|pairing|code/.test(meta))return 'code';
+  if(/settings|pengaturan|gear/.test(meta))return 'settings';
+  if(/\brefresh\b|↻|⟳|⟲/.test((el.textContent||'').trim().toLowerCase()))return 'refresh';
+  if(/🗑|⌫/.test(el.textContent||''))return 'delete';
+  if(/✎|✏/.test(el.textContent||''))return 'edit';
+  if(/🔍|⌕/.test(el.textContent||''))return 'search';
+  if(/👁/.test(el.textContent||''))return 'view';
+  return null;
+ };
+ const selector=[
+  '.customer-action','.wa-action-icon:not(.is-active):not(.is-set-active)',
+  '.wa-icon-button','.admin-icon-button','.connection-refresh','.customer-refresh',
+  '.vendor-edit-btn','.vendor-delete-btn','.dd-tag-action',
+  '[data-icon-action]','button[class*="icon-button"]','button[class*="-action-icon"]',
+  'a[class*="icon-button"]','a[class*="-action-icon"]'
+ ].join(',');
+ const apply=()=>{
+  document.querySelectorAll(selector).forEach(el=>{
+   if(el.dataset.uiIconNormalized==='1')return;
+   const action=classify(el);if(!action||!iconPaths[action])return;
+   el.dataset.uiIconNormalized='1';el.dataset.uiAction=action;el.classList.add('ui-action-icon');
+   if(!el.title)el.title=action;
+   if(!el.hasAttribute('aria-label'))el.setAttribute('aria-label',el.title);
+   el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+iconPaths[action]+'</svg>';
+  });
+ };
+ const start=()=>{apply();new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
