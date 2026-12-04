@@ -243,8 +243,8 @@
   <div class="nm-dialog-head"><h2>Draw Fiber Line</h2><button type="button" class="nm-close" id="nmCloseLine" aria-label="Tutup">×</button></div>
   <div class="nm-dialog-body">
    <div class="nm-field"><label for="nmLineName">Fiber Line Name <b>*</b></label><input id="nmLineName" required maxlength="160" placeholder="Contoh: Feeder OLT - ODC-01"></div>
-   <div class="nm-field"><label for="nmLineType">Fiber Type</label><select id="nmLineType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div>
-   <div class="nm-info" id="nmLineInstruction">ⓘ <span>Klik <b>Mulai Gambar</b>, lalu pilih node sumber, titik belok di peta, dan node tujuan.</span></div>
+   <input type="hidden" id="nmLineType" value="feeder">
+   <div class="nm-info" id="nmLineInstruction">ⓘ <span>Tipe jalur otomatis mengikuti marker titik pertama: Server = Feeder, ODC = Distribution, ODP = Drop Core. Klik marker sumber, lalu klik marker tujuan.</span></div>
    <div class="nm-line-progress"><span id="nmLineStep">Click source node</span><span>Waypoints: <b id="nmWaypointCount">0</b></span><span>Distance: <b id="nmDistance">0.0 m</b></span></div>
   </div>
   <div class="nm-dialog-foot"><button type="button" class="nm-view-btn" id="nmCancelLine">Cancel</button><button type="button" class="nm-btn" style="background:#4f46e5" id="nmStartLine">ϟ Start Drawing</button><button type="button" class="nm-btn nm-hidden" style="background:#16a34a" id="nmFinishLine">Save Fiber Line</button></div>
@@ -581,7 +581,9 @@ $('nmGenieacsDevice').addEventListener('change',e=>{
 map.on('click',event=>{
  if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
  if(drawMode){
-  if(drawStep==='waypoints'){
+  // Mode gambar baru cukup dua klik marker: sumber lalu tujuan.
+  // Waypoint hanya dapat ditambah saat mengedit Fiber Line yang sudah ada.
+  if(editingLineId&&drawStep==='waypoints'){
    drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
    const pointNo=drawnPoints.length;
    const pointIcon=L.divIcon({className:'',html:'<span class="nm-waypoint-marker">'+pointNo+'</span>',iconSize:[20,20],iconAnchor:[10,10]});
@@ -650,13 +652,16 @@ const closeLine=()=>{
 const selectLineNode=node=>{
  if(!drawMode)return;
  if(editingLineId){toast('Titik awal dan akhir dikunci saat edit. Geser atau tambahkan titik belok pada peta.');return;}
- const pathType=$('nmLineType').value;
+ let pathType=$('nmLineType').value;
  if(drawStep==='source'){
-  if(pathType==='drop'&&node.node_type!=='odp'){toast('Jalur Drop harus dimulai dari ODP.',true);return;}
-  if(pathType==='feeder'&&node.node_type!=='server'){toast('Jalur Feeder harus dimulai dari Server/OLT.',true);return;}
-  if(pathType==='distribution'&&node.node_type!=='odc'){toast('Jalur Distribution harus dimulai dari ODC.',true);return;}
+  const sourceTypes={server:'feeder',odc:'distribution',odp:'drop'};
+  pathType=sourceTypes[node.node_type]||'';
+  if(!pathType){toast('Fiber Line harus dimulai dari marker Server, ODC, atau ODP.',true);return;}
+  $('nmLineType').value=pathType;
   lineSource=node;drawStep='waypoints';draftLine=L.polyline([[Number(node.latitude),Number(node.longitude)]],{color:'#f97316',weight:4,dashArray:'7 6',lineCap:'round',lineJoin:'round'}).addTo(map);
-  toast('Titik sumber '+node.name+' dikunci. Klik peta untuk menambahkan titik belok.');
+  const typeNames={feeder:'Feeder',distribution:'Distribution',drop:'Drop Core'};
+  $('nmDrawStep').textContent=typeNames[pathType]+' · Klik marker tujuan '+(pathType==='feeder'?'ODC':pathType==='distribution'?'ODP':'ONT');
+  toast('Sumber '+node.name+' dipilih. Tipe otomatis: '+typeNames[pathType]+'. Sekarang klik marker tujuan.');
  }else if(drawStep==='waypoints'){
   if(Number(node.id)===Number(lineSource.id)){toast('Node tujuan harus berbeda dari sumber.',true);return;}
   const validTarget=pathType==='drop'?node.node_type==='ont':pathType==='feeder'?node.node_type==='odc':pathType==='distribution'?node.node_type==='odp':['odc','odp','ont'].includes(node.node_type);
@@ -706,7 +711,7 @@ $('nmStartLine').addEventListener('click',()=>{
  editingLineId=null;$('nmDrawEditFields').classList.add('nm-hidden');drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
- toast($('nmLineType').value==='drop'?'Mulai dengan klik marker ODP.':'Klik marker node sumber pada peta.');
+ toast('Klik marker pertama: Server untuk Feeder, ODC untuk Distribution, atau ODP untuk Drop Core. Setelah itu klik marker tujuan.');
 });
 $('nmDrawCancel').addEventListener('click',closeLine);
 $('nmDrawUndo').addEventListener('click',()=>{
