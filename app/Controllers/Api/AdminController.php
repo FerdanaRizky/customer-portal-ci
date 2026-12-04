@@ -3604,8 +3604,19 @@ class AdminController extends BaseController
         if ($r = $this->guard()) return $r;
 
         try {
+            $store = new ConfigStore();
+            $virtualDefaults = ['pppoe' => 'VirtualParameters.pppoeUsername2'];
+            $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
+            $virtualParameters = is_array($virtualParameters) ? array_merge($virtualDefaults, $virtualParameters) : $virtualDefaults;
+            $pppoePath = is_string($virtualParameters['pppoe'] ?? null)
+                && preg_match('/^[A-Za-z0-9_.-]+$/', $virtualParameters['pppoe'])
+                ? $virtualParameters['pppoe'] : $virtualDefaults['pppoe'];
             $client = new \App\Libraries\GenieAcsClient();
-            $projection = '_id,_deviceId,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username';
+            $projection = implode(',', array_unique([
+                '_id','_deviceId','_lastInform','InternetGatewayDevice.DeviceInfo','Device.DeviceInfo',
+                'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username',
+                'Device.PPP.Interface.1.Username',$pppoePath,
+            ]));
             $rawDevices = $client->request('GET', 'devices/?projection=' . $projection);
             if (!is_array($rawDevices)) {
                 return $this->json(['success' => false, 'message' => 'GenieACS tidak mengembalikan daftar perangkat yang valid.'], 502);
@@ -3615,6 +3626,14 @@ class AdminController extends BaseController
                 if (is_array($value)) $value = $value['_value'] ?? null;
                 return is_scalar($value) ? trim((string) $value) : '';
             };
+            $readPath = static function (array $source, string $path) use ($read): string {
+                $value = $source;
+                foreach (explode('.', $path) as $segment) {
+                    if (!is_array($value) || !array_key_exists($segment, $value)) return '';
+                    $value = $value[$segment];
+                }
+                return $read($value);
+            };
             $acsDevices = [];
             foreach ($rawDevices as $device) {
                 if (!is_array($device) || trim((string) ($device['_id'] ?? '')) === '') continue;
@@ -3622,7 +3641,7 @@ class AdminController extends BaseController
                 $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
                 $acsDevices[] = [
                     'id' => (string) $device['_id'],
-                    'pppoe' => $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
+                    'pppoe' => $readPath($device, $pppoePath) ?: $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
                     'serial' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
                 ];
             }
