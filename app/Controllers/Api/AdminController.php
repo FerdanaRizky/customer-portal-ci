@@ -3754,6 +3754,10 @@ class AdminController extends BaseController
         $customerId = isset($d['customer_id']) && $d['customer_id'] !== '' ? (int) $d['customer_id'] : null;
         $capacity = isset($d['capacity']) && $d['capacity'] !== '' ? (int) $d['capacity'] : null;
         $usedPorts = (int) ($d['used_ports'] ?? 0);
+        $status = (string) ($d['status'] ?? 'active');
+        if (!in_array($status, ['active', 'inactive', 'maintenance'], true)) {
+            $status = 'active';
+        }
         if ($usedPorts < 0 || $usedPorts > 100000 || ($capacity !== null && ($capacity < 0 || $usedPorts > $capacity))) {
             return $this->json(['success' => false, 'message' => 'Kapasitas atau port terpakai tidak valid.'], 422);
         }
@@ -3764,7 +3768,7 @@ class AdminController extends BaseController
             'parent_id' => $parentId, 'genieacs_device_id' => $deviceId !== '' ? $deviceId : null,
             'customer_id' => $customerId,
             'address' => trim((string) ($d['address'] ?? '')) ?: null,
-            'status' => in_array(($d['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $d['status'] : 'active',
+            'status' => $status,
             'capacity' => $capacity, 'used_ports' => $usedPorts,
             'splitter_type' => trim((string) ($d['splitter_type'] ?? '')) ?: null,
             'pppoe_username' => trim((string) ($d['pppoe_username'] ?? '')) ?: null,
