@@ -200,11 +200,17 @@ async function loadSettings(){
  });
  setLogo(d.logoUrl||'');
  if($('telegramBotEnabled'))$('telegramBotEnabled').checked=!!d.telegramBotEnabled;
- if($('telegramBotToken'))$('telegramBotToken').value='';
+ if($('telegramBotToken')){
+  $('telegramBotToken').value=d.telegramBotTokenConfigured?'••••••••••••••••':'';
+  $('telegramBotToken').type='password';
+  $('telegramBotToken').dataset.masked=d.telegramBotTokenConfigured?'true':'false';
+  telegramBotTokenOriginal='';
+  if($('toggleTelegramBotToken'))$('toggleTelegramBotToken').textContent='◉';
+ }
  if($('telegramAuthorizedChatIds'))$('telegramAuthorizedChatIds').value=d.telegramAuthorizedChatIds||'';
  if($('clearTelegramBotToken'))$('clearTelegramBotToken').checked=false;
  if($('telegramBotTokenHelp'))$('telegramBotTokenHelp').textContent=d.telegramBotTokenConfigured
-  ? 'Token sudah tersimpan secara terenkripsi. Kosongkan bila ingin mempertahankan token yang ada.'
+  ? 'Token sudah tersimpan secara terenkripsi dan disamarkan. Klik ikon mata untuk melihat token.'
   : 'Token belum disimpan. Masukkan token dari @BotFather.';
  updateTelegramBotStatus(!!d.telegramBotEnabled,!!d.telegramBotTokenConfigured,!!(d.telegramAuthorizedChatIds||'').trim());
  if($('waStatusDevice')) $('waStatusDevice').textContent=d.gowaDeviceId||'';
@@ -788,6 +794,7 @@ $('saveSettings').onclick=async()=>{
  }
 };
 
+let telegramBotTokenOriginal = '';
 function updateTelegramBotStatus(enabled,tokenConfigured,chatIds){
  const pill=$('telegramBotStatusPill'),text=$('telegramBotStatusText');
  if(!pill||!text)return;
@@ -795,9 +802,32 @@ function updateTelegramBotStatus(enabled,tokenConfigured,chatIds){
  pill.className='connection-pill '+(enabled&&ready?'is-connected':'is-disconnected');
  text.textContent=enabled&&ready?'Aktif':'Nonaktif / belum lengkap';
 }
-if($('toggleTelegramBotToken'))$('toggleTelegramBotToken').addEventListener('click',()=>{
- const input=$('telegramBotToken');
- input.type=input.type==='password'?'text':'password';
+if($('toggleTelegramBotToken'))$('toggleTelegramBotToken').addEventListener('click',async()=>{
+ const input=$('telegramBotToken'),button=$('toggleTelegramBotToken'),msg=$('telegramBotSettingsMsg');
+ if(input.dataset.masked==='true'){
+  button.disabled=true;
+  try{
+   const result=await api('/api/admin/telegram/token');
+   telegramBotTokenOriginal=String(result.token||'');
+   input.value=telegramBotTokenOriginal;
+   input.dataset.masked='false';
+   input.type='text';
+   button.setAttribute('aria-label','Sembunyikan token');
+   button.title='Sembunyikan token';
+  }catch(e){
+   msg.textContent='Gagal menampilkan token: '+e.message;
+   showAdminToast('Gagal menampilkan token: '+e.message,'error');
+  }finally{button.disabled=false;}
+  return;
+ }
+ if(input.value==='••••••••••••••••'){
+  input.dataset.masked='true';
+  input.type='password';
+ }else{
+  input.type=input.type==='password'?'text':'password';
+ }
+ button.setAttribute('aria-label',input.type==='password'?'Intip token':'Sembunyikan token');
+ button.title=input.type==='password'?'Intip token':'Sembunyikan token';
 });
 if($('clearTelegramBotToken'))$('clearTelegramBotToken').addEventListener('change',event=>{
  if(event.target.checked){$('telegramBotToken').value='';$('telegramBotToken').disabled=true;}
@@ -809,11 +839,13 @@ if($('saveTelegramBotSettings'))$('saveTelegramBotSettings').addEventListener('c
  try{
   await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({
    telegramBotEnabled:$('telegramBotEnabled').checked,
-   telegramBotToken:$('telegramBotToken').value.trim(),
+   telegramBotToken:$('telegramBotToken').dataset.masked==='true'?'':($('telegramBotToken').value.trim()===telegramBotTokenOriginal?'':$('telegramBotToken').value.trim()),
    telegramAuthorizedChatIds:$('telegramAuthorizedChatIds').value.trim(),
    clearTelegramBotToken:$('clearTelegramBotToken').checked
   })});
   $('telegramBotToken').value='';
+  $('telegramBotToken').dataset.masked='false';
+  telegramBotTokenOriginal='';
   $('clearTelegramBotToken').checked=false;
   $('telegramBotToken').disabled=false;
   msg.textContent='Pengaturan Telegram Bot berhasil disimpan.';
