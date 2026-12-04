@@ -18,7 +18,7 @@ class Filters extends BaseFilters
     ];
 
     public array $globals = [
-        'before' => ['csrf'],
+        'before' => ['csrf' => ['except' => ['api/telegram/webhook']]],
         // API responses must remain pure JSON. The Debug Toolbar appends HTML
         // to responses and breaks JSON parsing for fetch() clients.
         'after'  => [
