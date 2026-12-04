@@ -78,13 +78,13 @@ class TelegramBot
         }
 
         if (!function_exists('curl_init')) {
-            throw new \\RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
+            throw new \RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
         }
 
         $url = self::API_BASE . $token . '/' . $method;
         $ch = curl_init($url);
         if ($ch === false) {
-            throw new \\RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
+            throw new \RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
         }
 
         $options = [
@@ -100,7 +100,7 @@ class TelegramBot
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($json === false) {
                 curl_close($ch);
-                throw new \\RuntimeException('Gagal menyiapkan data permintaan Telegram.');
+                throw new \RuntimeException('Gagal menyiapkan data permintaan Telegram.');
             }
             $options[CURLOPT_POST] = true;
             $options[CURLOPT_POSTFIELDS] = $json;
@@ -114,10 +114,10 @@ class TelegramBot
         curl_close($ch);
 
         if ($body === false) {
-            throw new \\RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
+            throw new \RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
         }
         if ($statusCode < 200 || $statusCode >= 300) {
-            throw new \\RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . mb_substr((string) $body, 0, 300));
+            throw new \RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . mb_substr((string) $body, 0, 300));
         }
 
         $decoded = json_decode((string) $body, true);
