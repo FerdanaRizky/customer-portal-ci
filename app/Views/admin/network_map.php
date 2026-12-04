@@ -36,7 +36,7 @@
 .nm-table th{color:var(--muted);font-size:10px;text-transform:uppercase}
 .nm-pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;background:#dcfce7;color:#166534}
 .nm-pill.inactive{background:#e2e8f0;color:#475569}.nm-pill.maintenance{background:#fef3c7;color:#92400e}
-.nm-row-actions{display:flex;gap:6px}.nm-row-actions button{padding:6px 9px;font-size:10px;border-radius:6px;border:1px solid var(--nm-line);background:var(--surface);color:var(--text);cursor:pointer}
+.nm-row-actions{display:flex;gap:6px}.nm-row-actions{display:flex;align-items:center;gap:7px}.nm-row-actions button{width:36px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--nm-line);border-radius:8px;background:var(--surface);color:var(--text);font-size:17px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}.nm-row-actions button:hover{background:var(--bg);border-color:var(--primary,#3b82f6)}.nm-row-actions button[data-delete]{color:#ef4444}.nm-row-actions button:focus-visible{outline:2px solid var(--primary,#3b82f6);outline-offset:2px}
 .nm-settings{padding:18px;display:grid;gap:16px}
 .nm-settings-section{background:var(--surface);border:1px solid var(--nm-line);border-radius:12px;padding:18px}
 .nm-grid2,.nm-grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -455,9 +455,13 @@ const renderList=()=>{
  nodes.forEach(n=>{
   const parent=data.nodes.find(p=>Number(p.id)===Number(n.parent_id));
   const tr=document.createElement('tr');
-  const values=[labels[n.node_type],n.name||'-',n.code||'-',number(n.latitude,6)+', '+number(n.longitude,6),parent?.name||'-',(n.capacity==null?'-':(n.used_ports||0)+' / '+n.capacity),n.status||'active'];
+  const splitterCapacity=Number(String(n.splitter_type||'').match(/:(\d+)/)?.[1]||0);
+  const capacity=Number(n.capacity)>0?Number(n.capacity):splitterCapacity;
+  const used=Number(n.used_ports)||children(n).length||0;
+  const capacityText=['odc','odp'].includes(n.node_type)&&capacity>0?(used+' / '+capacity):'-';
+  const values=[labels[n.node_type],n.name||'-',n.code||'-',number(n.latitude,6)+', '+number(n.longitude,6),parent?.name||'-',capacityText,n.status||'active'];
   values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0){td.innerHTML='<span class="nm-pill">'+esc(v)+'</span>';}if(i===6){td.innerHTML='<span class="nm-pill '+(v==='active'?'':v==='maintenance'?'maintenance':'inactive')+'">'+esc(v)+'</span>';}tr.append(td);});
-  const actions=document.createElement('td');actions.innerHTML='<div class="nm-row-actions"><button data-edit="'+n.id+'">Edit</button><button data-delete="'+n.id+'">Hapus</button><button data-zoom="'+n.id+'">Zoom</button></div>';tr.append(actions);rows.append(tr);
+  const actions=document.createElement('td');actions.innerHTML='<div class="nm-row-actions"><button type="button" data-edit="'+n.id+'" title="Edit" aria-label="Edit">✎</button><button type="button" data-delete="'+n.id+'" title="Hapus" aria-label="Hapus">⌫</button><button type="button" data-zoom="'+n.id+'" title="Zoom ke lokasi" aria-label="Zoom ke lokasi">⌖</button></div>';tr.append(actions);rows.append(tr);
  });
  rows.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openNodeForm(data.nodes.find(n=>Number(n.id)===Number(b.dataset.edit)))));
  rows.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteNode(Number(b.dataset.delete))));
