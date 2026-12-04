@@ -568,7 +568,8 @@ map.on('click',event=>{
    const waypoint=L.marker(event.latlng,{icon:pointIcon,keyboard:false,interactive:true,draggable:true}).addTo(map);
    const pointIndex=drawnPoints.length-1;
    waypoint.on('dragend',()=>{const p=waypoint.getLatLng();drawnPoints[pointIndex]={lat:p.lat,lng:p.lng};updateDrawPanel();});
-   waypointMarkers.push(waypoint);\n   updateDrawPanel();
+   waypointMarkers.push(waypoint);
+   updateDrawPanel();
   }
   return;
  }
@@ -627,7 +628,8 @@ const closeLine=()=>{
  $('nmDrawPanel').classList.add('nm-hidden');$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';
 };
 const selectLineNode=node=>{
- if(!drawMode)return;\n if(editingLineId){toast('Titik awal dan akhir dikunci saat edit. Geser atau tambahkan titik belok pada peta.');return;}
+ if(!drawMode)return;
+ if(editingLineId){toast('Titik awal dan akhir dikunci saat edit. Geser atau tambahkan titik belok pada peta.');return;}
  const pathType=$('nmLineType').value;
  if(drawStep==='source'){
   if(pathType==='drop'&&node.node_type!=='odp'){toast('Jalur Drop harus dimulai dari ODP.',true);return;}
