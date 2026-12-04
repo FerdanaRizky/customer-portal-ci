@@ -459,7 +459,10 @@ $('nmNodeForm').addEventListener('submit',async e=>{
  const pppoe=type==='ont'?($('nmPppoe').value.trim()||selectedDevice?.pppoe_username||''):'';
  const serial=type==='ont'?($('nmSerial').value.trim()||selectedDevice?.serial_number||''):'';
  if(type==='ont'&&!(pppoe||serial||selectedDevice?.device_id)){toast('Pilih perangkat GenieACS atau isi PPPoE / Serial Number.',true);b.disabled=false;return;}
- const payload={node_type:type,name:$('nmNodeName').value.trim(),latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
+ const deviceId=String(selectedDevice?.device_id||$('nmDeviceId').value||'').trim();
+ const nodeName=$('nmNodeName').value.trim()||(type==='ont'?(pppoe||serial||(deviceId?'ONT '+deviceId:'')):'');
+ if(!nodeName){toast('Nama lokasi wajib diisi.',true);b.disabled=false;return;}
+ const payload={node_type:type,name:nodeName,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:deviceId||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
