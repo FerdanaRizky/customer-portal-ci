@@ -216,14 +216,11 @@
    <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"></div>
    <div class="nm-field nm-hidden" id="nmSplitterField"><label for="nmSplitter">Splitter Type <b>*</b></label><select id="nmSplitter"><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8" selected>1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></div>
    <div class="nm-field nm-hidden" id="nmOntIdentifierField">
-    <label for="nmGenieacsDevice">Pilih Perangkat dari GenieACS</label>
+    <label for="nmGenieacsDevice">Pilih Perangkat dari GenieACS (opsional)</label>
     <select id="nmGenieacsDevice"><option value="">-- Pilih ONT dari GenieACS --</option></select>
-    <small class="nm-help" id="nmGenieacsDeviceHelp">Daftar perangkat yang belum terhubung ke Pemetaan Area.</small>
-    <label>Atau cari berdasarkan identitas</label>
-    <div class="nm-segment" id="nmIdentifierSegment"><button type="button" class="active" data-identifier="pppoe">PPPoE</button><button type="button" data-identifier="serial">Serial Number</button></div>
+    <small class="nm-help" id="nmGenieacsDeviceHelp">Pilih perangkat atau isi akun PPPoE.</small>
    </div>
-   <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Search PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
-   <div class="nm-field nm-hidden" id="nmSerialField"><label for="nmSerial">Serial Number <b>*</b></label><input id="nmSerial" list="nmSerialOptions" placeholder="Masukkan / cari serial number"><datalist id="nmSerialOptions"></datalist></div>
+   <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Cari akun PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
    <input type="hidden" id="nmDeviceId">
    <div class="nm-field">
     <label>Koordinat Lokasi</label>
@@ -498,33 +495,27 @@ const closeCoordinatePicker=()=>{
 };
 $('nmPickCoordinates').addEventListener('click',openCoordinatePicker);
 
-const setIdentifier=type=>{
- $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.classList.toggle('active',b.dataset.identifier===type));
- $('nmPppoeField').classList.toggle('nm-hidden',type!=='pppoe');
- $('nmSerialField').classList.toggle('nm-hidden',type!=='serial');
-};
 const populateOntOptions=(currentNode=null)=>{
- const pppoe=$('nmPppoeOptions'),serial=$('nmSerialOptions'),deviceSelect=$('nmGenieacsDevice');
- pppoe.replaceChildren();serial.replaceChildren();
+ const pppoe=$('nmPppoeOptions'),deviceSelect=$('nmGenieacsDevice');
+ pppoe.replaceChildren();
  const accounts=[...new Set(data.genieacs_devices.map(d=>d.pppoe_username).filter(Boolean))];
- const serials=[...new Set(data.genieacs_devices.map(d=>d.serial_number).filter(Boolean))];
  accounts.forEach(v=>{const o=document.createElement('option');o.value=v;pppoe.append(o);});
- serials.forEach(v=>{const o=document.createElement('option');o.value=v;serial.append(o);});
  deviceSelect.replaceChildren();
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih ONT dari GenieACS --';deviceSelect.append(placeholder);
  const linkedIds=new Set(data.nodes.filter(n=>n.node_type==='ont'&&Number(n.id)!==Number(currentNode?.id||0)).map(n=>String(n.genieacs_device_id||'')).filter(Boolean));
- const available=data.genieacs_devices.filter(d=>d.device_id&&!linkedIds.has(String(d.device_id)));
+ const available=data.genieacs_devices.filter(d=>d.device_id&&d.pppoe_username&&!linkedIds.has(String(d.device_id)));
  available.forEach(d=>{
   const option=document.createElement('option');option.value=d.device_id;
-  option.textContent=(d.pppoe_username||d.serial_number||d.device_id)+' · '+(d.product_class||d.manufacturer||'ONT')+' · '+d.status;
+  option.textContent=d.pppoe_username+' · '+(d.product_class||d.manufacturer||'ONT')+' · '+d.status;
   deviceSelect.append(option);
  });
  const currentId=String(currentNode?.genieacs_device_id||'');
  if(currentId&&!available.some(d=>String(d.device_id)===currentId)){
-  const missing=document.createElement('option');missing.value=currentId;missing.textContent='Perangkat terhubung (tidak ditemukan pada daftar ACS)';deviceSelect.append(missing);
+  const currentDevice=data.genieacs_devices.find(d=>String(d.device_id)===currentId);
+  const missing=document.createElement('option');missing.value=currentId;missing.textContent=currentDevice?.pppoe_username||'Perangkat terhubung (tidak ditemukan pada daftar ACS)';deviceSelect.append(missing);
  }
  deviceSelect.value=currentId;
- $('nmGenieacsDeviceHelp').textContent=available.length+' perangkat GenieACS tersedia untuk dihubungkan.';
+ $('nmGenieacsDeviceHelp').textContent=available.length+' perangkat GenieACS dengan PPPoE tersedia.';
  $('nmPppoeCount').textContent=accounts.length+' akun PPPoE tersedia';
 };
 const openNodeForm=(node=null,type='server')=>{
@@ -538,13 +529,10 @@ const openNodeForm=(node=null,type='server')=>{
  $('nmNodeName').value=node?.name||'';
  $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
- $('nmPppoeField').classList.add('nm-hidden');$('nmSerialField').classList.add('nm-hidden');
+ $('nmPppoeField').classList.toggle('nm-hidden',nodeType!=='ont');
  $('nmSplitter').value=node?.splitter_type||'1:8';
  populateOntOptions(node);
- const identifier=node?.serial_number?'serial':'pppoe';
- setIdentifier(identifier);
  $('nmPppoe').value=node?.pppoe_username||'';
- $('nmSerial').value=node?.serial_number||'';
  $('nmDeviceId').value=node?.genieacs_device_id||'';
  $('nmNodeLat').value=node?.latitude??map.getCenter().lat.toFixed(7);
  $('nmNodeLng').value=node?.longitude??map.getCenter().lng.toFixed(7);
@@ -570,26 +558,20 @@ window.nmEditLocation=id=>{
 };
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
 
-$('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
-const matchOntDevice=(identifier,value)=>{
- const field=identifier==='pppoe'?'pppoe_username':'serial_number';
+const matchOntDevice=value=>{
  const normalized=String(value||'').trim().toLowerCase();
- const matches=normalized?data.genieacs_devices.filter(d=>String(d[field]||'').trim().toLowerCase()===normalized):[];
+ const matches=normalized?data.genieacs_devices.filter(d=>String(d.pppoe_username||'').trim().toLowerCase()===normalized):[];
  const found=matches.length===1?matches[0]:null;
  $('nmDeviceId').value=found?.device_id||'';
  $('nmGenieacsDevice').value=found?.device_id||'';
- if(found&&identifier==='pppoe'&&found.serial_number)$('nmSerial').value=found.serial_number;
 };
-$('nmPppoe').addEventListener('input',e=>matchOntDevice('pppoe',e.target.value));
-$('nmSerial').addEventListener('input',e=>matchOntDevice('serial',e.target.value));
+$('nmPppoe').addEventListener('input',e=>matchOntDevice(e.target.value));
 $('nmGenieacsDevice').addEventListener('change',e=>{
  const selected=data.genieacs_devices.find(d=>String(d.device_id)===String(e.target.value));
  $('nmDeviceId').value=selected?.device_id||e.target.value||'';
  if(!selected)return;
- if(selected.pppoe_username){setIdentifier('pppoe');$('nmPppoe').value=selected.pppoe_username;}
- else if(selected.serial_number){setIdentifier('serial');$('nmSerial').value=selected.serial_number;}
- if(selected.serial_number)$('nmSerial').value=selected.serial_number;
- if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||selected.serial_number||'ONT '+selected.device_id;
+ $('nmPppoe').value=selected.pppoe_username||'';
+ if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||'ONT '+selected.device_id;
 });
 map.on('click',event=>{
  if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
@@ -615,12 +597,11 @@ $('nmNodeForm').addEventListener('submit',async e=>{
  const id=Number($('nmNodeId').value)||0,type=$('nmNodeType').value;
  const selectedDevice=data.genieacs_devices.find(d=>d.device_id===$('nmDeviceId').value);
  const pppoe=type==='ont'?($('nmPppoe').value.trim()||selectedDevice?.pppoe_username||''):'';
- const serial=type==='ont'?($('nmSerial').value.trim()||selectedDevice?.serial_number||''):'';
- if(type==='ont'&&!(pppoe||serial||selectedDevice?.device_id)){toast('Pilih perangkat GenieACS atau isi PPPoE / Serial Number.',true);b.disabled=false;return;}
+ if(type==='ont'&&!pppoe){toast('Akun PPPoE wajib diisi atau dipilih.',true);b.disabled=false;return;}
  const deviceId=String(selectedDevice?.device_id||$('nmDeviceId').value||'').trim();
- const nodeName=$('nmNodeName').value.trim()||(type==='ont'?(pppoe||serial||(deviceId?'ONT '+deviceId:'')):'');
+ const nodeName=$('nmNodeName').value.trim()||(type==='ont'?pppoe:'');
  if(!nodeName){toast('Nama lokasi wajib diisi.',true);b.disabled=false;return;}
- const payload={node_type:type,name:nodeName,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:deviceId||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
+ const payload={node_type:type,name:nodeName,latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:type==='ont'?(deviceId||null):null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:null,rx_power:type==='ont'?(selectedDevice?.rx_power||null):null,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 const deleteNode=async id=>{
