@@ -71,18 +71,31 @@ final class TelegramWebhookController extends BaseController
     public function webhook()
     {
         $store = new ConfigStore();
-        if (!filter_var($store->get('telegram_bot_enabled', 'false'), FILTER_VALIDATE_BOOLEAN)) {
+        $enabled = filter_var($store->get('telegram_bot_enabled', 'false'), FILTER_VALIDATE_BOOLEAN);
+        if (!$enabled) {
+            log_message('warning', 'Telegram webhook rejected: bot disabled.');
             return $this->response->setStatusCode(403)->setBody('disabled');
         }
         $token = (string) $store->getSecret('telegram_bot_token', '');
         $secret = hash('sha256', $token . (string) config('Encryption')->key);
         $provided = (string) $this->request->getHeaderLine('X-Telegram-Bot-Api-Secret-Token');
-        if ($token === '' || !hash_equals($secret, $provided)) {
+        if ($token === '' || $provided === '' || !hash_equals($secret, $provided)) {
+            log_message('warning', 'Telegram webhook rejected: secret validation failed (tokenConfigured={configured}, headerPresent={headerPresent}).', [
+                'configured' => $token !== '' ? 'yes' : 'no',
+                'headerPresent' => $provided !== '' ? 'yes' : 'no',
+            ]);
             return $this->response->setStatusCode(403)->setBody('forbidden');
         }
 
         $update = $this->request->getJSON(true);
-        if (!is_array($update)) return $this->response->setStatusCode(400)->setBody('bad request');
+        if (!is_array($update)) {
+            log_message('warning', 'Telegram webhook rejected: invalid JSON payload.');
+            return $this->response->setStatusCode(400)->setBody('bad request');
+        }
+        log_message('info', 'Telegram webhook received update_id={updateId}, type={type}.', [
+            'updateId' => (string) ($update['update_id'] ?? 'unknown'),
+            'type' => isset($update['message']) ? 'message' : (isset($update['callback_query']) ? 'callback_query' : 'other'),
+        ]);
 
         try {
             $this->handleUpdate($update);
