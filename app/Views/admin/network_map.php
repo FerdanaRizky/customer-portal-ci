@@ -445,7 +445,7 @@ $('nmImportFile').addEventListener('change',async e=>{
    const edges=parsed.edges||parsed.lines||[];
    const counts=parsed.nodes.reduce((a,n)=>{const t=n.node_type||n.type||n.data?.type||'other';a[t]=(a[t]||0)+1;return a;},{});
    const summary=Object.entries(counts).map(([k,v])=>k.toUpperCase()+': '+v).join(' · ');
-   if(!window.confirm('Pratinjau Import Map\\n'+parsed.nodes.length+' lokasi ('+summary+')\\n'+edges.length+' jalur fiber\\n\\nData dengan ID sumber yang sama akan diperbarui, bukan digandakan. Data lain yang sudah ada tetap dipertahankan. Lanjutkan?'))return;
+   if(!window.confirm('Pratinjau Import Map\n'+parsed.nodes.length+' lokasi ('+summary+')\n'+edges.length+' jalur fiber\n\nData dengan ID sumber yang sama akan diperbarui, bukan digandakan. Data lain yang sudah ada tetap dipertahankan. Lanjutkan?'))return;
    const result=await request('/import','POST',parsed);await load();toast(result.message||'Import selesai.');
   }catch(err){toast(err.message,true);}finally{e.target.value='';}
 });
