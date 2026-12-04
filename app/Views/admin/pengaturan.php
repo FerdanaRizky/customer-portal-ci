@@ -51,6 +51,7 @@
 <section class="settings-panel" id="settingsPanelUser" role="tabpanel" aria-labelledby="settingsTabUser" data-settings-panel="user" hidden>
  <?= $this->include('admin/partials/settings_5') ?>
  <?= $this->include('admin/partials/settings_6') ?>
+ <?= $this->include('admin/partials/settings_10') ?>
 </section>
 
 
