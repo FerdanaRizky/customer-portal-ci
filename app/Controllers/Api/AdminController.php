@@ -3765,6 +3765,15 @@ class AdminController extends BaseController
                     'updated_at' => date('Y-m-d H:i:s'),
                 ];
                 $existing = $db->table('network_map_nodes')->where('external_id', $externalId)->get()->getRowArray();
+                if (!$existing && ctype_digit($externalId)) {
+                    $existing = $db->table('network_map_nodes')->where('id', (int) $externalId)->get()->getRowArray();
+                }
+                if (!$existing) {
+                    $existing = $db->table('network_map_nodes')
+                        ->where('node_type', $type)->where('name', $name)
+                        ->where('latitude', (float) $lat)->where('longitude', (float) $lng)
+                        ->get()->getRowArray();
+                }
                 if ($existing) {
                     $db->table('network_map_nodes')->where('id', (int) $existing['id'])->update($row);
                     $dbId = (int) $existing['id'];
@@ -3803,9 +3812,12 @@ class AdminController extends BaseController
                 if ($sourceNode && $targetNode) {
                     array_unshift($coords, ['lat' => (float) $sourceNode['latitude'], 'lng' => (float) $sourceNode['longitude']]);
                     $coords[] = ['lat' => (float) $targetNode['latitude'], 'lng' => (float) $targetNode['longitude']];
-                    if ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp') {
+                    if (($sourceNode['node_type'] === 'server' && $targetNode['node_type'] === 'odc')
+                        || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp')
+                        || ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont')) {
                         $db->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
-                    } elseif ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont') {
+                    }
+                    if ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont') {
                         $db->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
                     }
                 }
@@ -3830,6 +3842,11 @@ class AdminController extends BaseController
                     'updated_at' => date('Y-m-d H:i:s'),
                 ];
                 $existingLine = $db->table('network_map_lines')->where('external_id', $externalId)->get()->getRowArray();
+                if (!$existingLine && $sourceId && $targetId) {
+                    $existingLine = $db->table('network_map_lines')->where('name', $row['name'])
+                        ->where('path_type', $pathType)->where('source_node_id', $sourceId)
+                        ->where('target_node_id', $targetId)->get()->getRowArray();
+                }
                 if ($existingLine) {
                     $db->table('network_map_lines')->where('id', (int) $existingLine['id'])->update($row);
                 } else {
