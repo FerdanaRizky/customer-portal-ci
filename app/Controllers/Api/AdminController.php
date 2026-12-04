@@ -1313,6 +1313,20 @@ class AdminController extends BaseController
         }
     }
 
+    public function telegramBotToken()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        $token = (new \\App\\Libraries\\ConfigStore())->getSecret('telegram_bot_token', '');
+        if ($token === '') {
+            return $this->json(['success' => false, 'message' => 'Bot Token belum tersimpan.'], 404);
+        }
+
+        return $this->json(['success' => true, 'token' => $token]);
+    }
+
     public function vendorParameterMappings($profileId)
     {
         if ($r = $this->guard()) {
