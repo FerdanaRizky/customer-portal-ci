@@ -19,7 +19,11 @@ class Filters extends BaseFilters
 
     public array $globals = [
         'before' => ['csrf'],
-        'after'  => ['toolbar'],
+        // API responses must remain pure JSON. The Debug Toolbar appends HTML
+        // to responses and breaks JSON parsing for fetch() clients.
+        'after'  => [
+            'toolbar' => ['except' => ['api/*']],
+        ],
     ];
 
     public array $methods = [];
