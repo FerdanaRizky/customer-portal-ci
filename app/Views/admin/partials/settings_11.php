@@ -17,10 +17,10 @@
  <div class="field">
   <label for="telegramBotToken">Bot Token</label>
   <div class="password-field" style="display:flex;gap:8px">
-   <input id="telegramBotToken" type="password" placeholder="Masukkan token dari @BotFather" autocomplete="new-password" style="flex:1;min-width:0"/>
-   <button type="button" class="secondary" id="toggleTelegramBotToken" title="Tampilkan/sembunyikan token" aria-label="Tampilkan token">◉</button>
+   <input id="telegramBotToken" type="password" placeholder="Token belum disimpan" autocomplete="off" style="flex:1;min-width:0"/>
+   <button type="button" class="secondary" id="toggleTelegramBotToken" title="Intip/sembunyikan token" aria-label="Intip token">◉</button>
   </div>
-  <small class="muted" id="telegramBotTokenHelp">Token disimpan terenkripsi. Kosongkan bila ingin mempertahankan token yang sudah tersimpan.</small>
+  <small class="muted" id="telegramBotTokenHelp">Token tersimpan ditampilkan sebagai ••••••••••••••••. Klik ikon mata untuk melihat token.</small>
   <label class="check" style="margin-top:8px"><input id="clearTelegramBotToken" type="checkbox"/> Hapus token yang tersimpan</label>
  </div>
  <div class="field" style="margin-top:20px">
