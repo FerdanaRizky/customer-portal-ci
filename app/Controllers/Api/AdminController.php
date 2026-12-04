@@ -3719,9 +3719,10 @@ class AdminController extends BaseController
         $deviceId = trim((string) ($d['genieacs_device_id'] ?? ''));
         $name = trim((string) ($d['name'] ?? ''));
         if ($type === 'ont' && $name === '') {
-            $name = trim((string) ($d['pppoe_username'] ?? ''))
-                ?: trim((string) ($d['serial_number'] ?? ''))
-                ?: ($deviceId !== '' ? 'ONT ' . $deviceId : '');
+            $name = trim((string) ($d['pppoe_username'] ?? ''));
+        }
+        if ($type === 'ont' && trim((string) ($d['pppoe_username'] ?? '')) === '') {
+            return $this->json(['success' => false, 'message' => 'Akun PPPoE wajib diisi untuk ONT.'], 422);
         }
         $lat = $d['latitude'] ?? null;
         $lng = $d['longitude'] ?? null;
@@ -3774,7 +3775,7 @@ class AdminController extends BaseController
             'splitter_type' => in_array($type, ['odc', 'odp'], true) ? (trim((string) ($d['splitter_type'] ?? '')) ?: null) : null,
             // Identitas pelanggan dan data optik hanya relevan untuk node ONT.
             'pppoe_username' => $type === 'ont' ? (trim((string) ($d['pppoe_username'] ?? '')) ?: null) : null,
-            'serial_number' => $type === 'ont' ? (trim((string) ($d['serial_number'] ?? '')) ?: null) : null,
+            'serial_number' => null,
             'rx_power' => $type === 'ont' ? (trim((string) ($d['rx_power'] ?? '')) ?: null) : null,
             'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
             'updated_at' => date('Y-m-d H:i:s'),
@@ -4042,7 +4043,7 @@ class AdminController extends BaseController
                     'used_ports' => (int) ($sourceData['used_ports'] ?? 0),
                     'splitter_type' => in_array($type, ['odc', 'odp'], true) ? (trim((string) ($sourceData['splitter'] ?? $sourceData['splitter_type'] ?? '')) ?: null) : null,
                     'pppoe_username' => $type === 'ont' ? (trim((string) ($sourceData['pppoe'] ?? $sourceData['pppoe_username'] ?? '')) ?: null) : null,
-                    'serial_number' => $type === 'ont' ? (trim((string) ($sourceData['serialnumber'] ?? $sourceData['serial_number'] ?? '')) ?: null) : null,
+                    'serial_number' => null,
                     'rx_power' => $type === 'ont' ? (trim((string) ($sourceData['rxpower'] ?? $sourceData['rx_power'] ?? '')) ?: null) : null,
                     'notes' => trim((string) ($sourceData['notes'] ?? '')) ?: null,
                     'external_id' => $externalId,
