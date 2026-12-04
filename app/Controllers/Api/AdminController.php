@@ -3558,9 +3558,13 @@ class AdminController extends BaseController
             || (float) $lng < -180 || (float) $lng > 180) {
             return $this->json(['success' => false, 'message' => 'Tipe, nama, atau koordinat lokasi tidak valid.'], 422);
         }
-        $parentId = array_key_exists('parent_id', $d)
-            ? (isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null)
-            : ((int) ($d['id'] ?? 0) > 0 ? (db_connect()->table('network_map_nodes')->select('parent_id')->where('id', (int) $d['id'])->get()->getRowArray()['parent_id'] ?? 0) ?: null : null);
+        $parentId = null;
+        if (array_key_exists('parent_id', $d)) {
+            $parentId = isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null;
+        } elseif ((int) ($d['id'] ?? 0) > 0) {
+            $existingNode = db_connect()->table('network_map_nodes')->select('parent_id')->where('id', (int) $d['id'])->get()->getRowArray();
+            $parentId = !empty($existingNode['parent_id']) ? (int) $existingNode['parent_id'] : null;
+        }
         if ($parentId !== null) {
             $parent = db_connect()->table('network_map_nodes')->where('id', $parentId)->get()->getRowArray();
             if (!$parent || !in_array($parent['node_type'], ['server', 'odc', 'odp'], true)
