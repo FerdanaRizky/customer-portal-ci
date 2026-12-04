@@ -43,6 +43,28 @@
 .nm-modal.open{display:flex}
 .nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
 .nm-dialog h2{font-size:17px;margin:0 0 16px}
+.nm-node-dialog{padding:0;width:min(100%,560px);border-radius:13px;background:var(--surface)}
+.nm-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--nm-line)}
+.nm-dialog-head h2{font-size:20px;margin:0;font-weight:800}
+.nm-close{border:0;background:transparent;color:var(--muted);font-size:28px;line-height:1;cursor:pointer;padding:0 2px}
+.nm-dialog-body{padding:22px 24px;display:grid;gap:16px}
+.nm-dialog-foot{display:flex;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid var(--nm-line);position:sticky;bottom:0;background:var(--surface)}
+.nm-dialog-body .nm-field label{font-size:14px;color:var(--text);font-weight:600}
+.nm-dialog-body .nm-field label b{color:#ef4444}
+.nm-dialog-body .nm-field input,.nm-dialog-body .nm-field select,.nm-dialog-body .nm-field textarea{padding:13px 14px;border-radius:10px;background:var(--bg);font-size:14px;min-height:48px}
+.nm-dialog-body .nm-field textarea{min-height:112px}
+.nm-dialog-body .nm-field input[readonly]{background:var(--bg);opacity:.9}
+.nm-coordinate-toggle label{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+.nm-coordinate-toggle input{width:19px;height:19px;accent-color:#2563eb}
+.nm-coordinate-grid{gap:14px}
+.nm-info{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:10px;font-size:13px;line-height:1.5}
+.nm-segment{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--nm-line);border-radius:10px;padding:4px;gap:4px}
+.nm-segment button{border:0;background:transparent;color:var(--text);padding:11px;border-radius:8px;font-weight:700;cursor:pointer}
+.nm-segment button.active{background:#ea580c;color:#fff}
+.nm-help{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.nm-line-progress{display:grid;gap:7px;padding:12px;border:1px solid var(--nm-line);border-radius:9px;font-size:12px;color:var(--muted)}
+.nm-line-progress span:first-child{font-weight:800;color:var(--text)}
+
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
 .nm-hidden{display:none!important}
 .nm-toast{position:fixed;z-index:11000;right:20px;top:20px;background:#10251f;color:#d1fae5;border:1px solid #166534;border-radius:10px;padding:12px 16px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 12px 35px #0005;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none;font-size:12px}
@@ -133,36 +155,40 @@
 </div>
 
 <div class="nm-modal" id="nmNodeModal" aria-hidden="true">
- <form class="nm-dialog" id="nmNodeForm">
-  <h2 id="nmNodeTitle">Tambah Lokasi</h2>
-  <input type="hidden" id="nmNodeId">
-  <div class="nm-grid2">
-   <div class="nm-field"><label>Tipe</label><select id="nmNodeType"><option value="server">Server/OLT</option><option value="odc">ODC</option><option value="odp">ODP</option><option value="ont">ONT / Lokasi Pelanggan</option></select></div>
-   <div class="nm-field"><label>Nama / Label *</label><input id="nmNodeName" maxlength="160" required></div>
-   <div class="nm-field"><label>Kode</label><input id="nmNodeCode" maxlength="100"></div>
-   <div class="nm-field"><label>Parent ODC / ODP / Server</label><select id="nmParent"><option value="">Tidak ada</option></select></div>
-   <div class="nm-field"><label>Latitude *</label><input id="nmNodeLat" type="number" step="0.0000001" min="-90" max="90" required></div>
-   <div class="nm-field"><label>Longitude *</label><input id="nmNodeLng" type="number" step="0.0000001" min="-180" max="180" required></div>
-   <div class="nm-field"><label>Pilih ONT GenieACS (opsional)</label><select id="nmDeviceSelect"><option value="">Pilih perangkat atau isi ID manual</option></select></div>
-   <div class="nm-field"><label>GenieACS Device ID (untuk ONT)</label><input id="nmDeviceId" maxlength="512" placeholder="Opsional"></div>
-   <div class="nm-field"><label>Customer ID (opsional)</label><input id="nmCustomerId" type="number" min="1"></div>
-   <div class="nm-field"><label>Alamat</label><input id="nmAddress" maxlength="500"></div>
-   <div class="nm-field"><label>Status</label><select id="nmStatus"><option value="active">Active</option><option value="inactive">Inactive</option><option value="maintenance">Maintenance</option></select></div>
-   <div class="nm-field"><label>Kapasitas Port</label><input id="nmCapacity" type="number" min="0"></div>
-   <div class="nm-field"><label>Port Terpakai</label><input id="nmUsed" type="number" min="0" value="0"></div>
-   <div class="nm-field" style="grid-column:1/-1"><label>Catatan</label><textarea id="nmNotes"></textarea></div>
+ <form class="nm-dialog nm-node-dialog" id="nmNodeForm">
+  <div class="nm-dialog-head"><h2 id="nmNodeTitle">Add New Server</h2><button type="button" class="nm-close" id="nmCloseNode" aria-label="Tutup">×</button></div>
+  <input type="hidden" id="nmNodeId"><input type="hidden" id="nmNodeType">
+  <div class="nm-dialog-body">
+   <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"></div>
+   <div class="nm-field nm-hidden" id="nmSplitterField"><label for="nmSplitter">Splitter Type <b>*</b></label><select id="nmSplitter"><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8" selected>1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></div>
+   <div class="nm-field nm-hidden" id="nmOntIdentifierField">
+    <label>Identifier Type</label>
+    <div class="nm-segment" id="nmIdentifierSegment"><button type="button" class="active" data-identifier="pppoe">PPPoE</button><button type="button" data-identifier="serial">Serial Number</button></div>
+   </div>
+   <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Search PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
+   <div class="nm-field nm-hidden" id="nmSerialField"><label for="nmSerial">Serial Number <b>*</b></label><input id="nmSerial" list="nmSerialOptions" placeholder="Masukkan / cari serial number"><datalist id="nmSerialOptions"></datalist></div>
+   <input type="hidden" id="nmDeviceId">
+   <div class="nm-coordinate-toggle"><label><input type="checkbox" id="nmManualCoordinates"> <span>Set coordinates manually</span></label></div>
+   <div class="nm-grid2 nm-coordinate-grid">
+    <div class="nm-field"><label for="nmNodeLat">Latitude</label><input id="nmNodeLat" type="number" step="0.0000001" min="-90" max="90" readonly required></div>
+    <div class="nm-field"><label for="nmNodeLng">Longitude</label><input id="nmNodeLng" type="number" step="0.0000001" min="-180" max="180" readonly required></div>
+   </div>
+   <div class="nm-field"><label for="nmNotes">Notes</label><textarea id="nmNotes" placeholder="Additional notes..."></textarea></div>
+   <div class="nm-info">ⓘ <span>Coordinates are set from the marker position on the map. Check 'Set coordinates manually' to edit them.</span></div>
   </div>
-  <p class="nm-note">Untuk menentukan koordinat, tutup form lalu klik lokasi pada peta. Saat form dibuka dari tombol tambah, koordinat awal mengikuti titik tengah peta.</p>
-  <div class="nm-form-actions"><button type="button" class="nm-view-btn" id="nmCancel">Batal</button><button type="submit" class="nm-btn" style="background:#2563eb" id="nmSaveNode">Simpan Lokasi</button></div>
+  <div class="nm-dialog-foot"><button type="button" class="nm-view-btn" id="nmCancel">Cancel</button><button type="submit" class="nm-btn" style="background:#2563eb" id="nmSaveNode">＋ Add Node</button></div>
  </form>
 </div>
 <div class="nm-modal" id="nmLineModal" aria-hidden="true">
- <form class="nm-dialog" id="nmLineForm">
-  <h2>Tambah Fiber Line</h2>
-  <div class="nm-field"><label>Nama Jalur *</label><input id="nmLineName" required maxlength="160" placeholder="Contoh: Feeder Modong - ODP-01"></div>
-  <div class="nm-field"><label>Tipe Jalur</label><select id="nmLineType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div>
-  <p class="nm-note">Setelah klik Mulai Gambar, klik minimal dua titik di peta. Klik Selesai jika sudah.</p>
-  <div class="nm-form-actions"><button type="button" class="nm-view-btn" id="nmCancelLine">Batal</button><button type="button" class="nm-btn" style="background:#4f46e5" id="nmStartLine">Mulai Gambar</button><button type="button" class="nm-btn nm-hidden" style="background:#16a34a" id="nmFinishLine">Selesai</button></div>
+ <form class="nm-dialog nm-node-dialog" id="nmLineForm">
+  <div class="nm-dialog-head"><h2>Draw Fiber Line</h2><button type="button" class="nm-close" id="nmCloseLine" aria-label="Tutup">×</button></div>
+  <div class="nm-dialog-body">
+   <div class="nm-field"><label for="nmLineName">Fiber Line Name <b>*</b></label><input id="nmLineName" required maxlength="160" placeholder="Contoh: Feeder OLT - ODC-01"></div>
+   <div class="nm-field"><label for="nmLineType">Fiber Type</label><select id="nmLineType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div>
+   <div class="nm-info" id="nmLineInstruction">ⓘ <span>Klik <b>Mulai Gambar</b>, lalu pilih node sumber, titik belok di peta, dan node tujuan.</span></div>
+   <div class="nm-line-progress"><span id="nmLineStep">Click source node</span><span>Waypoints: <b id="nmWaypointCount">0</b></span><span>Distance: <b id="nmDistance">0.0 m</b></span></div>
+  </div>
+  <div class="nm-dialog-foot"><button type="button" class="nm-view-btn" id="nmCancelLine">Cancel</button><button type="button" class="nm-btn" style="background:#4f46e5" id="nmStartLine">ϟ Start Drawing</button><button type="button" class="nm-btn nm-hidden" style="background:#16a34a" id="nmFinishLine">Save Fiber Line</button></div>
  </form>
 </div>
 <div class="nm-toast" id="nmToast" role="status"></div>
