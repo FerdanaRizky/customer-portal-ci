@@ -78,7 +78,7 @@
 .nm-help{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .nm-line-progress{display:grid;gap:7px;padding:12px;border:1px solid var(--nm-line);border-radius:9px;font-size:12px;color:var(--muted)}
 .nm-draw-panel{position:absolute;z-index:800;left:14px;top:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;min-width:210px;box-shadow:0 5px 20px #0004;display:grid;gap:8px;font-size:12px;color:var(--text)}
-.nm-draw-panel>div{display:flex;gap:7px;margin-top:4px}.nm-draw-panel button{border:0;border-radius:7px;padding:8px 11px;color:#fff;background:#dc2626;font-weight:700;cursor:pointer}.nm-draw-panel button:last-child{background:#16a34a}
+.nm-draw-panel>div{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.nm-draw-panel button{border:0;border-radius:7px;padding:7px 9px;color:#fff;background:#dc2626;font-size:11px;font-weight:700;cursor:pointer}.nm-draw-panel button:disabled{opacity:.4;cursor:not-allowed}.nm-draw-panel button.nm-draw-undo{background:#64748b}.nm-draw-panel button.nm-draw-save{background:#16a34a}.nm-waypoint-marker{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font:800 10px Arial;box-shadow:0 1px 6px #0008}
 .nm-draw-panel.nm-hidden{display:none!important}
 .nm-location-edit{position:absolute;z-index:900;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f172a;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 28px #0008;color:#fff;font-size:12px;max-width:calc(100% - 28px)}
 .nm-location-edit.nm-hidden{display:none!important}
@@ -94,16 +94,16 @@
 .nm-hidden{display:none!important}
 .nm-toast{position:fixed;z-index:2147483000;right:20px;top:20px;background:#10251f;color:#d1fae5;border:1px solid #166534;border-radius:10px;padding:12px 16px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 12px 35px #0005;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none;font-size:12px}
 .nm-toast.show{opacity:1;transform:translateY(0)}.nm-toast.error{background:#2a151b;color:#fee2e2;border-color:#7f1d1d}
-.leaflet-popup-content{margin:0!important;width:auto!important;max-width:min(320px,calc(100vw - 70px))!important}.leaflet-popup-content-wrapper{padding:0!important;border-radius:17px!important;overflow:hidden}.leaflet-popup-content{min-width:250px;max-width:300px}.leaflet-popup-tip{background:#fff!important}.nm-pop-card{font:13px/1.4 Arial,sans-serif;color:#1e293b;padding:13px 14px;min-width:245px;max-width:290px;box-sizing:border-box}.nm-pop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.nm-pop-head span{padding:4px 9px;border-radius:6px;background:#dcfce7;color:#166534;font-size:11px}.nm-pop-ont .nm-pop-head span{background:#ffedd5;color:#9a3412}.nm-pop-odc .nm-pop-head span{background:#dbeafe;color:#1e40af}.nm-pop-server .nm-pop-head span{background:#f3e8ff;color:#7e22ce}.nm-pop-head button{border:0;background:none;color:#64748b;font-size:21px}.nm-pop-card h3{font-size:15px;margin:2px 0 10px;color:#0f172a}.nm-pop-kv{display:grid;grid-template-columns:94px 1fr;gap:8px;padding:3px 0;color:#64748b}.nm-pop-kv b{text-align:right;color:#1e293b;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm-pop-coord-row{padding:8px 0 5px;border-top:1px solid #e2e8f0;margin-top:7px}.nm-pop-coord{color:#0284c7;text-decoration:underline;font-size:12px}.nm-pop-copy{border:0;background:#f1f5f9;color:#475569;border-radius:5px;padding:7px 9px;font-size:11px;margin:2px 0 8px}.nm-pop-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:8px 0}.nm-pop-section>b{display:flex;justify-content:space-between;margin-bottom:8px}.nm-pop-section strong{color:#16a34a}.nm-pop-progress{height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:7px}.nm-pop-progress i{display:block;height:100%;background:#16a34a}.nm-pop-section>div:last-child{display:flex;justify-content:space-between;color:#64748b;font-size:11px}.nm-pop-card section:not(.nm-pop-section){padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:12px}.nm-pop-card section:not(.nm-pop-section)>b{display:block;margin-bottom:7px}.nm-pop-list-item{display:flex;align-items:center;gap:7px;padding:4px 0;color:#475569}.nm-pop-list-item i{width:6px;height:6px;border-radius:50%;flex:none}.nm-pop-actions{display:flex;gap:8px;margin-top:8px}.nm-pop-actions-stack{display:block}.nm-pop-action{border:0;border-radius:7px;padding:10px 8px;color:white;font-size:12px;font-weight:700;text-align:center;cursor:pointer;flex:1;min-width:0;display:block;box-sizing:border-box}.nm-pop-actions-stack .nm-pop-action{width:100%}.nm-line-popup-container .leaflet-popup-content{width:min(320px,calc(100vw - 64px))!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box}
+.leaflet-popup-content{margin:0!important;width:auto!important;max-width:min(270px,calc(100vw - 52px))!important;min-width:0!important}.leaflet-popup-content-wrapper{padding:0!important;border-radius:13px!important;overflow:hidden}.leaflet-popup-tip{background:#fff!important}.nm-pop-card{font:13px/1.4 Arial,sans-serif;color:#1e293b;padding:13px 14px;min-width:245px;max-width:290px;box-sizing:border-box}.nm-pop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.nm-pop-head span{padding:4px 9px;border-radius:6px;background:#dcfce7;color:#166534;font-size:11px}.nm-pop-ont .nm-pop-head span{background:#ffedd5;color:#9a3412}.nm-pop-odc .nm-pop-head span{background:#dbeafe;color:#1e40af}.nm-pop-server .nm-pop-head span{background:#f3e8ff;color:#7e22ce}.nm-pop-head button{border:0;background:none;color:#64748b;font-size:21px}.nm-pop-card h3{font-size:15px;margin:2px 0 10px;color:#0f172a}.nm-pop-kv{display:grid;grid-template-columns:94px 1fr;gap:8px;padding:3px 0;color:#64748b}.nm-pop-kv b{text-align:right;color:#1e293b;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm-pop-coord-row{padding:8px 0 5px;border-top:1px solid #e2e8f0;margin-top:7px}.nm-pop-coord{color:#0284c7;text-decoration:underline;font-size:12px}.nm-pop-copy{border:0;background:#f1f5f9;color:#475569;border-radius:5px;padding:7px 9px;font-size:11px;margin:2px 0 8px}.nm-pop-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:8px 0}.nm-pop-section>b{display:flex;justify-content:space-between;margin-bottom:8px}.nm-pop-section strong{color:#16a34a}.nm-pop-progress{height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:7px}.nm-pop-progress i{display:block;height:100%;background:#16a34a}.nm-pop-section>div:last-child{display:flex;justify-content:space-between;color:#64748b;font-size:11px}.nm-pop-card section:not(.nm-pop-section){padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:12px}.nm-pop-card section:not(.nm-pop-section)>b{display:block;margin-bottom:7px}.nm-pop-list-item{display:flex;align-items:center;gap:7px;padding:4px 0;color:#475569}.nm-pop-list-item i{width:6px;height:6px;border-radius:50%;flex:none}.nm-pop-actions{display:flex;gap:8px;margin-top:8px}.nm-pop-actions-stack{display:block}.nm-pop-action{border:0;border-radius:7px;padding:10px 8px;color:white;font-size:12px;font-weight:700;text-align:center;cursor:pointer;flex:1;min-width:0;display:block;box-sizing:border-box}.nm-pop-actions-stack .nm-pop-action{width:100%}.nm-line-popup-container .leaflet-popup-content{width:min(260px,calc(100vw - 48px))!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box}
 .nm-line-popup-container .leaflet-popup-content-wrapper{padding:0!important;border-radius:14px!important;overflow:hidden}
 .nm-line-popup-container .leaflet-popup-tip{background:#fff!important}
-.nm-line-pop-card{width:100%;min-width:0;box-sizing:border-box;padding:14px 16px;font:13px/1.45 Arial,sans-serif;color:#1e293b}
+.nm-line-pop-card{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;font:12px/1.4 Arial,sans-serif;color:#1e293b}
 .nm-line-pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
-.nm-line-pop-title{display:block;min-width:0;margin:0;color:#0f172a;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;word-break:break-word}
+.nm-line-pop-title{display:block;min-width:0;margin:0;color:#0f172a;font-size:13px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;word-break:break-word}
 .nm-line-pop-badge{flex:none;padding:4px 8px;border-radius:6px;background:#dcfce7;color:#166534;font-size:10px;font-weight:800;text-transform:uppercase;white-space:nowrap}
 .nm-line-pop-details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-top:10px;border-top:1px solid #e2e8f0}
-.nm-line-pop-label{color:#64748b;font-size:12px}
-.nm-line-pop-value{color:#1e293b;font-size:12px;font-weight:700;text-align:right;overflow-wrap:anywhere}
+.nm-line-pop-label{color:#64748b;font-size:11px}
+.nm-line-pop-value{color:#1e293b;font-size:11px;font-weight:700;text-align:right;overflow-wrap:anywhere}
 .nm-line-pop-distance{color:#0f766e;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .leaflet-marker-draggable{cursor:move}
 .nm-marker{width:30px;height:30px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0006}
@@ -140,7 +140,7 @@
    <button type="button" class="nm-location-cancel" id="nmLocationCancel">Batal</button>
    <button type="button" class="nm-location-save" id="nmLocationSave">Simpan Lokasi</button>
   </div>
-  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Drawing Fiber Line</strong><span id="nmDrawStep">Click source node</span><span>Waypoints: <b id="nmDrawWaypointCount">0</b></span><span>Distance: <b id="nmDrawDistance">0.0 m</b></span><div><button type="button" id="nmDrawCancel">Cancel</button><button type="button" id="nmDrawFinish">Finish</button></div></div>
+  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
   <div class="nm-map-controls">
    <button id="nmSatellite">Satellite</button>
    <button id="nmStreet">Street</button>
@@ -261,7 +261,7 @@ const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
 const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
 let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
-let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source';
+let markers=[],lineLayers=[],drawnPoints=[],waypointMarkers=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source';
 const $=id=>root.querySelector('#'+id)||document.getElementById(id);
 // Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
 const nodeModalElement=document.getElementById('nmNodeModal');
@@ -561,7 +561,9 @@ map.on('click',event=>{
  if(drawMode){
   if(drawStep==='waypoints'){
    drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
-   if(draftLine)draftLine.setLatLngs([ [lineSource.latitude,lineSource.longitude], ...drawnPoints.map(p=>[p.lat,p.lng]) ]);
+   const pointNo=drawnPoints.length;
+   const pointIcon=L.divIcon({className:'',html:'<span class="nm-waypoint-marker">'+pointNo+'</span>',iconSize:[20,20],iconAnchor:[10,10]});
+   waypointMarkers.push(L.marker(event.latlng,{icon:pointIcon,keyboard:false,interactive:false}).addTo(map));
    updateDrawPanel();
   }
   return;
@@ -597,9 +599,12 @@ const haversine=(a,b)=>{
 const updateDrawPanel=()=>{
  const pts=lineSource?[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,...(lineTarget?[{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}]:[])]:[];
  let distance=0;for(let i=1;i<pts.length;i++)distance+=haversine(pts[i-1],pts[i]);
- $('nmDrawStep').textContent=drawStep==='source'?'Click source node':drawStep==='waypoints'?'Click waypoints, then target node':'Target selected — ready to save';
+ const type=$('nmLineType').value;
+ $('nmDrawStep').textContent=drawStep==='source'?(type==='drop'?'Klik ODP sumber':'Klik node sumber'):drawStep==='waypoints'?(type==='drop'?'Tambahkan titik belok, lalu klik ONT tujuan':'Tambahkan titik belok, lalu klik node tujuan'):'Tujuan terkunci — jalur siap disimpan';
  $('nmDrawWaypointCount').textContent=drawnPoints.length;
- $('nmDrawDistance').textContent=distance.toFixed(1)+' m';
+ $('nmDrawDistance').textContent=distance.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
+ $('nmDrawUndo').disabled=drawnPoints.length===0;
+ $('nmDrawFinish').disabled=!(lineSource&&lineTarget);
  if(draftLine&&pts.length>1)draftLine.setLatLngs(pts.map(p=>[p.lat,p.lng]));
 };
 const finishDrawMode=async()=>{
@@ -614,17 +619,24 @@ const finishDrawMode=async()=>{
 const closeLine=()=>{
  drawMode=false;drawnPoints=[];lineSource=null;lineTarget=null;drawStep='source';
  if(draftLine){map.removeLayer(draftLine);draftLine=null;}
+ waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  $('nmDrawPanel').classList.add('nm-hidden');
 };
 const selectLineNode=node=>{
  if(!drawMode)return;
+ const pathType=$('nmLineType').value;
  if(drawStep==='source'){
-  lineSource=node;drawStep='waypoints';draftLine=L.polyline([[node.latitude,node.longitude]],{color:'#f97316',weight:4,dashArray:'7 6'}).addTo(map);
-  toast('Node sumber dipilih. Klik titik belok, lalu pilih node tujuan.');
+  if(pathType==='drop'&&node.node_type!=='odp'){toast('Jalur Drop harus dimulai dari ODP.',true);return;}
+  if(pathType==='feeder'&&node.node_type!=='server'){toast('Jalur Feeder harus dimulai dari Server/OLT.',true);return;}
+  if(pathType==='distribution'&&node.node_type!=='odc'){toast('Jalur Distribution harus dimulai dari ODC.',true);return;}
+  lineSource=node;drawStep='waypoints';draftLine=L.polyline([[Number(node.latitude),Number(node.longitude)]],{color:'#f97316',weight:4,dashArray:'7 6',lineCap:'round',lineJoin:'round'}).addTo(map);
+  toast('Titik sumber '+node.name+' dikunci. Klik peta untuk menambahkan titik belok.');
  }else if(drawStep==='waypoints'){
   if(Number(node.id)===Number(lineSource.id)){toast('Node tujuan harus berbeda dari sumber.',true);return;}
+  const validTarget=pathType==='drop'?node.node_type==='ont':pathType==='feeder'?node.node_type==='odc':pathType==='distribution'?node.node_type==='odp':['odc','odp','ont'].includes(node.node_type);
+  if(!validTarget){toast(pathType==='drop'?'Jalur Drop harus berakhir pada ONT.':pathType==='feeder'?'Jalur Feeder harus berakhir pada ODC.':pathType==='distribution'?'Jalur Distribution harus berakhir pada ODP.':'Pilih node tujuan yang sesuai.',true);return;}
   lineTarget=node;drawStep='finish';
-  toast('Node tujuan dipilih. Periksa jalur lalu tekan Finish.');
+  toast('Titik tujuan '+node.name+' terkunci. Periksa jalur lalu simpan.');
  }
  updateDrawPanel();
 };
@@ -634,10 +646,17 @@ $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineM
 $('nmStartLine').addEventListener('click',()=>{
  if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
  drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
+ waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
- toast('Klik node sumber pada peta.');
+ toast($('nmLineType').value==='drop'?'Mulai dengan klik marker ODP.':'Klik marker node sumber pada peta.');
 });
 $('nmDrawCancel').addEventListener('click',closeLine);
+$('nmDrawUndo').addEventListener('click',()=>{
+ if(!drawnPoints.length)return;
+ drawnPoints.pop();
+ const marker=waypointMarkers.pop();if(marker)map.removeLayer(marker);
+ updateDrawPanel();
+});
 $('nmDrawFinish').addEventListener('click',finishDrawMode);
 root.querySelectorAll('[data-layer-filter]').forEach(cb=>cb.addEventListener('change',()=>{const name=cb.dataset.layerFilter;const layer=layers[name];if(cb.checked)map.addLayer(layer);else map.removeLayer(layer);}));
 $('nmFilterToggle').addEventListener('click',()=>{
