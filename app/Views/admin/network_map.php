@@ -176,7 +176,10 @@
    <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"></div>
    <div class="nm-field nm-hidden" id="nmSplitterField"><label for="nmSplitter">Splitter Type <b>*</b></label><select id="nmSplitter"><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8" selected>1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></div>
    <div class="nm-field nm-hidden" id="nmOntIdentifierField">
-    <label>Identifier Type</label>
+    <label for="nmGenieacsDevice">Pilih Perangkat dari GenieACS</label>
+    <select id="nmGenieacsDevice"><option value="">-- Pilih ONT dari GenieACS --</option></select>
+    <small class="nm-help" id="nmGenieacsDeviceHelp">Daftar perangkat yang belum terhubung ke Pemetaan Area.</small>
+    <label>Atau cari berdasarkan identitas</label>
     <div class="nm-segment" id="nmIdentifierSegment"><button type="button" class="active" data-identifier="pppoe">PPPoE</button><button type="button" data-identifier="serial">Serial Number</button></div>
    </div>
    <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Search PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
