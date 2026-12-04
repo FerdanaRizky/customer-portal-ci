@@ -3680,7 +3680,7 @@ class AdminController extends BaseController
                 'not_matched' => $notMatched,
                 'message' => 'Sinkronisasi selesai. ' . $linked . ' ONT berhasil dihubungkan, ' . $ambiguous . ' perlu pencocokan manual, ' . $notMatched . ' belum ditemukan.',
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Network map GenieACS sync failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal menyinkronkan data dengan GenieACS. Periksa koneksi ACS dan log aplikasi.'], 502);
         }
