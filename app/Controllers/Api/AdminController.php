@@ -1319,7 +1319,7 @@ class AdminController extends BaseController
             return $r;
         }
 
-        $token = (new \\App\\Libraries\\ConfigStore())->getSecret('telegram_bot_token', '');
+        $token = (new \App\Libraries\ConfigStore())->getSecret('telegram_bot_token', '');
         if ($token === '') {
             return $this->json(['success' => false, 'message' => 'Bot Token belum tersimpan.'], 404);
         }
