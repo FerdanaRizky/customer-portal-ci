@@ -3494,7 +3494,7 @@ class AdminController extends BaseController
             $genieacsDevices = [];
             try {
                 $client = new \App\Libraries\GenieAcsClient();
-                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username');
+                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username');
                 foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
                     if (!is_array($device)) continue;
                     $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
@@ -3517,6 +3517,10 @@ class AdminController extends BaseController
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         'customer_phone' => $phone,
                         'pppoe_username' => $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
+                        'last_inform' => (string) ($device['_lastInform'] ?? ''),
+                        'status' => !empty($device['_lastInform']) && (time() - strtotime((string) $device['_lastInform'])) <= 300 ? 'Online' : 'Offline',
+                        'rx_power' => '',
+                        'temperature' => '',
                     ];
                 }
             } catch (\Throwable $e) {
@@ -3608,7 +3612,40 @@ class AdminController extends BaseController
                 if (!$db->table('network_map_nodes')->where('id', $id)->countAllResults()) {
                     return $this->json(['success' => false, 'message' => 'Node tidak ditemukan.'], 404);
                 }
+                $previousNode = $db->table('network_map_nodes')->where('id', $id)->get()->getRowArray();
                 $db->table('network_map_nodes')->where('id', $id)->update($row);
+                if ($previousNode && ((float) $previousNode['latitude'] !== (float) $row['latitude'] || (float) $previousNode['longitude'] !== (float) $row['longitude'])) {
+                    $connectedLines = $db->table('network_map_lines')
+                        ->groupStart()->where('source_node_id', $id)->orWhere('target_node_id', $id)->groupEnd()
+                        ->get()->getResultArray();
+                    foreach ($connectedLines as $connectedLine) {
+                        $points = json_decode((string) ($connectedLine['coordinates'] ?? ''), true);
+                        if (!is_array($points) || count($points) < 2) continue;
+                        $lastIndex = count($points) - 1;
+                        if ((int) ($connectedLine['source_node_id'] ?? 0) === $id) {
+                            $points[0]['lat'] = (float) $row['latitude'];
+                            $points[0]['lng'] = (float) $row['longitude'];
+                        }
+                        if ((int) ($connectedLine['target_node_id'] ?? 0) === $id) {
+                            $points[$lastIndex]['lat'] = (float) $row['latitude'];
+                            $points[$lastIndex]['lng'] = (float) $row['longitude'];
+                        }
+                        $distance = 0.0;
+                        for ($i = 1; $i < count($points); $i++) {
+                            $lat1 = deg2rad((float) ($points[$i - 1]['lat'] ?? 0));
+                            $lat2 = deg2rad((float) ($points[$i]['lat'] ?? 0));
+                            $dLat = $lat2 - $lat1;
+                            $dLng = deg2rad((float) ($points[$i]['lng'] ?? 0) - (float) ($points[$i - 1]['lng'] ?? 0));
+                            $h = sin($dLat / 2) ** 2 + cos($lat1) * cos($lat2) * sin($dLng / 2) ** 2;
+                            $distance += 6371000 * 2 * atan2(sqrt($h), sqrt(max(0, 1 - $h)));
+                        }
+                        $db->table('network_map_lines')->where('id', (int) $connectedLine['id'])->update([
+                            'coordinates' => json_encode(array_values($points), JSON_THROW_ON_ERROR),
+                            'distance_m' => round($distance, 3),
+                            'updated_at' => date('Y-m-d H:i:s'),
+                        ]);
+                    }
+                }
             } else {
                 $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
                 $row['created_at'] = date('Y-m-d H:i:s');
