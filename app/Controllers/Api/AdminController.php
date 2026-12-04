@@ -3874,6 +3874,24 @@ class AdminController extends BaseController
                         ->where('path_type', $pathType)->where('source_node_id', $sourceId)
                         ->where('target_node_id', $targetId)->get()->getRowArray();
                 }
+                if (!$existingLine) {
+                    $candidates = $db->table('network_map_lines')->where('name', $row['name'])->where('path_type', $pathType)->get()->getResultArray();
+                    foreach ($candidates as $candidate) {
+                        $candidatePoints = json_decode((string) ($candidate['coordinates'] ?? ''), true);
+                        if (!is_array($candidatePoints) || count($candidatePoints) !== count($coords)) continue;
+                        $same = true;
+                        foreach ($coords as $index => $point) {
+                            $oldPoint = $candidatePoints[$index] ?? [];
+                            if (!is_array($oldPoint)
+                                || abs((float) ($oldPoint['lat'] ?? 999) - $point['lat']) > 0.000001
+                                || abs((float) ($oldPoint['lng'] ?? 999) - $point['lng']) > 0.000001) {
+                                $same = false;
+                                break;
+                            }
+                        }
+                        if ($same) { $existingLine = $candidate; break; }
+                    }
+                }
                 if ($existingLine) {
                     $db->table('network_map_lines')->where('id', (int) $existingLine['id'])->update($row);
                 } else {
