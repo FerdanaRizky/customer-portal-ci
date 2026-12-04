@@ -3494,7 +3494,7 @@ class AdminController extends BaseController
             $genieacsDevices = [];
             try {
                 $client = new \App\Libraries\GenieAcsClient();
-                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo');
+                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username');
                 foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
                     if (!is_array($device)) continue;
                     $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
@@ -3516,6 +3516,7 @@ class AdminController extends BaseController
                         'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         'customer_phone' => $phone,
+                        'pppoe_username' => $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
                     ];
                 }
             } catch (\Throwable $e) {
@@ -3587,6 +3588,10 @@ class AdminController extends BaseController
             'address' => trim((string) ($d['address'] ?? '')) ?: null,
             'status' => in_array(($d['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $d['status'] : 'active',
             'capacity' => $capacity, 'used_ports' => $usedPorts,
+            'splitter_type' => trim((string) ($d['splitter_type'] ?? '')) ?: null,
+            'pppoe_username' => trim((string) ($d['pppoe_username'] ?? '')) ?: null,
+            'serial_number' => trim((string) ($d['serial_number'] ?? '')) ?: null,
+            'rx_power' => trim((string) ($d['rx_power'] ?? '')) ?: null,
             'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -3655,6 +3660,10 @@ class AdminController extends BaseController
             'name' => $name, 'path_type' => $type,
             'color' => trim((string) ($d['color'] ?? '')) ?: null,
             'coordinates' => json_encode(array_values($coords), JSON_THROW_ON_ERROR),
+            'source_node_id' => isset($d['source_node_id']) && $d['source_node_id'] !== '' ? (int) $d['source_node_id'] : null,
+            'target_node_id' => isset($d['target_node_id']) && $d['target_node_id'] !== '' ? (int) $d['target_node_id'] : null,
+            'distance_m' => isset($d['distance_m']) && is_numeric($d['distance_m']) ? max(0, (float) $d['distance_m']) : null,
+            'is_offline' => !empty($d['is_offline']) ? 1 : 0,
             'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -3712,48 +3721,149 @@ class AdminController extends BaseController
         if ($r = $this->guard()) return $r;
         $d = $this->request->getJSON(true) ?: [];
         $nodes = $d['nodes'] ?? [];
-        $lines = $d['lines'] ?? [];
-        if (!is_array($nodes) || !is_array($lines) || count($nodes) > 5000 || count($lines) > 2000) {
+        $edges = $d['edges'] ?? $d['lines'] ?? [];
+        if (!is_array($nodes) || !is_array($edges) || count($nodes) > 5000 || count($edges) > 2000) {
             return $this->json(['success' => false, 'message' => 'Format atau jumlah data impor tidak valid.'], 422);
         }
+
         $db = db_connect();
         $db->transBegin();
         try {
+            $nodeMap = [];
+            $nodeCount = 0;
             foreach ($nodes as $node) {
                 if (!is_array($node)) continue;
-                $type = strtolower(trim((string) ($node['node_type'] ?? '')));
-                $name = trim((string) ($node['name'] ?? ''));
-                $lat = $node['latitude'] ?? null; $lng = $node['longitude'] ?? null;
+                $sourceData = is_array($node['data'] ?? null) ? $node['data'] : $node;
+                $type = strtolower(trim((string) ($node['node_type'] ?? $node['type'] ?? $sourceData['node_type'] ?? $sourceData['type'] ?? '')));
+                $name = trim((string) ($sourceData['name'] ?? $node['name'] ?? ''));
+                $lat = $sourceData['latitude'] ?? $node['latitude'] ?? null;
+                $lng = $sourceData['longitude'] ?? $node['longitude'] ?? null;
                 if (!in_array($type, ['server', 'odc', 'odp', 'ont'], true) || $name === ''
                     || !is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
-                    throw new \RuntimeException('Data node impor tidak valid.');
+                    throw new \RuntimeException('Data node impor tidak valid: ' . ($name ?: 'nama kosong'));
                 }
-                $db->table('network_map_nodes')->insert([
-                    'node_type' => $type, 'name' => $name, 'code' => $node['code'] ?? null,
+
+                $externalId = trim((string) ($node['id'] ?? $sourceData['external_id'] ?? ''));
+                if ($externalId === '') $externalId = 'legacy-' . hash('sha256', $type . '|' . $name . '|' . $lat . '|' . $lng);
+                $row = [
+                    'node_type' => $type, 'name' => $name,
+                    'code' => trim((string) ($sourceData['code'] ?? '')) ?: null,
                     'latitude' => (float) $lat, 'longitude' => (float) $lng,
-                    'parent_id' => null, 'genieacs_device_id' => $node['genieacs_device_id'] ?? null,
-                    'customer_id' => $node['customer_id'] ?? null, 'address' => $node['address'] ?? null,
-                    'status' => in_array(($node['status'] ?? ''), ['active','inactive','maintenance'], true) ? $node['status'] : 'active',
-                    'capacity' => isset($node['capacity']) ? (int) $node['capacity'] : null,
-                    'used_ports' => (int) ($node['used_ports'] ?? 0), 'notes' => $node['notes'] ?? null,
-                    'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
-                ]);
+                    'parent_id' => null,
+                    'genieacs_device_id' => trim((string) ($sourceData['genieacs_device_id'] ?? '')) ?: null,
+                    'customer_id' => isset($sourceData['customer_id']) && $sourceData['customer_id'] !== '' ? (int) $sourceData['customer_id'] : null,
+                    'address' => trim((string) ($sourceData['address'] ?? '')) ?: null,
+                    'status' => in_array(($sourceData['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $sourceData['status'] : 'active',
+                    'capacity' => isset($sourceData['capacity']) && $sourceData['capacity'] !== '' ? (int) $sourceData['capacity'] : null,
+                    'used_ports' => (int) ($sourceData['used_ports'] ?? 0),
+                    'splitter_type' => trim((string) ($sourceData['splitter'] ?? $sourceData['splitter_type'] ?? '')) ?: null,
+                    'pppoe_username' => trim((string) ($sourceData['pppoe'] ?? $sourceData['pppoe_username'] ?? '')) ?: null,
+                    'serial_number' => trim((string) ($sourceData['serialnumber'] ?? $sourceData['serial_number'] ?? '')) ?: null,
+                    'rx_power' => trim((string) ($sourceData['rxpower'] ?? $sourceData['rx_power'] ?? '')) ?: null,
+                    'notes' => trim((string) ($sourceData['notes'] ?? '')) ?: null,
+                    'external_id' => $externalId,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ];
+                $existing = $db->table('network_map_nodes')->where('external_id', $externalId)->get()->getRowArray();
+                if ($existing) {
+                    $db->table('network_map_nodes')->where('id', (int) $existing['id'])->update($row);
+                    $dbId = (int) $existing['id'];
+                } else {
+                    $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
+                    $row['created_at'] = date('Y-m-d H:i:s');
+                    $db->table('network_map_nodes')->insert($row);
+                    $dbId = (int) $db->insertID();
+                }
+                $nodeMap[(string) ($node['id'] ?? $externalId)] = $dbId;
+                $nodeCount++;
             }
-            foreach ($lines as $line) {
-                if (!is_array($line) || !is_array($line['coordinates'] ?? null) || count($line['coordinates']) < 2) continue;
-                $db->table('network_map_lines')->insert([
-                    'name' => (string) ($line['name'] ?? 'Fiber Line'), 'path_type' => (string) ($line['path_type'] ?? 'fiber'),
-                    'color' => $line['color'] ?? null, 'coordinates' => json_encode($line['coordinates']),
-                    'notes' => $line['notes'] ?? null, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
-                ]);
+
+            $lineCount = 0;
+            foreach ($edges as $edge) {
+                if (!is_array($edge)) continue;
+                $edgeData = is_array($edge['data'] ?? null) ? $edge['data'] : $edge;
+                $sourceKey = (string) ($edge['source'] ?? $edgeData['source'] ?? '');
+                $targetKey = (string) ($edge['target'] ?? $edgeData['target'] ?? '');
+                $sourceId = $nodeMap[$sourceKey] ?? null;
+                $targetId = $nodeMap[$targetKey] ?? null;
+                $sourceNode = $sourceId ? $db->table('network_map_nodes')->where('id', $sourceId)->get()->getRowArray() : null;
+                $targetNode = $targetId ? $db->table('network_map_nodes')->where('id', $targetId)->get()->getRowArray() : null;
+
+                $rawPoints = $edgeData['waypoints'] ?? $edge['coordinates'] ?? [];
+                $coords = [];
+                if (is_array($rawPoints)) {
+                    foreach ($rawPoints as $point) {
+                        if (is_array($point) && isset($point[0], $point[1]) && is_numeric($point[0]) && is_numeric($point[1])) {
+                            $coords[] = ['lat' => (float) $point[0], 'lng' => (float) $point[1]];
+                        } elseif (is_array($point) && is_numeric($point['lat'] ?? null) && is_numeric($point['lng'] ?? null)) {
+                            $coords[] = ['lat' => (float) $point['lat'], 'lng' => (float) $point['lng']];
+                        }
+                    }
+                }
+                if ($sourceNode && $targetNode) {
+                    array_unshift($coords, ['lat' => (float) $sourceNode['latitude'], 'lng' => (float) $sourceNode['longitude']]);
+                    $coords[] = ['lat' => (float) $targetNode['latitude'], 'lng' => (float) $targetNode['longitude']];
+                    if ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp') {
+                        $db->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
+                    } elseif ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont') {
+                        $db->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
+                    }
+                }
+                if (count($coords) < 2) continue;
+
+                $pathType = (string) ($edgeData['fiberType'] ?? $edge['label'] ?? $edge['path_type'] ?? 'fiber');
+                if (!in_array($pathType, ['feeder', 'distribution', 'drop', 'fiber'], true)) $pathType = 'fiber';
+                $externalId = trim((string) ($edge['id'] ?? ''));
+                if ($externalId === '') $externalId = 'legacy-line-' . hash('sha256', json_encode($coords));
+                $styleColor = $edge['style']['stroke'] ?? $edge['color'] ?? null;
+                $row = [
+                    'name' => trim((string) ($edgeData['name'] ?? $edge['name'] ?? $edge['label'] ?? 'Fiber Line')) ?: 'Fiber Line',
+                    'path_type' => $pathType,
+                    'color' => is_string($styleColor) && preg_match('/^#[0-9a-fA-F]{6}$/', $styleColor) ? $styleColor : null,
+                    'coordinates' => json_encode($coords, JSON_THROW_ON_ERROR),
+                    'source_node_id' => $sourceId,
+                    'target_node_id' => $targetId,
+                    'distance_m' => isset($edgeData['distance']) && is_numeric($edgeData['distance']) ? max(0, (float) $edgeData['distance']) : null,
+                    'is_offline' => !empty($edgeData['isOffline']) ? 1 : 0,
+                    'notes' => trim((string) ($edgeData['notes'] ?? '')) ?: null,
+                    'external_id' => $externalId,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ];
+                $existingLine = $db->table('network_map_lines')->where('external_id', $externalId)->get()->getRowArray();
+                if ($existingLine) {
+                    $db->table('network_map_lines')->where('id', (int) $existingLine['id'])->update($row);
+                } else {
+                    $row['created_by'] = (int) (session('admin.id') ?? 0) ?: null;
+                    $row['created_at'] = date('Y-m-d H:i:s');
+                    $db->table('network_map_lines')->insert($row);
+                }
+                $lineCount++;
             }
+
+            $settings = is_array($d['settings'] ?? null) ? $d['settings'] : [];
+            if ($settings) {
+                $settingRow = [
+                    'center_latitude' => (float) ($settings['center_latitude'] ?? $settings['centerLat'] ?? -7.4572112),
+                    'center_longitude' => (float) ($settings['center_longitude'] ?? $settings['centerLng'] ?? 112.646278),
+                    'max_zoom_in' => (int) ($settings['max_zoom_in'] ?? $settings['maxZoomIn'] ?? 22),
+                    'max_zoom_out' => (int) ($settings['max_zoom_out'] ?? $settings['maxZoomOut'] ?? 15),
+                    'default_zoom' => (int) ($settings['default_zoom'] ?? $settings['defaultZoom'] ?? 18),
+                    'updated_by' => (int) (session('admin.id') ?? 0) ?: null,
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ];
+                $existingSettings = $db->table('network_map_settings')->orderBy('id', 'ASC')->get()->getRowArray();
+                if ($existingSettings) $db->table('network_map_settings')->where('id', (int) $existingSettings['id'])->update($settingRow);
+                else $db->table('network_map_settings')->insert($settingRow);
+            }
+
             $db->transCommit();
-            return $this->json(['success' => true, 'message' => 'Data peta berhasil diimpor.', 'nodes' => count($nodes), 'lines' => count($lines)]);
+            $this->audit('network_map.imported', session('admin.username'), ['nodes' => $nodeCount, 'lines' => $lineCount]);
+            return $this->json(['success' => true, 'message' => 'Impor selesai. ' . $nodeCount . ' lokasi dan ' . $lineCount . ' jalur diproses; data yang memiliki ID sama diperbarui, bukan digandakan.', 'nodes' => $nodeCount, 'lines' => $lineCount]);
         } catch (\Throwable $e) {
             $db->transRollback();
+            log_message('error', 'Network map import failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
-
 
 }
