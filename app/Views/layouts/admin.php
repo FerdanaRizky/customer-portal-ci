@@ -296,6 +296,19 @@ small{color:var(--muted)}
     min-width: 190px;
 }
 
+
+/* Unified admin action icon system */
+.ui-action-icon{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:0!important;border:1px solid transparent!important;border-radius:9px!important;line-height:1!important;vertical-align:middle!important;box-shadow:none!important}
+.ui-action-icon svg{width:17px!important;height:17px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;flex:none!important}
+.ui-action-icon[data-ui-action="refresh"]{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}
+.ui-action-icon[data-ui-action="view"],.ui-action-icon[data-ui-action="search"],.ui-action-icon[data-ui-action="zoom"],.ui-action-icon[data-ui-action="edit"]{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.ui-action-icon[data-ui-action="delete"]{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.ui-action-icon[data-ui-action="add"],.ui-action-icon[data-ui-action="save"]{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
+.ui-action-icon[data-ui-action="download"],.ui-action-icon[data-ui-action="export"],.ui-action-icon[data-ui-action="copy"]{background:#0d9488!important;color:#fff!important;border-color:#0d9488!important}
+.ui-action-icon[data-ui-action="settings"],.ui-action-icon[data-ui-action="more"]{background:#475569!important;color:#fff!important;border-color:#475569!important}
+.ui-action-icon:hover{filter:brightness(1.12)!important;transform:translateY(-1px)}
+.ui-action-icon:focus-visible{outline:2px solid var(--accent,#16c4b0)!important;outline-offset:2px!important}
+@media(max-width:640px){.ui-action-icon{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}.ui-action-icon svg{width:16px!important;height:16px!important}}
 </style>
 </head>
 <body>
@@ -1380,6 +1393,54 @@ init().catch(error=>{
  if(loginMsg) loginMsg.textContent=error.message;
 });
 
+
+/* Apply consistent Lucide-like SVG action icons to action controls in every admin table/menu. */
+(()=>{
+ const paths={
+  refresh:'<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  delete:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+  view:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+  zoom:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.8v6M7.8 10.8h6"/>',
+  add:'<path d="M12 5v14M5 12h14"/>',
+  save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  export:'<path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+ };
+ const infer=el=>{
+  const meta=[el.getAttribute('data-ui-action'),el.getAttribute('data-action'),el.getAttribute('title'),el.getAttribute('aria-label'),el.textContent].filter(Boolean).join(' ').toLowerCase();
+  if(/trash|delete|hapus|remove|\bdel\b|🗑|⌫/.test(meta))return 'delete';
+  if(/refresh|reload|sync|↻|⟳|⟲/.test(meta))return 'refresh';
+  if(/edit|ubah|pencil|✎|✏/.test(meta))return 'edit';
+  if(/zoom|crosshair|⌖/.test(meta))return 'zoom';
+  if(/search|cari|filter|⌕|🔍/.test(meta))return 'search';
+  if(/view|detail|lihat|open|eye|👁/.test(meta))return 'view';
+  if(/download|unduh/.test(meta))return 'download';
+  if(/export|ekspor/.test(meta))return 'export';
+  if(/copy|salin/.test(meta))return 'copy';
+  if(/setting|pengaturan|gear|⚙/.test(meta))return 'settings';
+  if(/add|tambah|create|plus|\+/.test(meta))return 'add';
+  if(/save|simpan/.test(meta))return 'save';
+  if(/more|lainnya|menu/.test(meta))return 'more';
+  return null;
+ };
+ const apply=()=>{
+  document.querySelectorAll('table tbody td:last-child button,table tbody td:last-child a,[data-icon-action]').forEach(el=>{
+   if(el.dataset.uiIconDone==='1')return;
+   const action=infer(el);if(!action||!paths[action])return;
+   el.dataset.uiIconDone='1';el.dataset.uiAction=action;el.classList.add('ui-action-icon');
+   if(!el.title)el.title=action.charAt(0).toUpperCase()+action.slice(1);
+   if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',el.title);
+   el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[action]+'</svg>';
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+ new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
