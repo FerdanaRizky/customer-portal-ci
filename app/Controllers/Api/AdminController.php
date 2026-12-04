@@ -944,7 +944,10 @@ class AdminController extends BaseController
             'genieacsUsername' => $store->getSecret('genieacs_username', ''),
             'genieacsPassword' => $store->getSecret('genieacs_password', ''),
             'gowaUsername' => $store->getSecret('gowa_username', ''),
-            'gowaPassword' => $store->getSecret('gowa_password', '')
+            'gowaPassword' => $store->getSecret('gowa_password', ''),
+            'telegramBotEnabled' => filter_var($store->get('telegram_bot_enabled', 'false'), FILTER_VALIDATE_BOOLEAN),
+            'telegramBotTokenConfigured' => $store->hasSecret('telegram_bot_token'),
+            'telegramAuthorizedChatIds' => $store->get('telegram_authorized_chat_ids', ''),
         ]);
     }
 
@@ -1136,7 +1139,8 @@ class AdminController extends BaseController
             'appUrl' => 'app_url',
             'genieacsUrl' => 'genieacs_url',
             'gowaBaseUrl' => 'gowa_base_url',
-            'gowaDeviceId' => 'gowa_device_id'
+            'gowaDeviceId' => 'gowa_device_id',
+            'telegramAuthorizedChatIds' => 'telegram_authorized_chat_ids'
         ];
 
         if (array_key_exists('hiosoUrl', $d)) {
@@ -1180,6 +1184,29 @@ class AdminController extends BaseController
             );
         }
 
+        if (array_key_exists('telegramBotEnabled', $d)) {
+            $enabled = filter_var($d['telegramBotEnabled'], FILTER_VALIDATE_BOOLEAN);
+            $chatIdsRaw = trim((string) ($d['telegramAuthorizedChatIds'] ?? $store->get('telegram_authorized_chat_ids', '')));
+            $chatIds = array_values(array_unique(array_filter(
+                array_map('trim', preg_split('/[,;\\s]+/', $chatIdsRaw, -1, PREG_SPLIT_NO_EMPTY) ?: []),
+                static fn ($id) => preg_match('/^-?\\d{1,20}$/', $id) === 1
+            )));
+            if (count($chatIds) > 10) {
+                return $this->json(['success' => false, 'message' => 'Maksimal 10 Authorized Chat IDs.'], 422);
+            }
+            $hasToken = $store->hasSecret('telegram_bot_token')
+                || (isset($d['telegramBotToken']) && trim((string) $d['telegramBotToken']) !== '');
+            if ($enabled && (!$hasToken || !$chatIds)) {
+                return $this->json(['success' => false, 'message' => 'Bot Token dan minimal satu Authorized Chat ID wajib tersedia sebelum bot diaktifkan.'], 422);
+            }
+            $store->set('telegram_bot_enabled', $enabled ? 'true' : 'false');
+            $store->set('telegram_authorized_chat_ids', implode(',', $chatIds));
+        }
+        if (!empty($d['clearTelegramBotToken'])) {
+            $store->setSecret('telegram_bot_token', null);
+            $store->set('telegram_bot_enabled', 'false');
+        }
+
         if (array_key_exists('forceHttps', $d)) {
             $value = filter_var(
                 $d['forceHttps'],
@@ -1195,7 +1222,8 @@ class AdminController extends BaseController
             'gowaUsername' => 'gowa_username',
             'gowaPassword' => 'gowa_password',
             'hiosoUsername' => 'hioso_username',
-            'hiosoPassword' => 'hioso_password'
+            'hiosoPassword' => 'hioso_password',
+            'telegramBotToken' => 'telegram_bot_token'
         ];
 
         foreach ($secretFields as $input => $key) {
@@ -1231,7 +1259,9 @@ class AdminController extends BaseController
                 'gowaBaseUrl',
                 'gowaDeviceId',
                 'hiosoUrl',
-                'portalDisplayConfig'
+                'portalDisplayConfig',
+                'telegramBotEnabled',
+                'telegramAuthorizedChatIds'
             ]
         ));
 
@@ -1248,6 +1278,30 @@ class AdminController extends BaseController
         );
 
         return $this->json(['success' => true]);
+    }
+
+    public function testTelegramBot()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        try {
+            $result = (new \\App\\Libraries\\TelegramBot())->test();
+            return $this->json([
+                'success' => true,
+                'message' => 'Token valid. Pesan uji berhasil dikirim ke ' . count($result['sent']) . ' Chat ID.',
+                'botUsername' => $result['botUsername'],
+                'sentCount' => count($result['sent']),
+                'failed' => $result['failed'],
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Telegram bot test failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     public function vendorParameterMappings($profileId)
