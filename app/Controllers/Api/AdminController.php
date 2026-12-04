@@ -1187,12 +1187,21 @@ class AdminController extends BaseController
         if (array_key_exists('telegramBotEnabled', $d)) {
             $enabled = filter_var($d['telegramBotEnabled'], FILTER_VALIDATE_BOOLEAN);
             $chatIdsRaw = trim((string) ($d['telegramAuthorizedChatIds'] ?? $store->get('telegram_authorized_chat_ids', '')));
-            $chatIds = array_values(array_unique(array_filter(
-                array_map('trim', preg_split('/[,;\\s]+/', $chatIdsRaw, -1, PREG_SPLIT_NO_EMPTY) ?: []),
-                static fn ($id) => preg_match('/^-?\\d{1,20}$/', $id) === 1
+            $chatIdParts = array_values(array_unique(array_map(
+                'trim',
+                preg_split('/[,;\\s]+/', $chatIdsRaw, -1, PREG_SPLIT_NO_EMPTY) ?: []
             )));
+            $invalidChatIds = array_filter($chatIdParts, static fn ($id) => preg_match('/^-?\\d{1,20}$/', $id) !== 1);
+            if ($invalidChatIds) {
+                return $this->json(['success' => false, 'message' => 'Authorized Chat IDs harus berupa angka dan dipisahkan dengan koma.'], 422);
+            }
+            $chatIds = $chatIdParts;
             if (count($chatIds) > 10) {
                 return $this->json(['success' => false, 'message' => 'Maksimal 10 Authorized Chat IDs.'], 422);
+            }
+            if (isset($d['telegramBotToken']) && trim((string) $d['telegramBotToken']) !== ''
+                && !preg_match('/^\\d{5,15}:[A-Za-z0-9_-]{20,}$/', trim((string) $d['telegramBotToken']))) {
+                return $this->json(['success' => false, 'message' => 'Format Bot Token tidak valid. Periksa kembali token dari @BotFather.'], 422);
             }
             $hasToken = $store->hasSecret('telegram_bot_token')
                 || (isset($d['telegramBotToken']) && trim((string) $d['telegramBotToken']) !== '');
