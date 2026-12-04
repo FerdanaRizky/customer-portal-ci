@@ -273,7 +273,7 @@ const nodePopup=n=>{
  }else{
   body=coords+'<section><b>Connected to ODCs:</b>'+list(kids)+'</section><div class="nm-pop-actions">'+action('✎ Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }
- return '<div class="nm-pop-card nm-pop-'+n.node_type+'"><div class="nm-pop-head"><span>'+labels[n.node_type]+'</span><button onclick="this.closest(\'.leaflet-popup\')._closeButton.click()">×</button></div><h3>'+esc(title)+'</h3>'+body+'</div>';
+ return '<div class="nm-pop-card nm-pop-'+n.node_type+'"><div class="nm-pop-head"><span>'+labels[n.node_type]+'</span></div><h3>'+esc(title)+'</h3>'+body+'</div>';
 };
 window.nmCopyText=t=>navigator.clipboard?.writeText(t).then(()=>toast('Koordinat disalin.'));
 window.nmCopyNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(!n)return;const p=parent(n);navigator.clipboard?.writeText([labels[n.node_type]+': '+n.name,'Koordinat: '+number(n.latitude,7)+', '+number(n.longitude,7),n.pppoe_username?'PPPoE: '+n.pppoe_username:'',p?'Connected from: '+p.name:''].filter(Boolean).join('\\n')).then(()=>toast('Informasi berhasil disalin.'));};
