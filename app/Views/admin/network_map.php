@@ -93,6 +93,7 @@
   <button class="nm-btn" style="background:#06b6d4" data-add-type="odp">＋ ODP</button>
   <button class="nm-btn" style="background:#16a34a" data-add-type="ont">＋ ONT</button>
   <button class="nm-btn" style="background:#4f46e5" id="nmDrawLine">ϟ Fiber Line</button>
+  <button class="nm-btn" style="background:#0f766e" id="nmSyncGenieacs">↻ Sync GenieACS</button>
  </div>
  <div class="nm-views">
   <button type="button" class="nm-view-btn active" data-view="map">▧ Map</button>
@@ -266,7 +267,7 @@ const nodePopup=n=>{
  let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
  if(n.node_type==='ont'){
   const last=device?.last_inform?new Date(device.last_inform):null;
-  body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||'Offline')+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+((device?.device_id||n.genieacs_device_id)?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="'+deviceDetailUrl(device?.device_id||n.genieacs_device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+((device?.device_id||n.genieacs_device_id)?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="'+deviceDetailUrl(device?.device_id||n.genieacs_device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }else if(n.node_type==='odp'||n.node_type==='odc'){
   const label=n.node_type==='odp'?'ONTs':'ODPs';
   body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-actions-stack">'+action('✎ Edit '+n.node_type.toUpperCase(),'#2f80ed','window.nmEditNode('+n.id+')')+'</div><div class="nm-pop-actions">'+action('◎ Edit Location','#16a34a','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
@@ -338,12 +339,28 @@ const setIdentifier=type=>{
  $('nmPppoeField').classList.toggle('nm-hidden',type!=='pppoe');
  $('nmSerialField').classList.toggle('nm-hidden',type!=='serial');
 };
-const populateOntOptions=()=>{
- const pppoe=$('nmPppoeOptions'),serial=$('nmSerialOptions');pppoe.replaceChildren();serial.replaceChildren();
+const populateOntOptions=(currentNode=null)=>{
+ const pppoe=$('nmPppoeOptions'),serial=$('nmSerialOptions'),deviceSelect=$('nmGenieacsDevice');
+ pppoe.replaceChildren();serial.replaceChildren();
  const accounts=[...new Set(data.genieacs_devices.map(d=>d.pppoe_username).filter(Boolean))];
  const serials=[...new Set(data.genieacs_devices.map(d=>d.serial_number).filter(Boolean))];
  accounts.forEach(v=>{const o=document.createElement('option');o.value=v;pppoe.append(o);});
  serials.forEach(v=>{const o=document.createElement('option');o.value=v;serial.append(o);});
+ deviceSelect.replaceChildren();
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih ONT dari GenieACS --';deviceSelect.append(placeholder);
+ const linkedIds=new Set(data.nodes.filter(n=>n.node_type==='ont'&&Number(n.id)!==Number(currentNode?.id||0)).map(n=>String(n.genieacs_device_id||'')).filter(Boolean));
+ const available=data.genieacs_devices.filter(d=>d.device_id&&!linkedIds.has(String(d.device_id)));
+ available.forEach(d=>{
+  const option=document.createElement('option');option.value=d.device_id;
+  option.textContent=(d.pppoe_username||d.serial_number||d.device_id)+' · '+(d.product_class||d.manufacturer||'ONT')+' · '+d.status;
+  deviceSelect.append(option);
+ });
+ const currentId=String(currentNode?.genieacs_device_id||'');
+ if(currentId&&!available.some(d=>String(d.device_id)===currentId)){
+  const missing=document.createElement('option');missing.value=currentId;missing.textContent='Perangkat terhubung (tidak ditemukan pada daftar ACS)';deviceSelect.append(missing);
+ }
+ deviceSelect.value=currentId;
+ $('nmGenieacsDeviceHelp').textContent=available.length+' perangkat GenieACS tersedia untuk dihubungkan.';
  $('nmPppoeCount').textContent=accounts.length+' akun PPPoE tersedia';
 };
 const openNodeForm=(node=null,type='server')=>{
@@ -359,7 +376,7 @@ const openNodeForm=(node=null,type='server')=>{
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
  $('nmPppoeField').classList.add('nm-hidden');$('nmSerialField').classList.add('nm-hidden');
  $('nmSplitter').value=node?.splitter_type||'1:8';
- populateOntOptions();
+ populateOntOptions(node);
  const identifier=node?.serial_number?'serial':'pppoe';
  setIdentifier(identifier);
  $('nmPppoe').value=node?.pppoe_username||'';
@@ -380,12 +397,23 @@ $('nmManualCoordinates').addEventListener('change',e=>setCoordinateEdit(e.target
 $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
 const matchOntDevice=(identifier,value)=>{
  const field=identifier==='pppoe'?'pppoe_username':'serial_number';
- const found=data.genieacs_devices.find(d=>String(d[field]||'').toLowerCase()===String(value||'').trim().toLowerCase());
+ const normalized=String(value||'').trim().toLowerCase();
+ const matches=normalized?data.genieacs_devices.filter(d=>String(d[field]||'').trim().toLowerCase()===normalized):[];
+ const found=matches.length===1?matches[0]:null;
  $('nmDeviceId').value=found?.device_id||'';
+ $('nmGenieacsDevice').value=found?.device_id||'';
  if(found&&identifier==='pppoe'&&found.serial_number)$('nmSerial').value=found.serial_number;
 };
 $('nmPppoe').addEventListener('input',e=>matchOntDevice('pppoe',e.target.value));
 $('nmSerial').addEventListener('input',e=>matchOntDevice('serial',e.target.value));
+$('nmGenieacsDevice').addEventListener('change',e=>{
+ const selected=data.genieacs_devices.find(d=>String(d.device_id)===String(e.target.value));
+ $('nmDeviceId').value=selected?.device_id||e.target.value||'';
+ if(!selected)return;
+ if(selected.pppoe_username){setIdentifier('pppoe');$('nmPppoe').value=selected.pppoe_username;}
+ if(selected.serial_number)$('nmSerial').value=selected.serial_number;
+ if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||selected.serial_number||'ONT '+selected.device_id;
+});
 map.on('click',event=>{
  if(drawMode){
   if(drawStep==='waypoints'){
@@ -505,6 +533,12 @@ async function load(){
  map.setView([Number(data.settings.center_latitude),Number(data.settings.center_longitude)],Number(data.settings.default_zoom));map.setMaxZoom(Number(data.settings.max_zoom_in));map.setMinZoom(Number(data.settings.max_zoom_out));
  renderAll();
 }
+$('nmSyncGenieacs')?.addEventListener('click',async()=>{
+ const button=$('nmSyncGenieacs');button.disabled=true;button.textContent='↻ Menyinkronkan...';
+ try{const result=await request('/sync-genieacs','POST',{});await load();toast(result.message||'Sinkronisasi GenieACS selesai.');}
+ catch(error){toast(error.message,true);}
+ finally{button.disabled=false;button.textContent='↻ Sync GenieACS';}
+});
 load().catch(e=>toast(e.message,true));
 })();
 </script>
