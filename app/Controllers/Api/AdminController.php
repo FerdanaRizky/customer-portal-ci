@@ -3855,11 +3855,11 @@ class AdminController extends BaseController
                 ->groupStart()->where('source_node_id', $id)->orWhere('target_node_id', $id)->groupEnd()
                 ->delete();
             $db->table('network_map_nodes')->where('id', $id)->delete();
-            if ($db->transStatus() === false) throw new \\RuntimeException('Gagal menghapus node Pemetaan Area.');
+            if ($db->transStatus() === false) throw new \RuntimeException('Gagal menghapus node Pemetaan Area.');
             $db->transCommit();
             $this->audit('network_map.node_deleted', session('admin.username'), ['id' => $id, 'type' => $node['node_type']]);
             return $this->json(['success' => true, 'message' => 'Lokasi dan jalur yang terhubung langsung berhasil dihapus.']);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', 'Network map node delete failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal menghapus lokasi. Periksa log aplikasi.'], 500);
