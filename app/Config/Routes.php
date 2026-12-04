@@ -61,6 +61,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('admin/settings', 'Api\\AdminController::settings');
     $routes->put('admin/settings', 'Api\\AdminController::saveSettings');
     $routes->post('admin/telegram/test', 'Api\\AdminController::testTelegramBot');
+    $routes->post('telegram/webhook', 'Api\\TelegramWebhookController::webhook');
     $routes->get('admin/acs/vendors', 'Api\\AdminController::vendorProfiles');
     $routes->post('admin/acs/vendors', 'Api\\AdminController::saveVendorProfile');
     $routes->delete('admin/acs/vendors/(:num)', 'Api\\AdminController::deleteVendorProfile/$1');
