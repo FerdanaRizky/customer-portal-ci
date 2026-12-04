@@ -3882,7 +3882,14 @@ class AdminController extends BaseController
             $id = (int) $db->insertID();
         }
         if ($sourceNode && $targetNode) {
-            db_connect()->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
+            // Satu node hanya boleh memiliki satu jalur masuk/parent aktif.
+            // Saat ONT dipindahkan ke ODP lain, jalur drop lama dilepas agar
+            // topologi dan daftar "Connected from" tidak menunjuk dua ODP.
+            $db->table('network_map_lines')
+                ->where('target_node_id', $targetId)
+                ->where('id !=', $id)
+                ->delete();
+            $db->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
         }
         return $this->json(['success' => true, 'id' => $id, 'message' => 'Jalur fiber berhasil disimpan.']);
     }
