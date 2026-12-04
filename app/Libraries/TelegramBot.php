@@ -146,7 +146,8 @@ class TelegramBot
         }
 
         $label = self::EVENT_LABELS[$event];
-        $actorText = trim((string) $actor);
+        // Do not disclose customer phone numbers in operational group notifications.
+        $actorText = str_starts_with($event, 'customer.') ? 'Pelanggan' : trim((string) $actor);
         $message = "🔔 Pesona Wifi\n{$label}";
         if ($actorText !== '') {
             $message .= "\nAktor: " . mb_substr($actorText, 0, 100);
