@@ -250,7 +250,7 @@ const parent=n=>data.nodes.find(x=>Number(x.id)===Number(n.parent_id));
 const dev=n=>{
  const devices=data.genieacs_devices||[];
  const id=String(n.genieacs_device_id||'').trim();
- if(id){const exact=devices.find(x=>String(x.device_id||'').trim()===id);if(exact)return exact;}
+ if(id){return devices.find(x=>String(x.device_id||'').trim()===id)||null;}
  const pppoe=String(n.pppoe_username||'').trim().toLowerCase();
  if(pppoe){const matches=devices.filter(x=>String(x.pppoe_username||'').trim().toLowerCase()===pppoe);if(matches.length===1)return matches[0];}
  const serial=String(n.serial_number||'').trim().toLowerCase();
@@ -270,7 +270,7 @@ const nodePopup=n=>{
  let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
  if(n.node_type==='ont'){
   const last=device?.last_inform?new Date(device.last_inform):null;
-  body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+((device?.device_id||n.genieacs_device_id)?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="'+deviceDetailUrl(device?.device_id||n.genieacs_device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+(device?.device_id?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="'+deviceDetailUrl(device.device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }else if(n.node_type==='odp'||n.node_type==='odc'){
   const label=n.node_type==='odp'?'ONTs':'ODPs';
   body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-actions-stack">'+action('✎ Edit '+n.node_type.toUpperCase(),'#2f80ed','window.nmEditNode('+n.id+')')+'</div><div class="nm-pop-actions">'+action('◎ Edit Location','#16a34a','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
@@ -414,6 +414,7 @@ $('nmGenieacsDevice').addEventListener('change',e=>{
  $('nmDeviceId').value=selected?.device_id||e.target.value||'';
  if(!selected)return;
  if(selected.pppoe_username){setIdentifier('pppoe');$('nmPppoe').value=selected.pppoe_username;}
+ else if(selected.serial_number){setIdentifier('serial');$('nmSerial').value=selected.serial_number;}
  if(selected.serial_number)$('nmSerial').value=selected.serial_number;
  if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||selected.serial_number||'ONT '+selected.device_id;
 });
@@ -435,11 +436,10 @@ $('nmCloseNode').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
  const id=Number($('nmNodeId').value)||0,type=$('nmNodeType').value;
- const identifier=$('nmIdentifierSegment').querySelector('[data-identifier].active')?.dataset.identifier||'pppoe';
- const pppoe=type==='ont'&&identifier==='pppoe'?$('nmPppoe').value.trim():'';
- const serial=type==='ont'&&identifier==='serial'?$('nmSerial').value.trim():'';
- if(type==='ont'&&!(pppoe||serial)){toast('Isi PPPoE atau Serial Number terlebih dahulu.',true);b.disabled=false;return;}
  const selectedDevice=data.genieacs_devices.find(d=>d.device_id===$('nmDeviceId').value);
+ const pppoe=type==='ont'?($('nmPppoe').value.trim()||selectedDevice?.pppoe_username||''):'';
+ const serial=type==='ont'?($('nmSerial').value.trim()||selectedDevice?.serial_number||''):'';
+ if(type==='ont'&&!(pppoe||serial)){toast('Pilih perangkat GenieACS atau isi PPPoE / Serial Number.',true);b.disabled=false;return;}
  const payload={node_type:type,name:$('nmNodeName').value.trim(),latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
