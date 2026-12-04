@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.1 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.2 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -94,8 +94,33 @@
         <div class="version-notes-body">
             <article class="version-release latest">
                 <div class="version-release-top">
-                    <div><span class="version-release-number">Versi 2.0.1</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <div><span class="version-release-number">Versi 2.0.2</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Integrasi Pemetaan Area dengan GenieACS</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
+                    <ul>
+                        <li>Tombol Sync GenieACS untuk menghubungkan node ONT lama ke perangkat GenieACS berdasarkan PPPoE atau Serial Number yang cocok secara unik.</li>
+                        <li>Form tambah ONT menyediakan pilihan perangkat langsung dari daftar GenieACS yang belum terhubung.</li>
+                        <li>Status hubungan ONT menampilkan kondisi terhubung, tidak ditemukan, belum terhubung, atau ACS tidak tersedia.</li>
+                        <li>Informasi PPPoE, RX Power, dan temperatur diambil dari GenieACS menggunakan path konfigurasi.</li>
+                    </ul>
+                </div>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan dan perubahan</h4>
+                    <ul>
+                        <li>GenieACS Device ID menjadi identitas utama; jika ID sudah tersimpan tetapi perangkat tidak ditemukan, sistem tidak mencari perangkat lain berdasarkan PPPoE atau Serial Number.</li>
+                        <li>Pencocokan otomatis hanya dilakukan jika hasilnya unik. Data yang ambigu dilewati untuk pemeriksaan manual.</li>
+                        <li>Memindahkan ONT melalui jalur Fiber Line memperbarui hubungan parent/ODP dan mengganti jalur masuk sebelumnya.</li>
+                        <li>Jika perangkat tidak ditemukan di GenieACS, node lokasi tetap tersimpan di peta dan tidak dihapus otomatis.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.1</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Riwayat versi dan catatan pembaruan</h3>
                 <div class="version-change-group">
@@ -109,7 +134,7 @@
                     <h4><span class="version-change-icon fixed">✓</span> Perubahan</h4>
                     <ul>
                         <li>Versi aplikasi ditampilkan dengan nomor versi yang jelas, bukan hanya kode commit.</li>
-                        <li>Versi 1.0.0 dipertahankan sebagai baseline sebelum pengembangan Versi 2.0.1</li>
+                        <li>Versi 1.0.0 dipertahankan sebagai baseline sebelum pengembangan Versi 2.x</li>
                     </ul>
                 </div>
             </article>
@@ -118,7 +143,7 @@
                     <div><span class="version-release-number">Versi 1.0.0</span><span class="version-release-date">Baseline</span></div>
                     <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
-                <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2.0.1 Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
+                <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2.x. Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
             </article>
         </div>
         <div class="version-notes-footer">
