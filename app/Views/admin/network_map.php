@@ -713,8 +713,18 @@ window.nmCreateFiberLine=sourceId=>{
  const targetTypeBySource={server:'odc',odc:'odp',odp:'ont'};
  const typeNames={feeder:'Feeder',distribution:'Distribution','drop':'Drop Core'};
  const targetType=targetTypeBySource[source.node_type];
- const targets=data.nodes.filter(n=>n.node_type===targetType&&Number(n.id)!==Number(source.id));
- if(!targets.length){toast('Belum ada '+labels[targetType]+' yang tersedia sebagai tujuan.',true);return;}
+ // Satu node tujuan hanya boleh dipakai satu kali pada jalur Fiber Line.
+ // Contoh: ODC yang sudah menjadi tujuan Feeder tidak muncul lagi di pilihan Server;
+ // ODP yang sudah menjadi tujuan Distribution tidak muncul lagi di pilihan ODC.
+ const alreadyConnectedTargetIds=new Set((data.lines||[])
+  .map(line=>Number(line.target_node_id))
+  .filter(id=>Number.isFinite(id)&&id>0));
+ const targets=data.nodes.filter(n=>
+  n.node_type===targetType&&
+  Number(n.id)!==Number(source.id)&&
+  !alreadyConnectedTargetIds.has(Number(n.id))
+ );
+ if(!targets.length){toast('Semua '+labels[targetType]+' sudah memiliki Fiber Line atau belum tersedia.',true);return;}
  closeLine();
  $('nmLineForm').reset();
  $('nmLineType').value=typeBySource[source.node_type];
