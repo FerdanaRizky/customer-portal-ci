@@ -64,6 +64,8 @@
 .nm-dialog-body{padding:22px 24px;display:grid;gap:16px}
 .nm-dialog-foot{display:flex;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid var(--nm-line);position:sticky;bottom:0;background:var(--surface)}
 .nm-dialog-body .nm-field label{font-size:14px;color:var(--text);font-weight:600}
+.nm-name-display{width:100%;box-sizing:border-box;min-height:48px;padding:13px 14px;border:1px solid var(--nm-line);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;line-height:20px;overflow-wrap:anywhere;cursor:default;user-select:text}
+.nm-name-display.nm-hidden{display:none!important}
 .nm-dialog-body .nm-field label b{color:#ef4444}
 .nm-dialog-body .nm-field input,.nm-dialog-body .nm-field select,.nm-dialog-body .nm-field textarea{padding:13px 14px;border-radius:10px;background:var(--bg);font-size:14px;min-height:48px}
 .nm-dialog-body .nm-field textarea{min-height:112px}
@@ -213,7 +215,7 @@
   <div class="nm-dialog-head"><h2 id="nmNodeTitle">Add New Server</h2><button type="button" class="nm-close" id="nmCloseNode" aria-label="Tutup">×</button></div>
   <input type="hidden" id="nmNodeId"><input type="hidden" id="nmNodeType">
   <div class="nm-dialog-body">
-   <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"></div>
+   <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"><div id="nmNodeNameDisplay" class="nm-name-display nm-hidden" aria-live="polite">—</div></div>
    <div class="nm-field nm-hidden" id="nmSplitterField"><label for="nmSplitter">Splitter Type <b>*</b></label><select id="nmSplitter"><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8" selected>1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></div>
    <div class="nm-field nm-hidden" id="nmOntIdentifierField">
     <label for="nmGenieacsDevice">Pilih Akun PPPoE <b>*</b></label>
@@ -530,9 +532,15 @@ const openNodeForm=(node=null,type='server')=>{
  const title={server:'Server',odc:'ODC',odp:'ODP',ont:'ONT'};
  $('nmNodeTitle').textContent=(node?'Edit ':'Add New ')+title[nodeType];
  $('nmNameLabel').innerHTML=title[nodeType]+' Name <b>*</b>';
- $('nmNodeName').readOnly=false;
- $('nmNodeName').placeholder=nodeType==='ont'?'Masukkan nama ONT':(nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name');
+ const ontNameDisplay=nodeType==='ont';
+ $('nmNodeName').type=ontNameDisplay?'hidden':'text';
+ $('nmNodeName').required=!ontNameDisplay;
+ $('nmNodeName').placeholder=nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name';
  $('nmNodeName').value=node?.name||'';
+ $('nmNodeNameDisplay').classList.toggle('nm-hidden',!ontNameDisplay);
+ $('nmNodeNameDisplay').textContent=node?.name||'Pilih akun PPPoE untuk menampilkan nama ONT';
+ $('nmNameLabel').removeAttribute('for');
+ if(!ontNameDisplay)$('nmNameLabel').setAttribute('for','nmNodeName');
  $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
  $('nmGenieacsDevice').disabled=nodeType!=='ont';
@@ -568,6 +576,7 @@ $('nmGenieacsDevice').addEventListener('change',e=>{
  const selected=data.genieacs_devices.find(d=>String(d.device_id)===String(e.target.value));
  $('nmDeviceId').value=selected?.device_id||e.target.value||'';
  $('nmNodeName').value=selected?.pppoe_username||'';
+ $('nmNodeNameDisplay').textContent=selected?.pppoe_username||'Pilih akun PPPoE untuk menampilkan nama ONT';
 });
 map.on('click',event=>{
  if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
