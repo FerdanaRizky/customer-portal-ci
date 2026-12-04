@@ -34,5 +34,15 @@ class PortalModel extends Model
             'ip_address' => service('request')->getIPAddress(),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+
+        // Telegram delivery is best-effort and only announces the service allowlist.
+        // OTP, login failures, passwords, tokens, and raw audit details are never sent.
+        try {
+            (new \\App\\Libraries\\TelegramBot())->notify($event, $actor);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Telegram audit notification hook failed: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
