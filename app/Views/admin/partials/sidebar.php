@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.6 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.7 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -93,6 +93,28 @@
         </div>
         <div class="version-notes-body">
             <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.7</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Penyempurnaan Tampilan Pemetaan Area</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan</h4>
+                    <ul>
+                        <li>Nilai RX Power ONT yang berasal dari perangkat GenieACS dikirim langsung bersama data node peta agar pewarnaan marker memakai nilai perangkat yang terhubung.</li>
+                        <li>Nilai RX Power positif yang dikirim tanpa tanda minus dinormalisasi ke format dBm optik negatif sebelum menentukan warna marker.</li>
+                        <li>Fiber Line mendukung beberapa format nama koordinat lama dan baru, serta memakai lapisan kontras dan label nama agar lebih mudah dibaca.</li>
+                        <li>Peta dibuka dengan tampilan Satelit secara default.</li>
+                    </ul>
+                </div>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
+                    <ul>
+                        <li>Panel Filter Tampilan dapat disembunyikan dan ditampilkan kembali melalui tombol judul panel.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.6</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
