@@ -161,7 +161,7 @@ class TelegramBot
             ];
             try {
                 $this->request('setWebhook', $payload);
-            } catch (\\RuntimeException $e) {
+            } catch (\RuntimeException $e) {
                 if (!str_contains($e->getMessage(), 'terminated by other setWebhook')) {
                     throw $e;
                 }
