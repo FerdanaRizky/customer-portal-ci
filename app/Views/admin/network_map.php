@@ -317,7 +317,7 @@ const number=(v,d=5)=>Number(v||0).toFixed(d);
 const getOntRxPower=node=>{
  const device=dev(node);
  const raw=device?.rx_power??node.rx_power??'';
- const match=String(raw).replace(',','.').match(/-?\\d+(?:\\.\\d+)?/);
+ const match=String(raw).replace(',','.').match(/-?\d+(?:\.\d+)?/);
  return match?Number(match[0]):null;
 };
 const getOntRxColor=node=>{
