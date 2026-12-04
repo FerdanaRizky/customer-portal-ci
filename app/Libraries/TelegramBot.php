@@ -97,39 +97,35 @@ class TelegramBot
         return $decoded;
     }
 
-    /** Validate token with Telegram getMe and send an explicit test message to authorized chats. */
+    /** Validate token and register the HTTPS webhook for interactive Telegram updates. */
     public function test(): array
     {
         $me = $this->request('getMe');
         $bot = $me['result'] ?? [];
         $ids = $this->chatIds();
         if (!$ids) {
-            throw new \RuntimeException('Authorized Chat IDs belum diisi.');
+            throw new \\RuntimeException('Authorized Chat IDs belum diisi.');
         }
 
-        $sent = [];
-        $failed = [];
-        foreach ($ids as $chatId) {
-            try {
-                $this->request('sendMessage', [
-                    'chat_id' => $chatId,
-                    'text' => "✅ Test Telegram Bot Pesona Wifi berhasil.\nBot: @" . (string) ($bot['username'] ?? 'bot'),
-                ]);
-                $sent[] = $chatId;
-            } catch (Throwable $e) {
-                $failed[] = ['chatId' => $chatId, 'message' => $e->getMessage()];
-            }
+        $token = $this->token();
+        $store = new ConfigStore();
+        $baseUrl = rtrim((string) ($store->get('app_url', '') ?: config('App')->baseURL), '/');
+        if (!preg_match('~^https://[^/]+(?:/.*)?$~i', $baseUrl)) {
+            throw new \\RuntimeException('URL aplikasi HTTPS belum dikonfigurasi. Isi App URL pada Pengaturan sebelum mengaktifkan Telegram Bot.');
         }
 
-        if (!$sent) {
-            $detail = $failed[0]['message'] ?? 'Tidak ada Chat ID yang berhasil menerima pesan.';
-            throw new \RuntimeException('Token valid, tetapi pesan uji gagal dikirim: ' . $detail);
-        }
+        $secret = hash('sha256', $token . (string) config('Encryption')->key);
+        $this->request('setWebhook', [
+            'url' => $baseUrl . '/api/telegram/webhook',
+            'secret_token' => $secret,
+            'allowed_updates' => ['message', 'callback_query'],
+            'drop_pending_updates' => true,
+        ]);
 
         return [
             'botUsername' => (string) ($bot['username'] ?? ''),
-            'sent' => $sent,
-            'failed' => $failed,
+            'webhookUrl' => $baseUrl . '/api/telegram/webhook',
+            'authorizedChats' => count($ids),
         ];
     }
 
