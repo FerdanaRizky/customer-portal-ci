@@ -224,10 +224,12 @@
    <label><input type="checkbox" data-layer-filter="lines" checked><span class="nm-legend-dot" style="background:#7c3aed"></span> Fiber Lines</label>
    <div style="border-top:1px solid var(--nm-line);margin-top:8px;padding-top:8px">
     <strong style="font-size:10px;color:var(--muted)">Kondisi RX Power ONT</strong>
-    <label><span class="nm-legend-dot" style="background:#16a34a"></span> Normal: ≥ -25 dBm</label>
-    <label><span class="nm-legend-dot" style="background:#eab308"></span> Lemah: -27 s.d. &lt; -25 dBm</label>
-    <label><span class="nm-legend-dot" style="background:#dc2626"></span> Kritis: &lt; -27 dBm</label>
-    <label><span class="nm-legend-dot" style="background:#64748b"></span> Data RX belum tersedia</label>
+    <div id="nmRxPowerLegend">
+     <label><span class="nm-legend-dot" style="background:#16a34a"></span> Excellent: ≥ -25 dBm</label>
+     <label><span class="nm-legend-dot" style="background:#eab308"></span> Fair: -26 s.d. &lt; -25 dBm</label>
+     <label><span class="nm-legend-dot" style="background:#dc2626"></span> Poor: &lt; -26 dBm</label>
+     <label><span class="nm-legend-dot" style="background:#64748b"></span> Data RX belum tersedia</label>
+    </div>
    </div>
    </div>
   </div>
@@ -329,7 +331,7 @@ const apiBase="<?= site_url('api/admin/network-map') ?>";
 const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
 const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
-let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
+let data={nodes:[],lines:[],genieacs_devices:[],rx_power_ranges:{excellent:-25,fair:-26},settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
 let markers=[],lineLayers=[],drawnPoints=[],waypointMarkers=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source',editingLineId=null;
 const $=id=>root.querySelector('#'+id)||document.getElementById(id);
 // Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
@@ -418,12 +420,21 @@ const getOntRxPower=node=>{
  if(value>0&&value<=50)value=-value;
  return Number.isFinite(value)?value:null;
 };
+const getRxPowerRanges=()=>({excellent:Number(data.rx_power_ranges?.excellent??-25),fair:Number(data.rx_power_ranges?.fair??-26)});
 const getOntRxColor=node=>{
- const rx=getOntRxPower(node);
+ const rx=getOntRxPower(node),ranges=getRxPowerRanges();
  if(rx===null||!Number.isFinite(rx))return '#64748b';
- if(rx>=-25)return '#16a34a';
- if(rx>=-27)return '#eab308';
+ if(rx>=ranges.excellent)return '#16a34a';
+ if(rx>=ranges.fair)return '#eab308';
  return '#dc2626';
+};
+const renderRxPowerLegend=()=>{
+ const el=$('nmRxPowerLegend');if(!el)return;
+ const ranges=getRxPowerRanges(),fmt=v=>Number.isInteger(v)?String(v):String(v);
+ el.innerHTML='<label><span class="nm-legend-dot" style="background:#16a34a"></span> Excellent: ≥ '+fmt(ranges.excellent)+' dBm</label>'+
+ '<label><span class="nm-legend-dot" style="background:#eab308"></span> Fair: ≥ '+fmt(ranges.fair)+' s.d. &lt; '+fmt(ranges.excellent)+' dBm</label>'+
+ '<label><span class="nm-legend-dot" style="background:#dc2626"></span> Poor: &lt; '+fmt(ranges.fair)+' dBm</label>'+
+ '<label><span class="nm-legend-dot" style="background:#64748b"></span> Data RX belum tersedia</label>';
 };
 const children=n=>data.nodes.filter(x=>Number(x.parent_id)===Number(n.id));
 const parent=n=>data.nodes.find(x=>Number(x.id)===Number(n.parent_id));
@@ -885,7 +896,7 @@ $('nmImportFile').addEventListener('change',async e=>{
 });
 $('nmResetView').addEventListener('click',()=>{$('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;toast('Form pengaturan dikembalikan ke nilai tersimpan.');});
 async function load(){
- const r=await request('');data.nodes=Array.isArray(r.nodes)?r.nodes:[];data.lines=Array.isArray(r.lines)?r.lines:[];data.genieacs_devices=Array.isArray(r.genieacs_devices)?r.genieacs_devices:[];data.settings={...data.settings,...(r.settings||{})};
+ const r=await request('');data.nodes=Array.isArray(r.nodes)?r.nodes:[];data.lines=Array.isArray(r.lines)?r.lines:[];data.genieacs_devices=Array.isArray(r.genieacs_devices)?r.genieacs_devices:[];data.rx_power_ranges={...data.rx_power_ranges,...(r.rx_power_ranges||{})};data.settings={...data.settings,...(r.settings||{})};renderRxPowerLegend();
  $('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;
  map.setView([Number(data.settings.center_latitude),Number(data.settings.center_longitude)],Number(data.settings.default_zoom));map.setMaxZoom(Number(data.settings.max_zoom_in));map.setMinZoom(Number(data.settings.max_zoom_out));
  renderAll();
