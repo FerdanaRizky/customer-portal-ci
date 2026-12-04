@@ -471,14 +471,16 @@ root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>s
 $('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
-root.querySelectorAll('.nm-modal').forEach(modal=>{
- modal.addEventListener('click',event=>{if(event.target===modal)closeModal(modal);});
-});
-document.addEventListener('keydown',event=>{
+// Modal dipindahkan ke document.body, gunakan listener global agar backdrop dan Esc selalu terdeteksi.
+document.addEventListener('click',event=>{
+ const target=event.target;
+ if(target instanceof Element && target.classList.contains('nm-modal') && target.classList.contains('open'))closeModal(target);
+},true);
+window.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- const activeModal=root.querySelector('.nm-modal.open');
+ const activeModal=document.querySelector('.nm-modal.open');
  if(activeModal)closeModal(activeModal);
-});
+},true);
 const openCoordinatePicker=()=>{
  const lat=Number($('nmNodeLat').value),lng=Number($('nmNodeLng').value);
  const initial=Number.isFinite(lat)&&Number.isFinite(lng)&&$('nmNodeLat').value!==''&&$('nmNodeLng').value!==''?L.latLng(lat,lng):map.getCenter();
@@ -528,10 +530,13 @@ const openNodeForm=(node=null,type='server')=>{
  const title={server:'Server',odc:'ODC',odp:'ODP',ont:'ONT'};
  $('nmNodeTitle').textContent=(node?'Edit ':'Add New ')+title[nodeType];
  $('nmNameLabel').innerHTML=title[nodeType]+' Name <b>*</b>';
- $('nmNodeName').placeholder=nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name';
+ $('nmNodeName').readOnly=nodeType==='ont';
+ $('nmNodeName').placeholder=nodeType==='ont'?'Nama otomatis dari akun PPPoE':(nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name');
  $('nmNodeName').value=node?.name||'';
  $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
+ $('nmGenieacsDevice').disabled=nodeType!=='ont';
+ $('nmGenieacsDevice').required=nodeType==='ont';
  $('nmSplitter').value=node?.splitter_type||'1:8';
  populateOntOptions(node);
  $('nmDeviceId').value=node?.genieacs_device_id||'';
@@ -562,7 +567,7 @@ root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',(
 $('nmGenieacsDevice').addEventListener('change',e=>{
  const selected=data.genieacs_devices.find(d=>String(d.device_id)===String(e.target.value));
  $('nmDeviceId').value=selected?.device_id||e.target.value||'';
- if(selected&&!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||'ONT '+selected.device_id;
+ $('nmNodeName').value=selected?.pppoe_username||'';
 });
 map.on('click',event=>{
  if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
