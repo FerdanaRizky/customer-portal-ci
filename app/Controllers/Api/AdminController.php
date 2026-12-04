@@ -3576,7 +3576,7 @@ class AdminController extends BaseController
         if ($r = $this->guard()) return $r;
 
         try {
-            $client = new \\App\\Libraries\\GenieAcsClient();
+            $client = new \App\Libraries\GenieAcsClient();
             $projection = '_id,_deviceId,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username';
             $rawDevices = $client->request('GET', 'devices/?projection=' . $projection);
             if (!is_array($rawDevices)) {
