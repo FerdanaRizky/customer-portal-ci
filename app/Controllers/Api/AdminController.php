@@ -3520,7 +3520,7 @@ class AdminController extends BaseController
                         'last_inform' => (string) ($device['_lastInform'] ?? ''),
                         'status' => !empty($device['_lastInform']) && (time() - strtotime((string) $device['_lastInform'])) <= 300 ? 'Online' : 'Offline',
                         'rx_power' => '',
-                        'temperature' => '',
+                        'temperature' => $read($info['Temperature'] ?? ''),
                     ];
                 }
             } catch (\Throwable $e) {
