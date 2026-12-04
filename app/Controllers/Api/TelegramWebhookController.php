@@ -177,7 +177,7 @@ final class TelegramWebhookController extends BaseController
         return $acs->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters');
     }
 
-    private function listDevices(string $chatId, bool $offline = false, ?string $odp = null): void
+    private function listDevices(string $chatId, bool $offline = false, ?string $odp = null, int $page = 1): void
     {
         $devices = $this->fetchDevices();
         $threshold = (float) ((new ConfigStore())->get('ont_refresh_intervals', '') ? ((json_decode((new ConfigStore())->get('ont_refresh_intervals', ''), true)['onlineThreshold'] ?? 10)) : 10);
@@ -187,6 +187,10 @@ final class TelegramWebhookController extends BaseController
             $last = strtotime((string) ($device['_lastInform'] ?? '')) ?: 0;
             $isOffline = $last === 0 || (time() - $last) > max(60, $threshold * 60);
             if ($offline && !$isOffline) continue;
+            if ($odp !== null) {
+                $mapped = db_connect()->table('network_map_nodes')->where('node_type', 'ont')->where('genieacs_device_id', (string) $device['_id'])->get()->getRowArray();
+                if (!$mapped || (int) ($mapped['parent_id'] ?? 0) !== (int) $odp) continue;
+            }
             $id = (string) $device['_id'];
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
@@ -240,6 +244,11 @@ final class TelegramWebhookController extends BaseController
 
     private function handleAction(string $chatId, string $action): void
     {
+        if (str_starts_with($action, 'page:')) {
+            $parts = explode(':', $action);
+            $this->listDevices($chatId, ($parts[1] ?? '') === 'offline', null, (int) ($parts[2] ?? 1));
+            return;
+        }
         if (str_starts_with($action, 'device:')) {
             $id = base64_decode(substr($action, 7), true);
             if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id);
