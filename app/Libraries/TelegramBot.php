@@ -130,7 +130,7 @@ class TelegramBot
         return $decoded;
     }
 
-    /** Validate token and register the HTTPS webhook for interactive Telegram updates. */
+    /** Validate token, synchronize the webhook secret, and verify Telegram's stored webhook URL. */
     public function test(): array
     {
         $me = $this->request('getMe');
@@ -149,42 +149,70 @@ class TelegramBot
 
         $secret = hash('sha256', $token . (string) config('Encryption')->key);
         $webhookUrl = $baseUrl . '/api/telegram/webhook';
-        $current = $this->request('getWebhookInfo');
-        $currentUrl = (string) ($current['result']['url'] ?? '');
+        $payload = [
+            'url' => $webhookUrl,
+            'secret_token' => $secret,
+            'allowed_updates' => ['message', 'callback_query'],
+            'drop_pending_updates' => false,
+        ];
 
-        if (!hash_equals($webhookUrl, $currentUrl)) {
-            $payload = [
-                'url' => $webhookUrl,
-                'secret_token' => $secret,
-                'allowed_updates' => ['message', 'callback_query'],
-                'drop_pending_updates' => false,
-            ];
+        // Always synchronize the secret too: getWebhookInfo does not expose the stored secret.
+        $setResult = null;
+        $lastSetError = null;
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
             try {
-                $this->request('setWebhook', $payload);
+                $setResult = $this->request('setWebhook', $payload);
+                $lastSetError = null;
+                break;
             } catch (\RuntimeException $e) {
-                if (!str_contains($e->getMessage(), 'terminated by other setWebhook')) {
+                $lastSetError = $e;
+                if (!str_contains($e->getMessage(), 'terminated by other setWebhook') || $attempt === 3) {
                     throw $e;
                 }
-                // Another request may be registering this bot at the same time.
-                usleep(500000);
-                $latest = $this->request('getWebhookInfo');
-                if (!hash_equals($webhookUrl, (string) ($latest['result']['url'] ?? ''))) {
-                    $this->request('setWebhook', $payload);
-                }
+                usleep(700000);
             }
         }
 
-        $webhookInfo = $this->request('getWebhookInfo')['result'] ?? [];
+        if ($setResult === null && $lastSetError !== null) {
+            throw new \RuntimeException('Telegram belum dapat memasang webhook setelah 3 percobaan: ' . $lastSetError->getMessage(), 0, $lastSetError);
+        }
+
+        // Telegram must report the exact URL back. Do not show success on an empty or stale URL.
+        $webhookInfo = [];
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $infoResponse = $this->request('getWebhookInfo');
+            $webhookInfo = $infoResponse['result'] ?? [];
+            $actualUrl = (string) ($webhookInfo['url'] ?? '');
+            if ($actualUrl !== '' && hash_equals($webhookUrl, $actualUrl)) {
+                break;
+            }
+            if ($attempt < 3) {
+                usleep(500000);
+            }
+        }
+
+        $actualUrl = (string) ($webhookInfo['url'] ?? '');
+        if ($actualUrl === '' || !hash_equals($webhookUrl, $actualUrl)) {
+            $detail = $actualUrl === '' ? 'Telegram mengembalikan URL webhook kosong.' : 'URL webhook Telegram berbeda dari URL aplikasi: ' . $actualUrl;
+            $lastError = trim((string) ($webhookInfo['last_error_message'] ?? ''));
+            if ($lastError !== '') {
+                $detail .= ' Pesan error Telegram: ' . $lastError;
+            }
+            throw new \RuntimeException('Webhook belum terpasang dengan benar. ' . $detail);
+        }
+
         return [
             'botUsername' => (string) ($bot['username'] ?? ''),
             'webhookUrl' => $webhookUrl,
             'authorizedChats' => count($ids),
             'webhookInfo' => [
-                'url' => (string) ($webhookInfo['url'] ?? ''),
+                'url' => $actualUrl,
                 'pendingUpdateCount' => (int) ($webhookInfo['pending_update_count'] ?? 0),
                 'lastErrorDate' => (int) ($webhookInfo['last_error_date'] ?? 0),
                 'lastErrorMessage' => (string) ($webhookInfo['last_error_message'] ?? ''),
                 'maxConnections' => (int) ($webhookInfo['max_connections'] ?? 0),
+                'ipAddress' => (string) ($webhookInfo['ip_address'] ?? ''),
+                'allowedUpdates' => $webhookInfo['allowed_updates'] ?? [],
             ],
         ];
     }
