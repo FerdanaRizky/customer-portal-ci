@@ -136,6 +136,13 @@
    <label><input type="checkbox" data-layer-filter="odp" checked><span class="nm-legend-dot" style="background:#06b6d4"></span> ODP Boxes</label>
    <label><input type="checkbox" data-layer-filter="ont" checked><span class="nm-legend-dot" style="background:#16a34a"></span> ONT Devices</label>
    <label><input type="checkbox" data-layer-filter="lines" checked><span class="nm-legend-dot" style="background:#7c3aed"></span> Fiber Lines</label>
+   <div style="border-top:1px solid var(--nm-line);margin-top:8px;padding-top:8px">
+    <strong style="font-size:10px;color:var(--muted)">Kondisi RX Power ONT</strong>
+    <label><span class="nm-legend-dot" style="background:#16a34a"></span> Normal: ≥ -25 dBm</label>
+    <label><span class="nm-legend-dot" style="background:#eab308"></span> Lemah: -27 s.d. &lt; -25 dBm</label>
+    <label><span class="nm-legend-dot" style="background:#dc2626"></span> Kritis: &lt; -27 dBm</label>
+    <label><span class="nm-legend-dot" style="background:#64748b"></span> Data RX belum tersedia</label>
+   </div>
   </div>
  </div>
  <div class="nm-stats" id="nmStats">
@@ -307,6 +314,19 @@ const request=async(path,method='GET',body=null)=>{
  if(!response.ok||!result.success)throw new Error(result.message||('HTTP '+response.status));return result;
 };
 const number=(v,d=5)=>Number(v||0).toFixed(d);
+const getOntRxPower=node=>{
+ const device=dev(node);
+ const raw=device?.rx_power??node.rx_power??'';
+ const match=String(raw).replace(',','.').match(/-?\\d+(?:\\.\\d+)?/);
+ return match?Number(match[0]):null;
+};
+const getOntRxColor=node=>{
+ const rx=getOntRxPower(node);
+ if(rx===null||!Number.isFinite(rx))return '#64748b';
+ if(rx>=-25)return '#16a34a';
+ if(rx>=-27)return '#eab308';
+ return '#dc2626';
+};
 const children=n=>data.nodes.filter(x=>Number(x.parent_id)===Number(n.id));
 const parent=n=>data.nodes.find(x=>Number(x.id)===Number(n.parent_id));
 const dev=n=>{
@@ -355,7 +375,10 @@ const renderMap=()=>{
  const visible=filteredNodes();
  visible.forEach(node=>{
   const layer=layers[node.node_type];if(!layer)return;
-  const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  const markerColor=node.node_type==='ont'?getOntRxColor(node):colors[node.node_type];
+  const markerRx=node.node_type==='ont'?getOntRxPower(node):null;
+  const markerTitle=node.node_type==='ont'?(markerRx===null?'RX Power tidak tersedia':('RX Power '+markerRx+' dBm')):labels[node.node_type];
+  const icon=L.divIcon({className:'',html:'<div class="nm-marker" title="'+esc(markerTitle)+'" aria-label="'+esc(markerTitle)+'" style="background:'+markerColor+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node),{maxWidth:320,minWidth:250});
   marker._nmNodeId=Number(node.id);
   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
