@@ -3621,17 +3621,22 @@ class AdminController extends BaseController
                 if (!$matches && $serial !== '') {
                     $matches = array_values(array_filter($acsDevices, static fn ($device) => mb_strtolower($device['serial']) === $serial));
                 }
-                $matches = array_values(array_filter($matches, static fn ($device) => !isset($alreadyLinked[$device['id']])));
+                if (count($matches) > 1) {
+                    $ambiguous++;
+                    continue;
+                }
                 if (count($matches) === 1) {
                     $deviceId = $matches[0]['id'];
+                    if (isset($alreadyLinked[$deviceId])) {
+                        $ambiguous++;
+                        continue;
+                    }
                     $db->table('network_map_nodes')->where('id', (int) $node['id'])->update([
                         'genieacs_device_id' => $deviceId,
                         'updated_at' => date('Y-m-d H:i:s'),
                     ]);
                     $alreadyLinked[$deviceId] = true;
                     $linked++;
-                } elseif (count($matches) > 1) {
-                    $ambiguous++;
                 } else {
                     $notMatched++;
                 }
