@@ -43,7 +43,15 @@
 .nm-modal.open{display:flex}
 .nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
 .nm-dialog h2{font-size:17px;margin:0 0 16px}
-.nm-node-dialog{padding:0;width:min(100%,560px);border-radius:13px;background:var(--surface)}
+.nm-modal{align-items:center}
+.nm-node-dialog{padding:0;width:min(100%,560px);border-radius:13px;background:#fff;color:#1e293b;border:1px solid #e2e8f0}
+.nm-node-dialog .nm-dialog-head,.nm-node-dialog .nm-dialog-foot{background:#fff;border-color:#e2e8f0}
+.nm-node-dialog .nm-dialog-body .nm-field label{color:#334155}
+.nm-node-dialog .nm-dialog-body .nm-field input,.nm-node-dialog .nm-dialog-body .nm-field select,.nm-node-dialog .nm-dialog-body .nm-field textarea{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
+.nm-node-dialog .nm-coordinate-toggle label{color:#334155}
+.nm-node-dialog .nm-close{color:#94a3b8}
+.nm-node-dialog .nm-view-btn{background:#fff;color:#334155;border-color:#cbd5e1}
+.nm-node-dialog .nm-help{color:#64748b}
 .nm-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--nm-line)}
 .nm-dialog-head h2{font-size:20px;margin:0;font-weight:800}
 .nm-close{border:0;background:transparent;color:var(--muted);font-size:28px;line-height:1;cursor:pointer;padding:0 2px}
@@ -154,7 +162,7 @@
    <button class="nm-btn" style="background:#dc2626;justify-content:center" id="nmResetView">↻ Reset View</button>
    <input type="file" id="nmImportFile" accept="application/json,.json" hidden>
   </div>
-  <p class="nm-note">Export/Import menyimpan node Server/OLT, ODC, ODP, ONT, jalur fiber, dan pengaturan peta. Import menambahkan data ke data yang sudah ada, bukan menghapus data lama.</p>
+  <p class="nm-note">Export/Import menyimpan node Server/OLT, ODC, ODP, ONT, jalur fiber, dan pengaturan peta. Import mempertahankan data lama dan memperbarui data yang memiliki ID sumber atau lokasi/jalur yang sama.</p>
  </section>
 </div>
 
