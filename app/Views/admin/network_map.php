@@ -348,6 +348,7 @@ map.on('click',event=>{
  if(active&&!$('nmManualCoordinates').checked){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
 });
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
+$('nmNodeModal').addEventListener('click',event=>{if(event.target===$('nmNodeModal')&&!$('nmManualCoordinates').checked){const point=map.mouseEventToLatLng(event);$('nmNodeLat').value=point.lat.toFixed(7);$('nmNodeLng').value=point.lng.toFixed(7);}});
 $('nmCloseNode').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
@@ -398,7 +399,6 @@ const selectLineNode=node=>{
   toast('Node sumber dipilih. Klik titik belok, lalu pilih node tujuan.');
  }else if(drawStep==='waypoints'){
   if(Number(node.id)===Number(lineSource.id)){toast('Node tujuan harus berbeda dari sumber.',true);return;}
-  if(drawnPoints.length<1){toast('Tambahkan minimal satu titik jalur atau klik node tujuan lagi setelah titik belok.',true);return;}
   lineTarget=node;drawStep='finish';
   toast('Node tujuan dipilih. Periksa jalur lalu tekan Finish.');
  }
