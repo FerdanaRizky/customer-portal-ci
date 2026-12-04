@@ -826,7 +826,7 @@ if($('saveTelegramBotSettings'))$('saveTelegramBotSettings').addEventListener('c
 });
 if($('testTelegramBotToken'))$('testTelegramBotToken').addEventListener('click',async()=>{
  const button=$('testTelegramBotToken'),msg=$('telegramBotSettingsMsg');
- button.disabled=true;msg.textContent='Memeriksa token dan mengirim pesan uji...';
+ button.disabled=true;msg.textContent='Memeriksa token dan memasang webhook interaktif...';
  try{
   const result=await api('/api/admin/telegram/test',{method:'POST',body:JSON.stringify({})});
   msg.textContent=result.message+(result.failed?.length?' Ada '+result.failed.length+' Chat ID gagal.':'');
