@@ -617,7 +617,8 @@ const finishDrawMode=async()=>{
  const coords=[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}];
  let distance=0;for(let i=1;i<coords.length;i++)distance+=haversine(coords[i-1],coords[i]);
  try{
-  const lineName=editingLineId?$('nmDrawName').value.trim():$('nmLineName').value.trim();\n  const lineType=editingLineId?$('nmDrawType').value:$('nmLineType').value;\n  if(!lineName){toast('Nama Fiber Line wajib diisi.',true);return;}\n  await request('/lines','POST',{id:editingLineId||undefined,name:lineName,path_type:lineType,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
+  const lineName=editingLineId?$('nmDrawName').value.trim():$('nmLineName').value.trim();
+  const lineType=editingLineId?$('nmDrawType').value:$('nmLineType').value;\n  if(!lineName){toast('Nama Fiber Line wajib diisi.',true);return;}\n  await request('/lines','POST',{id:editingLineId||undefined,name:lineName,path_type:lineType,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
   const wasEditing=!!editingLineId;closeLine();await load();toast(wasEditing?'Fiber Line berhasil diperbarui.':'Fiber Line berhasil disimpan.');
  }catch(e){toast(e.message,true);}
 };
