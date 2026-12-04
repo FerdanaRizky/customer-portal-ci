@@ -73,11 +73,86 @@
     <div class="sidebar-footer">
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
-            <span class="sidebar-version-value">Versi 1</span>
+            <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
+                Versi 2 <span aria-hidden="true">ⓘ</span>
+            </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
     </div>
 </aside>
+
+<div class="version-notes-overlay" id="versionNotesModal" hidden>
+    <section class="version-notes-dialog" role="dialog" aria-modal="true" aria-labelledby="versionNotesTitle" aria-describedby="versionNotesDescription">
+        <div class="version-notes-header">
+            <div>
+                <span class="version-notes-eyebrow">PESONA DATA MEDIA</span>
+                <h2 id="versionNotesTitle">Riwayat Pembaruan</h2>
+                <p id="versionNotesDescription">Informasi fitur baru, perubahan, dan perbaikan Customer Portal.</p>
+            </div>
+            <button type="button" class="version-notes-close" id="closeVersionNotes" aria-label="Tutup">×</button>
+        </div>
+        <div class="version-notes-body">
+            <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Riwayat versi dan catatan pembaruan</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
+                    <ul>
+                        <li>Informasi riwayat pembaruan dapat dibuka dengan mengeklik nomor versi di bagian bawah sidebar.</li>
+                        <li>Catatan versi menampilkan daftar fitur baru, perubahan, dan perbaikan aplikasi.</li>
+                    </ul>
+                </div>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perubahan</h4>
+                    <ul>
+                        <li>Versi aplikasi ditampilkan dengan nomor versi yang jelas, bukan hanya kode commit.</li>
+                        <li>Versi 1 dipertahankan sebagai baseline sebelum pengembangan Versi 2.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 1</span><span class="version-release-date">Baseline</span></div>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
+                </div>
+                <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2. Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
+            </article>
+        </div>
+        <div class="version-notes-footer">
+            <span>Pesona Data Media · Customer Portal</span>
+            <button type="button" class="version-notes-ok" id="versionNotesOk">Mengerti</button>
+        </div>
+    </section>
+</div>
+<script>
+(function () {
+    const modal = document.getElementById('versionNotesModal');
+    const open = document.getElementById('openVersionNotes');
+    const close = document.getElementById('closeVersionNotes');
+    const ok = document.getElementById('versionNotesOk');
+    if (!modal || !open || modal.dataset.ready === '1') return;
+    modal.dataset.ready = '1';
+    const hide = () => {
+        modal.hidden = true;
+        document.body.classList.remove('version-notes-open');
+        open.focus();
+    };
+    open.addEventListener('click', () => {
+        modal.hidden = false;
+        document.body.classList.add('version-notes-open');
+        close.focus();
+    });
+    close.addEventListener('click', hide);
+    ok.addEventListener('click', hide);
+    modal.addEventListener('click', event => { if (event.target === modal) hide(); });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !modal.hidden) hide();
+    });
+})();
+</script>
 <script>
 (function () {
     const toggle = document.getElementById('adminLogMenuToggle');
