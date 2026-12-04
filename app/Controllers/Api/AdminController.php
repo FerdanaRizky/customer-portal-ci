@@ -3662,12 +3662,19 @@ class AdminController extends BaseController
             }
         }
         $type = in_array(($d['path_type'] ?? 'fiber'), ['feeder', 'distribution', 'drop', 'fiber'], true) ? $d['path_type'] : 'fiber';
+        $sourceId = isset($d['source_node_id']) && $d['source_node_id'] !== '' ? (int) $d['source_node_id'] : null;
+        $targetId = isset($d['target_node_id']) && $d['target_node_id'] !== '' ? (int) $d['target_node_id'] : null;
+        $sourceNode = $sourceId ? db_connect()->table('network_map_nodes')->where('id', $sourceId)->get()->getRowArray() : null;
+        $targetNode = $targetId ? db_connect()->table('network_map_nodes')->where('id', $targetId)->get()->getRowArray() : null;
+        if (($sourceId && !$sourceNode) || ($targetId && !$targetNode) || ($sourceId && $targetId && $sourceId === $targetId)) {
+            return $this->json(['success' => false, 'message' => 'Node sumber atau tujuan jalur tidak valid.'], 422);
+        }
         $row = [
             'name' => $name, 'path_type' => $type,
             'color' => trim((string) ($d['color'] ?? '')) ?: null,
             'coordinates' => json_encode(array_values($coords), JSON_THROW_ON_ERROR),
-            'source_node_id' => isset($d['source_node_id']) && $d['source_node_id'] !== '' ? (int) $d['source_node_id'] : null,
-            'target_node_id' => isset($d['target_node_id']) && $d['target_node_id'] !== '' ? (int) $d['target_node_id'] : null,
+            'source_node_id' => $sourceId,
+            'target_node_id' => $targetId,
             'distance_m' => isset($d['distance_m']) && is_numeric($d['distance_m']) ? max(0, (float) $d['distance_m']) : null,
             'is_offline' => !empty($d['is_offline']) ? 1 : 0,
             'notes' => trim((string) ($d['notes'] ?? '')) ?: null,
@@ -3685,6 +3692,16 @@ class AdminController extends BaseController
             $row['created_at'] = date('Y-m-d H:i:s');
             $db->table('network_map_lines')->insert($row);
             $id = (int) $db->insertID();
+        }
+        if ($sourceNode && $targetNode) {
+            $validHierarchy = ($sourceNode['node_type'] === 'server' && $targetNode['node_type'] === 'odc')
+                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp')
+                || ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont')
+                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'ont');
+            if (!$validHierarchy) {
+                return $this->json(['success' => false, 'message' => 'Hubungan jalur harus Server → ODC, ODC → ODP, atau ODP → ONT.'], 422);
+            }
+            db_connect()->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
         }
         return $this->json(['success' => true, 'id' => $id, 'message' => 'Jalur fiber berhasil disimpan.']);
     }
