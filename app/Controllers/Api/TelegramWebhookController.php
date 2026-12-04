@@ -1,0 +1,310 @@
+<?php
+
+namespace App\Controllers\Api;
+
+use App\Controllers\BaseController;
+use App\Libraries\ConfigStore;
+use App\Libraries\GenieAcsClient;
+
+final class TelegramWebhookController extends BaseController
+{
+    private function botRequest(string $method, array $payload = []): array
+    {
+        $store = new ConfigStore();
+        $token = trim((string) $store->getSecret('telegram_bot_token', ''));
+        if ($token === '') throw new \RuntimeException('Telegram Bot Token belum dikonfigurasi.');
+        $client = service('curlrequest', ['timeout' => 15, 'connect_timeout' => 5, 'http_errors' => false]);
+        $response = $payload
+            ? $client->post('https://api.telegram.org/bot' . $token . '/' . $method, ['json' => $payload])
+            : $client->get('https://api.telegram.org/bot' . $token . '/' . $method);
+        $data = json_decode((string) $response->getBody(), true);
+        if (!is_array($data) || empty($data['ok'])) {
+            throw new \RuntimeException((string) ($data['description'] ?? 'Telegram API request gagal.'));
+        }
+        return $data;
+    }
+
+    private function allowedChatIds(): array
+    {
+        $raw = (new ConfigStore())->get('telegram_authorized_chat_ids', '');
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[,;\s]+/', (string) $raw) ?: []))));
+    }
+
+    public function webhook()
+    {
+        $store = new ConfigStore();
+        if (!filter_var($store->get('telegram_bot_enabled', 'false'), FILTER_VALIDATE_BOOLEAN)) {
+            return $this->response->setStatusCode(403)->setBody('disabled');
+        }
+        $token = (string) $store->getSecret('telegram_bot_token', '');
+        $secret = hash('sha256', $token . (string) config('Encryption')->key);
+        $provided = (string) $this->request->getHeaderLine('X-Telegram-Bot-Api-Secret-Token');
+        if ($token === '' || !hash_equals($secret, $provided)) {
+            return $this->response->setStatusCode(403)->setBody('forbidden');
+        }
+
+        $update = $this->request->getJSON(true);
+        if (!is_array($update)) return $this->response->setStatusCode(400)->setBody('bad request');
+
+        try {
+            $this->handleUpdate($update);
+        } catch (\Throwable $e) {
+            log_message('error', 'Telegram interactive bot error: {error}', ['error' => $e->getMessage()]);
+        }
+        return $this->response->setStatusCode(200)->setBody('ok');
+    }
+
+    private function handleUpdate(array $update): void
+    {
+        $message = $update['message'] ?? null;
+        $callback = $update['callback_query'] ?? null;
+        $chatId = (string) ($message['chat']['id'] ?? $callback['message']['chat']['id'] ?? '');
+        if ($chatId === '' || !in_array($chatId, $this->allowedChatIds(), true)) {
+            if ($chatId !== '') $this->send($chatId, '⛔ Chat ID ini tidak diizinkan.');
+            return;
+        }
+
+        if ($callback) {
+            $this->botRequest('answerCallbackQuery', ['callback_query_id' => $callback['id']]);
+            $this->handleAction($chatId, (string) ($callback['data'] ?? ''));
+            return;
+        }
+
+        $text = trim((string) ($message['text'] ?? ''));
+        if ($text === '') return;
+        $state = $this->getState($chatId);
+        if (str_starts_with($text, '/start') || $text === '« Menu Utama') {
+            $this->setState($chatId, null);
+            $this->send($chatId, "🤖 <b>GenieACS Portal Bot</b>\n\nSelamat datang. Kelola perangkat ONT melalui menu di bawah ini.", $this->mainKeyboard());
+            return;
+        }
+        if ($text === '/help') {
+            $this->send($chatId, "Perintah tersedia:\n/start — Menu utama\n/help — Bantuan\n\nGunakan tombol menu untuk mencari dan mengelola ONT.");
+            return;
+        }
+        if ($text === '📱 ONT Device') {
+            $this->setState($chatId, null);
+            $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nPilih daftar perangkat yang ingin ditampilkan.", [
+                'keyboard' => [[['text' => '📱 All ONT']], [['text' => '🔎 Filter By ODP']], [['text' => '🔴 ONT Offline']], [['text' => '« Back']]],
+                'resize_keyboard' => true
+            ]);
+            return;
+        }
+        if ($text === '🔎 Search ONT') {
+            $this->setState($chatId, 'search');
+            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nKirim PPPoE atau Serial Number untuk mencari perangkat. Minimal 3 karakter.", [
+                'keyboard' => [[['text' => '« Menu Utama']]],
+                'resize_keyboard' => true
+            ]);
+            return;
+        }
+        if ($text === '📱 All ONT' || $text === '🔴 ONT Offline') {
+            $this->listDevices($chatId, $text === '🔴 ONT Offline');
+            return;
+        }
+        if ($text === '🔎 Filter By ODP') {
+            $this->listOdps($chatId);
+            return;
+        }
+        if ($text === '« Back') {
+            $this->send($chatId, 'Pilih menu:', $this->mainKeyboard());
+            return;
+        }
+        if (($state['mode'] ?? '') === 'search') {
+            if (mb_strlen($text) < 3) {
+                $this->send($chatId, 'Minimal 3 karakter. Silakan kirim PPPoE atau Serial Number.');
+                return;
+            }
+            $this->searchDevices($chatId, mb_substr($text, 0, 100));
+            return;
+        }
+        if (($state['mode'] ?? '') === 'tag_add' || ($state['mode'] ?? '') === 'tag_remove') {
+            $deviceId = (string) ($state['deviceId'] ?? '');
+            $action = $state['mode'] === 'tag_add' ? 'POST' : 'DELETE';
+            $tag = trim($text);
+            if ($deviceId === '' || !preg_match('/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_. -]+)?$/', $tag)) {
+                $this->send($chatId, 'Format tag tidak valid. Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.');
+                return;
+            }
+            $acs = new GenieAcsClient();
+            $acs->request($action, 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($tag));
+            $this->setState($chatId, null);
+            $this->send($chatId, '✅ Tag berhasil ' . ($action === 'POST' ? 'ditambahkan.' : 'dihapus.'));
+            $this->deviceDetail($chatId, $deviceId);
+            return;
+        }
+        $this->send($chatId, 'Gunakan tombol menu atau ketik /start untuk membuka menu utama.', $this->mainKeyboard());
+    }
+
+    private function mainKeyboard(): array
+    {
+        return ['keyboard' => [[['text' => '📱 ONT Device']], [['text' => '🔎 Search ONT']]], 'resize_keyboard' => true];
+    }
+
+    private function send(string $chatId, string $text, ?array $keyboard = null): void
+    {
+        $payload = ['chat_id' => $chatId, 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => true];
+        if ($keyboard !== null) $payload['reply_markup'] = $keyboard;
+        $this->botRequest('sendMessage', $payload);
+    }
+
+    private function getState(string $chatId): array
+    {
+        $raw = (new ConfigStore())->get('telegram_state_' . $chatId, '');
+        $state = json_decode((string) $raw, true);
+        return is_array($state) ? $state : [];
+    }
+
+    private function setState(string $chatId, ?string $mode, array $extra = []): void
+    {
+        (new ConfigStore())->set('telegram_state_' . $chatId, $mode === null ? null : json_encode(['mode' => $mode, ...$extra]));
+    }
+
+    private function value(array $source, string $path, $default = '-')
+    {
+        $v = $source;
+        foreach (explode('.', $path) as $part) {
+            if (!is_array($v) || !array_key_exists($part, $v)) return $default;
+            $v = $v[$part];
+        }
+        if (is_array($v) && array_key_exists('_value', $v)) $v = $v['_value'];
+        return is_scalar($v) ? $v : $default;
+    }
+
+    private function fetchDevices(int $limit = 100): array
+    {
+        $acs = new GenieAcsClient();
+        return $acs->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters');
+    }
+
+    private function listDevices(string $chatId, bool $offline = false, ?string $odp = null): void
+    {
+        $devices = $this->fetchDevices();
+        $threshold = (float) ((new ConfigStore())->get('ont_refresh_intervals', '') ? ((json_decode((new ConfigStore())->get('ont_refresh_intervals', ''), true)['onlineThreshold'] ?? 10)) : 10);
+        $lines = [];
+        foreach ($devices as $device) {
+            if (!is_array($device) || empty($device['_id'])) continue;
+            $last = strtotime((string) ($device['_lastInform'] ?? '')) ?: 0;
+            $isOffline = $last === 0 || (time() - $last) > max(60, $threshold * 60);
+            if ($offline && !$isOffline) continue;
+            $id = (string) $device['_id'];
+            $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
+            $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
+            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_data' => 'device:' . base64_encode($id)];
+            if (count($lines) >= 30) break;
+        }
+        if (!$lines) {
+            $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
+            return;
+        }
+        $buttons = array_chunk($lines, 1);
+        $this->send($chatId, ($offline ? '🔴 <b>ONT Offline</b>' : '📱 <b>Daftar ONT</b>') . "\nPilih perangkat untuk melihat detail:", [
+            'inline_keyboard' => $buttons
+        ]);
+    }
+
+    private function searchDevices(string $chatId, string $term): void
+    {
+        $devices = $this->fetchDevices();
+        $matches = [];
+        $store = new ConfigStore();
+        $vp = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true) ?: [];
+        $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+        foreach ($devices as $device) {
+            if (!is_array($device) || empty($device['_id'])) continue;
+            $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', ''));
+            $pppoe = (string) $this->value($device, $pppoePath, '');
+            if (stripos($sn, $term) !== false || stripos($pppoe, $term) !== false) {
+                $matches[] = ['text' => mb_substr($sn . ' · ' . $pppoe, 0, 60), 'callback_data' => 'device:' . base64_encode((string) $device['_id'])];
+            }
+            if (count($matches) >= 30) break;
+        }
+        if (!$matches) {
+            $this->send($chatId, 'Tidak ditemukan ONT yang cocok dengan <code>' . esc($term) . '</code>.');
+            return;
+        }
+        $this->send($chatId, '🔎 <b>Hasil pencarian ONT</b>\nDitemukan ' . count($matches) . ' perangkat. Pilih perangkat:', ['inline_keyboard' => array_chunk($matches, 1)]);
+    }
+
+    private function listOdps(string $chatId): void
+    {
+        $rows = db_connect()->table('network_map_nodes')->select('id,name')->where('node_type', 'odp')->orderBy('name', 'ASC')->get()->getResultArray();
+        if (!$rows) {
+            $this->send($chatId, 'Belum ada data ODP pada Network Map.');
+            return;
+        }
+        $buttons = [];
+        foreach ($rows as $row) $buttons[] = [['text' => '📦 ' . mb_substr((string) $row['name'], 0, 50), 'callback_data' => 'odp:' . (int) $row['id']]];
+        $this->send($chatId, '🔎 <b>Pilih ODP untuk filter ONT</b>', ['inline_keyboard' => $buttons]);
+    }
+
+    private function handleAction(string $chatId, string $action): void
+    {
+        if (str_starts_with($action, 'device:')) {
+            $id = base64_decode(substr($action, 7), true);
+            if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id);
+            return;
+        }
+        if (str_starts_with($action, 'odp:')) {
+            $id = (int) substr($action, 4);
+            $odp = db_connect()->table('network_map_nodes')->where('id', $id)->where('node_type', 'odp')->get()->getRowArray();
+            if (!$odp) { $this->send($chatId, 'ODP tidak ditemukan.'); return; }
+            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nDaftar perangkat ODP ini akan mengikuti relasi perangkat di Network Map.');
+            return;
+        }
+        if (str_starts_with($action, 'summon:')) {
+            $id = base64_decode(substr($action, 7), true);
+            if ($id) {
+                (new GenieAcsClient())->refreshObject($id, '', true);
+                $this->send($chatId, '🔄 Permintaan SUMMON berhasil dikirim ke GenieACS.');
+            }
+            return;
+        }
+        if (str_starts_with($action, 'reboot:')) {
+            $id = base64_decode(substr($action, 7), true);
+            if ($id) $this->send($chatId, '⚠️ <b>Konfirmasi Reboot</b>\nPerangkat akan restart dan terputus sementara.', ['inline_keyboard' => [[['text' => 'Ya, Reboot', 'callback_data' => 'reboot_yes:' . base64_encode($id)], ['text' => 'Batal', 'callback_data' => 'cancel']]]]);
+            return;
+        }
+        if (str_starts_with($action, 'reboot_yes:')) {
+            $id = base64_decode(substr($action, 11), true);
+            if ($id) {
+                (new GenieAcsClient())->command($id, 'reboot');
+                $this->send($chatId, '✅ Perintah reboot dikirim ke GenieACS.');
+            }
+            return;
+        }
+        if (str_starts_with($action, 'tagadd:') || str_starts_with($action, 'tagremove:')) {
+            $add = str_starts_with($action, 'tagadd:');
+            $id = base64_decode(substr($action, $add ? 7 : 10), true);
+            if ($id) {
+                $this->setState($chatId, $add ? 'tag_add' : 'tag_remove', ['deviceId' => $id]);
+                $this->send($chatId, $add ? 'Kirim nama tag yang akan ditambahkan:' : 'Kirim nama tag yang akan dihapus:');
+            }
+            return;
+        }
+        if ($action === 'cancel') $this->send($chatId, 'Aksi dibatalkan.');
+    }
+
+    private function deviceDetail(string $chatId, string $deviceId): void
+    {
+        $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+        $rows = (new GenieAcsClient())->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters&limit=1');
+        $d = $rows[0] ?? null;
+        if (!$d) { $this->send($chatId, 'Perangkat tidak ditemukan di GenieACS.'); return; }
+        $sn = (string) ($d['_deviceId']['_SerialNumber'] ?? $this->value($d, 'InternetGatewayDevice.DeviceInfo.SerialNumber'));
+        $model = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.ProductClass');
+        $vendor = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.Manufacturer');
+        $last = (string) ($d['_lastInform'] ?? '-');
+        $rx = (string) $this->value($d, 'VirtualParameters.RXPower', '-');
+        $temp = (string) $this->value($d, 'VirtualParameters.gettemp', '-');
+        $pppoe = (string) $this->value($d, 'VirtualParameters.pppoeUsername2', '-');
+        $tags = implode(', ', $d['_tags'] ?? []);
+        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-');
+        $b = base64_encode($deviceId);
+        $this->send($chatId, $text, ['inline_keyboard' => [
+            [['text' => '🔄 SUMMON', 'callback_data' => 'summon:' . $b]],
+            [['text' => '🏷 Add Tag', 'callback_data' => 'tagadd:' . $b], ['text' => '➖ Remove Tag', 'callback_data' => 'tagremove:' . $b]],
+            [['text' => '🔁 REBOOT', 'callback_data' => 'reboot:' . $b]]
+        ]]);
+    }
+}
