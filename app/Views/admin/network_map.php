@@ -80,7 +80,8 @@
 .nm-help{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .nm-line-progress{display:grid;gap:7px;padding:12px;border:1px solid var(--nm-line);border-radius:9px;font-size:12px;color:var(--muted)}
 .nm-draw-panel{position:absolute;z-index:800;left:14px;top:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;min-width:210px;box-shadow:0 5px 20px #0004;display:grid;gap:8px;font-size:12px;color:var(--text)}
-.nm-draw-panel>div{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.nm-draw-panel .nm-draw-edit-fields{display:grid;grid-template-columns:1fr;gap:6px}.nm-draw-panel input,.nm-draw-panel select{width:100%;box-sizing:border-box;border:1px solid var(--nm-line);border-radius:7px;padding:7px 8px;background:var(--bg);color:var(--text);font-size:11px}.nm-draw-panel button{border:0;border-radius:7px;padding:7px 9px;color:#fff;background:#dc2626;font-size:11px;font-weight:700;cursor:pointer}.nm-draw-panel button:disabled{opacity:.4;cursor:not-allowed}.nm-draw-panel button.nm-draw-undo{background:#64748b}.nm-draw-panel button.nm-draw-save{background:#16a34a}.nm-waypoint-marker{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font:800 10px Arial;box-shadow:0 1px 6px #0008}
+.nm-draw-panel>div{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.nm-draw-panel .nm-draw-type-display{padding:9px 11px;border:1px solid var(--nm-line);border-radius:7px;background:var(--bg);color:var(--text);font-size:13px;font-weight:600;cursor:default;user-select:none}
+.nm-draw-edit-fields{display:grid;grid-template-columns:1fr;gap:6px}.nm-draw-panel input,.nm-draw-panel select{width:100%;box-sizing:border-box;border:1px solid var(--nm-line);border-radius:7px;padding:7px 8px;background:var(--bg);color:var(--text);font-size:11px}.nm-draw-panel button{border:0;border-radius:7px;padding:7px 9px;color:#fff;background:#dc2626;font-size:11px;font-weight:700;cursor:pointer}.nm-draw-panel button:disabled{opacity:.4;cursor:not-allowed}.nm-draw-panel button.nm-draw-undo{background:#64748b}.nm-draw-panel button.nm-draw-save{background:#16a34a}.nm-waypoint-marker{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font:800 10px Arial;box-shadow:0 1px 6px #0008}
 .nm-draw-panel.nm-hidden{display:none!important}
 .nm-location-edit{position:absolute;z-index:900;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f172a;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 28px #0008;color:#fff;font-size:12px;max-width:calc(100% - 28px)}
 .nm-location-edit.nm-hidden{display:none!important}
@@ -142,7 +143,7 @@
    <button type="button" class="nm-location-cancel" id="nmLocationCancel">Batal</button>
    <button type="button" class="nm-location-save" id="nmLocationSave">Simpan Lokasi</button>
   </div>
-  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div class="nm-draw-edit-fields nm-hidden" id="nmDrawEditFields"><input id="nmDrawName" maxlength="160" placeholder="Nama Fiber Line"><select id="nmDrawType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
+  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div class="nm-draw-edit-fields nm-hidden" id="nmDrawEditFields"><input id="nmDrawName" maxlength="160" placeholder="Nama Fiber Line"><input type="hidden" id="nmDrawType" value="feeder"><div class="nm-draw-type-display" id="nmDrawTypeDisplay">Feeder</div></div><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
   <div class="nm-map-controls">
    <button id="nmSatellite">Satellite</button>
    <button id="nmStreet">Street</button>
@@ -736,6 +737,8 @@ $('nmStartLine').addEventListener('click',()=>{
  if(!name){toast('Nama Fiber Line wajib diisi.',true);return;}
  lineSource=source;lineTarget=target;drawnPoints=[];drawStep='waypoints';editingLineId=null;drawMode=true;
  $('nmDrawName').value=name;$('nmDrawType').value=type;
+ const displayNames={feeder:'Feeder',distribution:'Distribution',drop:'Drop Core',fiber:'Fiber'};
+ $('nmDrawTypeDisplay').textContent=displayNames[type]||type;
  if(draftLine){map.removeLayer(draftLine);draftLine=null;}
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  draftLine=L.polyline([[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]],{color:'#f97316',weight:4,dashArray:'7 6',lineCap:'round',lineJoin:'round'}).addTo(map);
