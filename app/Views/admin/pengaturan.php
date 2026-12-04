@@ -33,6 +33,7 @@
 <section class="settings-panel" id="settingsPanelApp" role="tabpanel" aria-labelledby="settingsTabApp" data-settings-panel="app">
  <?= $this->include('admin/partials/settings_1') ?>
  <?= $this->include('admin/partials/settings_4') ?>
+ <?= $this->include('admin/partials/settings_11') ?>
  <?= $this->include('admin/partials/settings_7') ?>
 </section>
 
