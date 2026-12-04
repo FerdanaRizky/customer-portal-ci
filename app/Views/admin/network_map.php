@@ -80,6 +80,7 @@
 .nm-hidden{display:none!important}
 .nm-toast{position:fixed;z-index:11000;right:20px;top:20px;background:#10251f;color:#d1fae5;border:1px solid #166534;border-radius:10px;padding:12px 16px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 12px 35px #0005;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none;font-size:12px}
 .nm-toast.show{opacity:1;transform:translateY(0)}.nm-toast.error{background:#2a151b;color:#fee2e2;border-color:#7f1d1d}
+.leaflet-popup-content{margin:0!important;width:auto!important;max-width:min(320px,calc(100vw - 70px))!important}.leaflet-popup-content-wrapper{padding:0!important;border-radius:17px!important;overflow:hidden}.leaflet-popup-content{min-width:250px;max-width:300px}.leaflet-popup-tip{background:#fff!important}.nm-pop-card{font:13px/1.4 Arial,sans-serif;color:#1e293b;padding:13px 14px;min-width:245px;max-width:290px;box-sizing:border-box}.nm-pop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.nm-pop-head span{padding:4px 9px;border-radius:6px;background:#dcfce7;color:#166534;font-size:11px}.nm-pop-ont .nm-pop-head span{background:#ffedd5;color:#9a3412}.nm-pop-odc .nm-pop-head span{background:#dbeafe;color:#1e40af}.nm-pop-server .nm-pop-head span{background:#f3e8ff;color:#7e22ce}.nm-pop-head button{border:0;background:none;color:#64748b;font-size:21px}.nm-pop-card h3{font-size:15px;margin:2px 0 10px;color:#0f172a}.nm-pop-kv{display:grid;grid-template-columns:94px 1fr;gap:8px;padding:3px 0;color:#64748b}.nm-pop-kv b{text-align:right;color:#1e293b;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm-pop-coord-row{padding:8px 0 5px;border-top:1px solid #e2e8f0;margin-top:7px}.nm-pop-coord{color:#0284c7;text-decoration:underline;font-size:12px}.nm-pop-copy{border:0;background:#f1f5f9;color:#475569;border-radius:5px;padding:7px 9px;font-size:11px;margin:2px 0 8px}.nm-pop-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin:8px 0}.nm-pop-section>b{display:flex;justify-content:space-between;margin-bottom:8px}.nm-pop-section strong{color:#16a34a}.nm-pop-progress{height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:7px}.nm-pop-progress i{display:block;height:100%;background:#16a34a}.nm-pop-section>div:last-child{display:flex;justify-content:space-between;color:#64748b;font-size:11px}.nm-pop-card section:not(.nm-pop-section){padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:12px}.nm-pop-card section:not(.nm-pop-section)>b{display:block;margin-bottom:7px}.nm-pop-list-item{display:flex;align-items:center;gap:7px;padding:4px 0;color:#475569}.nm-pop-list-item i{width:6px;height:6px;border-radius:50%;flex:none}.nm-pop-actions{display:flex;gap:8px;margin-top:8px}.nm-pop-actions-stack{display:block}.nm-pop-action{border:0;border-radius:7px;padding:10px 8px;color:white;font-size:12px;font-weight:700;text-align:center;cursor:pointer;flex:1;min-width:0;display:block;box-sizing:border-box}.nm-pop-actions-stack .nm-pop-action{width:100%}.leaflet-marker-draggable{cursor:move}
 .nm-marker{width:30px;height:30px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0006}
 @media(max-width:760px){.nm-map-wrap{height:58vh;min-height:380px}.nm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nm-grid2,.nm-grid3{grid-template-columns:1fr}.nm-toolbar{align-items:flex-start}}
 </style>
@@ -239,8 +240,32 @@ const request=async(path,method='GET',body=null)=>{
  const raw=await response.text();let result;try{result=JSON.parse(raw);}catch(e){throw new Error('Server tidak mengirim JSON (HTTP '+response.status+').');}
  if(!response.ok||!result.success)throw new Error(result.message||('HTTP '+response.status));return result;
 };
-const number=(value,dec=5)=>Number(value).toFixed(dec);
-const nodePopup=node=>'<div style="min-width:190px;color:#172033"><strong>'+esc(node.name)+'</strong><div>'+labels[node.node_type]+'</div><div style="font-size:11px;margin:5px 0">'+esc(node.code||'')+'</div><div style="font-size:11px">'+number(node.latitude,6)+', '+number(node.longitude,6)+'</div><div style="margin-top:8px"><button type="button" onclick="window.nmEditNode('+Number(node.id)+')">Edit</button></div></div>';
+const number=(v,d=5)=>Number(v||0).toFixed(d);
+const children=n=>data.nodes.filter(x=>Number(x.parent_id)===Number(n.id));
+const parent=n=>data.nodes.find(x=>Number(x.id)===Number(n.parent_id));
+const dev=n=>data.genieacs_devices.find(x=>String(x.device_id)===String(n.genieacs_device_id)||String(x.serial_number||'')===String(n.serial_number||'')||(n.pppoe_username&&x.pppoe_username===n.pppoe_username));
+const action=(label,color,fn)=>'<button class="nm-pop-action" style="background:'+color+'" onclick="'+fn+'">'+label+'</button>';
+const coord=n=>'<a class="nm-pop-coord" href="#" onclick="window.nmCopyText(\''+number(n.latitude,7)+', '+number(n.longitude,7)+'\');return false">⚐ '+number(n.latitude,6)+', '+number(n.longitude,6)+'</a>';
+const nodePopup=n=>{
+ const kids=children(n),up=parent(n),device=dev(n),cap=Number(n.capacity)||Number((n.splitter_type||'').split(':')[1])||0,used=kids.length||Number(n.used_ports)||0;
+ const list=(arr)=>arr.length?arr.map(x=>'<div class="nm-pop-list-item"><i style="background:'+colors[x.node_type]+'"></i>'+esc(x.name)+'</div>').join(''):'<small>Belum ada perangkat terhubung</small>';
+ const slot=cap?'<section class="nm-pop-section"><b>Slot Usage <strong>'+used+' / '+cap+'</strong></b><div class="nm-pop-progress"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div><div>Available: <strong>'+Math.max(0,cap-used)+' ports</strong></div></section>':'';
+ const from=up?'<section><b>Connected from:</b>'+list([up])+'</section>':'';
+ const coords='<div class="nm-pop-coord-row">'+coord(n)+'</div><button class="nm-pop-copy" onclick="window.nmCopyNode('+n.id+')">▢ Copy Info</button>';
+ let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
+ if(n.node_type==='ont'){
+  const last=device?.last_inform?new Date(device.last_inform):null;
+  body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||'Offline')+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+(last&&!Number.isNaN(last.getTime())?last.toLocaleString('id-ID'):'-')+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+(n.genieacs_device_id?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="<?= site_url('admin/devices') ?>/'+encodeURIComponent(n.genieacs_device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+ }else if(n.node_type==='odp'||n.node_type==='odc'){
+  const label=n.node_type==='odp'?'ONTs':'ODPs';
+  body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-actions-stack">'+action('✎ Edit '+n.node_type.toUpperCase(),'#2f80ed','window.nmEditNode('+n.id+')')+'</div><div class="nm-pop-actions">'+action('◎ Edit Location','#16a34a','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+ }else{
+  body=coords+'<section><b>Connected to ODCs:</b>'+list(kids)+'</section><div class="nm-pop-actions">'+action('✎ Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+ }
+ return '<div class="nm-pop-card nm-pop-'+n.node_type+'"><div class="nm-pop-head"><span>'+labels[n.node_type]+'</span><button onclick="this.closest(\'.leaflet-popup\')._closeButton.click()">×</button></div><h3>'+esc(title)+'</h3>'+body+'</div>';
+};
+window.nmCopyText=t=>navigator.clipboard?.writeText(t).then(()=>toast('Koordinat disalin.'));
+window.nmCopyNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(!n)return;const p=parent(n);navigator.clipboard?.writeText([labels[n.node_type]+': '+n.name,'Koordinat: '+number(n.latitude,7)+', '+number(n.longitude,7),n.pppoe_username?'PPPoE: '+n.pppoe_username:'',p?'Connected from: '+p.name:''].filter(Boolean).join('\\n')).then(()=>toast('Informasi berhasil disalin.'));};
 const updateStats=()=>{
  ['server','odc','odp','ont'].forEach(type=>$(type==='server'?'nmCountServer':type==='odc'?'nmCountOdc':type==='odp'?'nmCountOdp':'nmCountOnt').textContent=data.nodes.filter(n=>n.node_type===type).length);
 };
@@ -254,8 +279,10 @@ const renderMap=()=>{
  visible.forEach(node=>{
   const layer=layers[node.node_type];if(!layer)return;
   const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
-  const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));
+  const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node),{maxWidth:320,minWidth:250});
+  marker._nmNodeId=Number(node.id);
   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
+  marker.on('dragend',async()=>{const point=marker.getLatLng();if(!confirm('Simpan lokasi baru untuk '+node.name+'?')){marker.setLatLng([node.latitude,node.longitude]);marker.dragging.disable();return;}try{await request('/nodes/'+node.id,'PUT',{...node,latitude:point.lat,longitude:point.lng});marker.dragging.disable();await load();toast('Lokasi dan jalur Fiber Line berhasil diperbarui.');}catch(e){marker.setLatLng([node.latitude,node.longitude]);marker.dragging.disable();toast(e.message,true);}});
   marker.addTo(layer);markers.push(marker);
  });
  data.lines.forEach(line=>{
@@ -335,6 +362,8 @@ const openNodeForm=(node=null,type='server')=>{
  openModal($('nmNodeModal'));
 };
 window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
+window.nmDeleteNode=id=>deleteNode(Number(id));
+window.nmEditLocation=id=>{const m=markers.find(x=>x._nmNodeId===Number(id)),n=data.nodes.find(x=>Number(x.id)===Number(id));if(!m||!n)return;map.closePopup();m.dragging.enable();m.openPopup();toast('Geser marker '+n.name+' ke lokasi baru, lalu lepaskan untuk menyimpan.');};
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
 $('nmManualCoordinates').addEventListener('change',e=>setCoordinateEdit(e.target.checked));
 $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
