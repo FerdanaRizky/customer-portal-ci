@@ -78,7 +78,7 @@
 .nm-help{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .nm-line-progress{display:grid;gap:7px;padding:12px;border:1px solid var(--nm-line);border-radius:9px;font-size:12px;color:var(--muted)}
 .nm-draw-panel{position:absolute;z-index:800;left:14px;top:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;min-width:210px;box-shadow:0 5px 20px #0004;display:grid;gap:8px;font-size:12px;color:var(--text)}
-.nm-draw-panel>div{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.nm-draw-panel button{border:0;border-radius:7px;padding:7px 9px;color:#fff;background:#dc2626;font-size:11px;font-weight:700;cursor:pointer}.nm-draw-panel button:disabled{opacity:.4;cursor:not-allowed}.nm-draw-panel button.nm-draw-undo{background:#64748b}.nm-draw-panel button.nm-draw-save{background:#16a34a}.nm-waypoint-marker{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font:800 10px Arial;box-shadow:0 1px 6px #0008}
+.nm-draw-panel>div{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.nm-draw-panel .nm-draw-edit-fields{display:grid;grid-template-columns:1fr;gap:6px}.nm-draw-panel input,.nm-draw-panel select{width:100%;box-sizing:border-box;border:1px solid var(--nm-line);border-radius:7px;padding:7px 8px;background:var(--bg);color:var(--text);font-size:11px}.nm-draw-panel button{border:0;border-radius:7px;padding:7px 9px;color:#fff;background:#dc2626;font-size:11px;font-weight:700;cursor:pointer}.nm-draw-panel button:disabled{opacity:.4;cursor:not-allowed}.nm-draw-panel button.nm-draw-undo{background:#64748b}.nm-draw-panel button.nm-draw-save{background:#16a34a}.nm-waypoint-marker{width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font:800 10px Arial;box-shadow:0 1px 6px #0008}
 .nm-draw-panel.nm-hidden{display:none!important}
 .nm-location-edit{position:absolute;z-index:900;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f172a;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 28px #0008;color:#fff;font-size:12px;max-width:calc(100% - 28px)}
 .nm-location-edit.nm-hidden{display:none!important}
@@ -141,7 +141,7 @@
    <button type="button" class="nm-location-cancel" id="nmLocationCancel">Batal</button>
    <button type="button" class="nm-location-save" id="nmLocationSave">Simpan Lokasi</button>
   </div>
-  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
+  <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div class="nm-draw-edit-fields nm-hidden" id="nmDrawEditFields"><input id="nmDrawName" maxlength="160" placeholder="Nama Fiber Line"><select id="nmDrawType"><option value="feeder">Feeder</option><option value="distribution">Distribution</option><option value="drop">Drop Cable</option><option value="fiber">Fiber</option></select></div><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
   <div class="nm-map-controls">
    <button id="nmSatellite">Satellite</button>
    <button id="nmStreet">Street</button>
@@ -617,7 +617,7 @@ const finishDrawMode=async()=>{
  const coords=[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}];
  let distance=0;for(let i=1;i<coords.length;i++)distance+=haversine(coords[i-1],coords[i]);
  try{
-  await request('/lines','POST',{id:editingLineId||undefined,name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
+  const lineName=editingLineId?$('nmDrawName').value.trim():$('nmLineName').value.trim();\n  const lineType=editingLineId?$('nmDrawType').value:$('nmLineType').value;\n  if(!lineName){toast('Nama Fiber Line wajib diisi.',true);return;}\n  await request('/lines','POST',{id:editingLineId||undefined,name:lineName,path_type:lineType,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
   const wasEditing=!!editingLineId;closeLine();await load();toast(wasEditing?'Fiber Line berhasil diperbarui.':'Fiber Line berhasil disimpan.');
  }catch(e){toast(e.message,true);}
 };
@@ -625,7 +625,7 @@ const closeLine=()=>{
  drawMode=false;drawnPoints=[];lineSource=null;lineTarget=null;drawStep='source';editingLineId=null;
  if(draftLine){map.removeLayer(draftLine);draftLine=null;}
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
- $('nmDrawPanel').classList.add('nm-hidden');$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';
+ $('nmDrawPanel').classList.add('nm-hidden');$('nmDrawEditFields').classList.add('nm-hidden');$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';
 };
 const selectLineNode=node=>{
  if(!drawMode)return;
@@ -653,7 +653,7 @@ window.nmEditFiberLine=id=>{
  const target=data.nodes.find(node=>Number(node.id)===Number(line.target_node_id));
  if(!source||!target||!Array.isArray(coords)||coords.length<2){toast('Jalur ini belum memiliki node sumber/tujuan yang valid, sehingga tidak dapat diedit.',true);return;}
  if(drawMode)closeLine();
- $('nmLineForm').reset();$('nmLineName').value=line.name||'';$('nmLineType').value=line.path_type||'fiber';
+ $('nmLineForm').reset();$('nmLineName').value=line.name||'';$('nmLineType').value=line.path_type||'fiber';$('nmDrawName').value=line.name||'';$('nmDrawType').value=line.path_type||'fiber';$('nmDrawEditFields').classList.remove('nm-hidden');
  editingLineId=Number(line.id);lineSource=source;lineTarget=target;
  drawnPoints=coords.slice(1,-1).map(point=>({lat:Number(point.lat??point.latitude??point.la),lng:Number(point.lng??point.longitude??point.lon??point.lo)})).filter(point=>Number.isFinite(point.lat)&&Number.isFinite(point.lng));
  drawMode=true;drawStep='waypoints';
@@ -667,7 +667,7 @@ window.nmEditFiberLine=id=>{
   waypointMarkers.push(marker);
  });
  map.closePopup();map.fitBounds(draftLine.getBounds().pad(0.15));
- $('nmDrawPanel').classList.remove('nm-hidden');
+ $('nmDrawPanel').classList.remove('nm-hidden');$('nmDrawEditFields').classList.remove('nm-hidden');
  $('nmDrawStep').textContent='Geser titik belok, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.';
  $('nmDrawCancel').textContent='Batal';$('nmDrawFinish').textContent='Simpan Perubahan';
  updateDrawPanel();toast('Mode edit aktif. Titik awal dan akhir tetap; waypoint dapat digeser atau ditambah.');
@@ -683,7 +683,7 @@ $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLine
 $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmStartLine').addEventListener('click',()=>{
  if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
- editingLineId=null;drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
+ editingLineId=null;$('nmDrawEditFields').classList.add('nm-hidden');drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
  toast($('nmLineType').value==='drop'?'Mulai dengan klik marker ODP.':'Klik marker node sumber pada peta.');
