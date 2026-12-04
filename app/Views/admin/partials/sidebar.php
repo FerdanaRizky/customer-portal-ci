@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.3 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.4 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -93,6 +93,20 @@
         </div>
         <div class="version-notes-body">
             <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.4</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Perbaikan Simpan ONT Pemetaan Area</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan</h4>
+                    <ul>
+                        <li>Memperbaiki HTTP 500 saat menyimpan node ONT karena field status tidak dikirim oleh form.</li>
+                        <li>Status node kini otomatis menggunakan nilai active jika tidak disertakan atau nilainya tidak valid.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.3</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
