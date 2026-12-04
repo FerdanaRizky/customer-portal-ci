@@ -74,6 +74,14 @@
 .nm-draw-panel{position:absolute;z-index:800;left:14px;top:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;min-width:210px;box-shadow:0 5px 20px #0004;display:grid;gap:8px;font-size:12px;color:var(--text)}
 .nm-draw-panel>div{display:flex;gap:7px;margin-top:4px}.nm-draw-panel button{border:0;border-radius:7px;padding:8px 11px;color:#fff;background:#dc2626;font-weight:700;cursor:pointer}.nm-draw-panel button:last-child{background:#16a34a}
 .nm-draw-panel.nm-hidden{display:none!important}
+.nm-location-edit{position:absolute;z-index:900;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f172a;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 28px #0008;color:#fff;font-size:12px;max-width:calc(100% - 28px)}
+.nm-location-edit.nm-hidden{display:none!important}
+.nm-location-edit span{white-space:nowrap}
+.nm-location-edit button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer;color:#fff}
+.nm-location-save{background:#16a34a}.nm-location-cancel{background:#475569}
+.nm-marker.nm-marker-dragging{outline:4px solid #facc15;outline-offset:2px;transform:scale(1.12)}
+.nm-fiber-casing{pointer-events:stroke}
+.nm-fiber-line{pointer-events:stroke}
 .nm-line-progress span:first-child{font-weight:800;color:var(--text)}
 
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
@@ -110,6 +118,11 @@
 <div id="nmMapView">
  <div class="nm-card nm-map-wrap">
   <div id="nmMap" aria-label="Peta jaringan fiber"></div>
+  <div class="nm-location-edit nm-hidden" id="nmLocationEditBar">
+   <span id="nmLocationEditText">Geser marker ke lokasi yang benar.</span>
+   <button type="button" class="nm-location-cancel" id="nmLocationCancel">Batal</button>
+   <button type="button" class="nm-location-save" id="nmLocationSave">Simpan Lokasi</button>
+  </div>
   <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Drawing Fiber Line</strong><span id="nmDrawStep">Click source node</span><span>Waypoints: <b id="nmDrawWaypointCount">0</b></span><span>Distance: <b id="nmDrawDistance">0.0 m</b></span><div><button type="button" id="nmDrawCancel">Cancel</button><button type="button" id="nmDrawFinish">Finish</button></div></div>
   <div class="nm-map-controls">
    <button id="nmSatellite">Satellite</button>
@@ -255,6 +268,36 @@ const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{m
 const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:22,attribution:'&copy; Google Maps'});
 street.addTo(map);
 const layers={server:L.layerGroup().addTo(map),odc:L.layerGroup().addTo(map),odp:L.layerGroup().addTo(map),ont:L.layerGroup().addTo(map),lines:L.layerGroup().addTo(map)};
+let locationEdit=null;
+const finishLocationEdit=()=>{
+ if(!locationEdit)return;
+ const {marker,node,original}=locationEdit;
+ marker.setLatLng(original);
+ marker.dragging.disable();
+ const icon=marker.getElement()?.querySelector('.nm-marker');icon?.classList.remove('nm-marker-dragging');
+ locationEdit=null;
+ $('nmLocationEditBar').classList.add('nm-hidden');
+};
+$('nmLocationCancel').addEventListener('click',()=>{
+ finishLocationEdit();
+ toast('Perubahan lokasi dibatalkan.');
+});
+$('nmLocationSave').addEventListener('click',async()=>{
+ if(!locationEdit)return;
+ const {marker,node}=locationEdit,point=marker.getLatLng(),button=$('nmLocationSave');
+ button.disabled=true;button.textContent='Menyimpan...';
+ try{
+  await request('/nodes/'+node.id,'PUT',{...node,latitude:point.lat,longitude:point.lng});
+  marker.dragging.disable();locationEdit=null;
+  $('nmLocationEditBar').classList.add('nm-hidden');
+  await load();toast('Lokasi dan jalur Fiber Line berhasil diperbarui.');
+ }catch(e){
+  marker.setLatLng([Number(node.latitude),Number(node.longitude)]);
+  marker.dragging.disable();locationEdit=null;
+  $('nmLocationEditBar').classList.add('nm-hidden');
+  toast(e.message,true);
+ }finally{button.disabled=false;button.textContent='Simpan Lokasi';}
+});
 const request=async(path,method='GET',body=null)=>{
  const options={method,credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-TOKEN':csrfToken}};
  if(body!==null){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
@@ -316,15 +359,24 @@ const renderMap=()=>{
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node),{maxWidth:320,minWidth:250});
   marker._nmNodeId=Number(node.id);
   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
-  marker.on('dragend',async()=>{const point=marker.getLatLng();if(!confirm('Simpan lokasi baru untuk '+node.name+'?')){marker.setLatLng([node.latitude,node.longitude]);marker.dragging.disable();return;}try{await request('/nodes/'+node.id,'PUT',{...node,latitude:point.lat,longitude:point.lng});marker.dragging.disable();await load();toast('Lokasi dan jalur Fiber Line berhasil diperbarui.');}catch(e){marker.setLatLng([node.latitude,node.longitude]);marker.dragging.disable();toast(e.message,true);}});
+  marker.on('dragend',()=>{
+   if(!locationEdit||Number(locationEdit.node.id)!==Number(node.id))return;
+   const point=marker.getLatLng();
+   $('nmLocationEditText').textContent=node.name+' · '+point.lat.toFixed(7)+', '+point.lng.toFixed(7)+' — klik Simpan Lokasi untuk menerapkan.';
+   toast('Posisi diperbarui sementara. Klik Simpan Lokasi jika sudah benar.');
+  });
   marker.addTo(layer);markers.push(marker);
  });
  data.lines.forEach(line=>{
   let coords=[];try{coords=JSON.parse(line.coordinates||'[]');}catch(e){}
   if(!Array.isArray(coords)||coords.length<2)return;
-  const poly=L.polyline(coords.map(p=>[Number(p.lat),Number(p.lng)]),{color:line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed'),weight:4,opacity:.85});
-  poly.bindPopup('<strong>'+esc(line.name)+'</strong><br>'+esc(line.path_type));
-  poly.addTo(layers.lines);lineLayers.push(poly);
+  const latlngs=coords.map(p=>[Number(p.lat),Number(p.lng)]);
+  const lineColor=line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed');
+  // Garis tepi putih menjaga jalur tetap terbaca pada citra satelit maupun peta jalan.
+  const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:11,opacity:.96,lineCap:'round',lineJoin:'round',interactive:false});
+  const poly=L.polyline(latlngs,{className:'nm-fiber-line',color:lineColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round'});
+  poly.bindPopup('<strong>'+esc(line.name)+'</strong><br>'+esc(line.path_type.toUpperCase())+' · '+esc(line.distance_m||'')+' m');
+  casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(casing,poly);
  });
 };
 const renderList=()=>{
@@ -413,7 +465,20 @@ const openNodeForm=(node=null,type='server')=>{
 };
 window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
 window.nmDeleteNode=id=>deleteNode(Number(id));
-window.nmEditLocation=id=>{const m=markers.find(x=>x._nmNodeId===Number(id)),n=data.nodes.find(x=>Number(x.id)===Number(id));if(!m||!n)return;map.closePopup();m.dragging.enable();m.openPopup();toast('Geser marker '+n.name+' ke lokasi baru, lalu lepaskan untuk menyimpan.');};
+window.nmEditLocation=id=>{
+ if(locationEdit)finishLocationEdit();
+ const marker=markers.find(x=>x._nmNodeId===Number(id)),node=data.nodes.find(x=>Number(x.id)===Number(id));
+ if(!marker||!node)return;
+ map.closePopup();
+ const original=L.latLng(Number(node.latitude),Number(node.longitude));
+ locationEdit={marker,node,original};
+ marker.dragging.enable();
+ marker.openPopup();
+ const icon=marker.getElement()?.querySelector('.nm-marker');icon?.classList.add('nm-marker-dragging');
+ $('nmLocationEditText').textContent='Geser marker '+node.name+' ke posisi yang benar, lalu klik Simpan Lokasi.';
+ $('nmLocationEditBar').classList.remove('nm-hidden');
+ toast('Mode edit lokasi aktif. Marker belum disimpan; geser lalu tekan Simpan Lokasi.');
+};
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
 $('nmManualCoordinates').addEventListener('change',e=>setCoordinateEdit(e.target.checked));
 $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
