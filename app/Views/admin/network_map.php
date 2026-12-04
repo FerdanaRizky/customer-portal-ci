@@ -571,7 +571,7 @@ window.nmEditLocation=id=>{
  toast('Mode edit lokasi aktif. Marker belum disimpan; geser lalu tekan Simpan Lokasi.');
 };
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
-$('nmManualCoordinates').addEventListener('change',e=>setCoordinateEdit(e.target.checked));
+
 $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.addEventListener('click',()=>setIdentifier(b.dataset.identifier)));
 const matchOntDevice=(identifier,value)=>{
  const field=identifier==='pppoe'?'pppoe_username':'serial_number';
