@@ -604,7 +604,7 @@ const haversine=(a,b)=>{
 const updateDrawPanel=()=>{
  const pts=lineSource?[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,...(lineTarget?[{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}]:[])]:[];
  let distance=0;for(let i=1;i<pts.length;i++)distance+=haversine(pts[i-1],pts[i]);
- const type=$('nmLineType').value;
+ const type=editingLineId?$('nmDrawType').value:$('nmLineType').value;
  $('nmDrawStep').textContent=editingLineId?'Edit jalur: geser waypoint, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.':drawStep==='source'?(type==='drop'?'Klik ODP sumber':'Klik node sumber'):drawStep==='waypoints'?(type==='drop'?'Tambahkan titik belok, lalu klik ONT tujuan':'Tambahkan titik belok, lalu klik node tujuan'):'Tujuan terkunci — jalur siap disimpan';
  $('nmDrawWaypointCount').textContent=drawnPoints.length;
  $('nmDrawDistance').textContent=distance.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
@@ -618,7 +618,9 @@ const finishDrawMode=async()=>{
  let distance=0;for(let i=1;i<coords.length;i++)distance+=haversine(coords[i-1],coords[i]);
  try{
   const lineName=editingLineId?$('nmDrawName').value.trim():$('nmLineName').value.trim();
-  const lineType=editingLineId?$('nmDrawType').value:$('nmLineType').value;\n  if(!lineName){toast('Nama Fiber Line wajib diisi.',true);return;}\n  await request('/lines','POST',{id:editingLineId||undefined,name:lineName,path_type:lineType,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
+  const lineType=editingLineId?$('nmDrawType').value:$('nmLineType').value;
+  if(!lineName){toast('Nama Fiber Line wajib diisi.',true);return;}
+  await request('/lines','POST',{id:editingLineId||undefined,name:lineName,path_type:lineType,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
   const wasEditing=!!editingLineId;closeLine();await load();toast(wasEditing?'Fiber Line berhasil diperbarui.':'Fiber Line berhasil disimpan.');
  }catch(e){toast(e.message,true);}
 };
