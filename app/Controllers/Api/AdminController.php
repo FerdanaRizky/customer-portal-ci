@@ -3574,6 +3574,7 @@ class AdminController extends BaseController
                     $mapNode['genieacs_sync_status'] = 'linked';
                     $mapNode['genieacs_status'] = $matched['status'];
                     $mapNode['genieacs_last_inform'] = $matched['last_inform'];
+                    $mapNode['genieacs_rx_power'] = $matched['rx_power'] ?? '';
                 }
             }
             unset($mapNode);
