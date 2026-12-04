@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.2 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.3 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -93,6 +93,22 @@
         </div>
         <div class="version-notes-body">
             <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.3</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Perbaikan Penyimpanan dan Penghapusan ONT</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan</h4>
+                    <ul>
+                        <li>Penyimpanan ONT dari pilihan perangkat GenieACS lebih aman dengan memastikan Device ID dan nama node ikut dikirim.</li>
+                        <li>Jika nama ONT kosong, sistem membentuk nama dari PPPoE, Serial Number, atau Device ID.</li>
+                        <li>Menghapus ONT hanya menghapus Fiber Line yang terhubung langsung ke ONT tersebut.</li>
+                        <li>Jalur upstream seperti Server ke ODC dan ODC ke ODP tetap dipertahankan saat ONT dihapus.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.2</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
