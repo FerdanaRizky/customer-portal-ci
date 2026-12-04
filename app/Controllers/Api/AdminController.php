@@ -3768,6 +3768,8 @@ class AdminController extends BaseController
 
                 $externalId = trim((string) ($node['id'] ?? $sourceData['external_id'] ?? ''));
                 if ($externalId === '') $externalId = 'legacy-' . hash('sha256', $type . '|' . $name . '|' . $lat . '|' . $lng);
+                $nodeStatus = $sourceData['status'] ?? 'active';
+                if (!in_array($nodeStatus, ['active', 'inactive', 'maintenance'], true)) $nodeStatus = 'active';
                 $row = [
                     'node_type' => $type, 'name' => $name,
                     'code' => trim((string) ($sourceData['code'] ?? '')) ?: null,
@@ -3776,7 +3778,7 @@ class AdminController extends BaseController
                     'genieacs_device_id' => trim((string) ($sourceData['genieacs_device_id'] ?? '')) ?: null,
                     'customer_id' => isset($sourceData['customer_id']) && $sourceData['customer_id'] !== '' ? (int) $sourceData['customer_id'] : null,
                     'address' => trim((string) ($sourceData['address'] ?? '')) ?: null,
-                    'status' => in_array(($sourceData['status'] ?? 'active'), ['active', 'inactive', 'maintenance'], true) ? $sourceData['status'] : 'active',
+                    'status' => $nodeStatus,
                     'capacity' => isset($sourceData['capacity']) && $sourceData['capacity'] !== '' ? (int) $sourceData['capacity'] : null,
                     'used_ports' => (int) ($sourceData['used_ports'] ?? 0),
                     'splitter_type' => trim((string) ($sourceData['splitter'] ?? $sourceData['splitter_type'] ?? '')) ?: null,
