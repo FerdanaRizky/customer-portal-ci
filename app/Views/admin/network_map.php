@@ -605,7 +605,7 @@ const updateDrawPanel=()=>{
  const pts=lineSource?[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,...(lineTarget?[{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}]:[])]:[];
  let distance=0;for(let i=1;i<pts.length;i++)distance+=haversine(pts[i-1],pts[i]);
  const type=$('nmLineType').value;
- $('nmDrawStep').textContent=drawStep==='source'?(type==='drop'?'Klik ODP sumber':'Klik node sumber'):drawStep==='waypoints'?(type==='drop'?'Tambahkan titik belok, lalu klik ONT tujuan':'Tambahkan titik belok, lalu klik node tujuan'):'Tujuan terkunci — jalur siap disimpan';
+ $('nmDrawStep').textContent=editingLineId?'Edit jalur: geser waypoint, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.':drawStep==='source'?(type==='drop'?'Klik ODP sumber':'Klik node sumber'):drawStep==='waypoints'?(type==='drop'?'Tambahkan titik belok, lalu klik ONT tujuan':'Tambahkan titik belok, lalu klik node tujuan'):'Tujuan terkunci — jalur siap disimpan';
  $('nmDrawWaypointCount').textContent=drawnPoints.length;
  $('nmDrawDistance').textContent=distance.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
  $('nmDrawUndo').disabled=drawnPoints.length===0;
