@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Libraries;
+
+use Throwable;
+
+class TelegramBot
+{
+    private ConfigStore $config;
+    private const API_BASE = 'https://api.telegram.org/bot';
+
+    /** Only operational events are announced. Authentication codes and secrets are never included. */
+    private const EVENT_LABELS = [
+        'admin.login_success' => 'Admin berhasil login',
+        'admin.logout' => 'Admin logout',
+        'admin.account_created' => 'Akun admin baru dibuat',
+        'admin.account_updated' => 'Data akun admin diperbarui',
+        'settings.updated' => 'Pengaturan aplikasi diperbarui',
+        'acs.vendor_profile_saved' => 'Vendor Profile disimpan',
+        'acs.vendor_profile_deleted' => 'Vendor Profile dihapus',
+        'acs.vendor_mapping_saved' => 'Vendor Parameter Mapping disimpan',
+        'acs.vendor_wifi_security_saved' => 'WiFi Security Config disimpan',
+        'acs.vendor_wifi_security_deleted' => 'WiFi Security Config dihapus',
+        'acs.device_deleted' => 'Perangkat dihapus dari GenieACS',
+        'acs.device_detail_reboot_requested' => 'Perintah restart perangkat diminta',
+        'acs.device_ssid_updated' => 'SSID perangkat diperbarui',
+        'whatsapp.device_deleted' => 'Device WhatsApp dihapus',
+        'whatsapp.pairing_cancelled' => 'Pairing WhatsApp dibatalkan',
+        'whatsapp.device_restored' => 'Device WhatsApp dipulihkan',
+        'whatsapp.device_selected' => 'Device WhatsApp aktif diubah',
+        'whatsapp.device_created' => 'Device WhatsApp baru dibuat',
+        'network_map.genieacs_synced' => 'Sinkronisasi Network Map dengan GenieACS selesai',
+        'network_map.node_saved' => 'Node Network Map disimpan',
+        'network_map.node_deleted' => 'Node Network Map dihapus',
+        'network_map.imported' => 'Data Network Map diimpor',
+        'customer.login_success' => 'Pelanggan berhasil login',
+        'customer.login_link_success' => 'Pelanggan berhasil login melalui tautan',
+        'customer.logout' => 'Pelanggan logout',
+        'customer.wifi_parameter_update_requested' => 'Pelanggan meminta perubahan WiFi',
+        'customer.device_reboot_requested' => 'Pelanggan meminta restart perangkat',
+    ];
+
+    public function __construct()
+    {
+        $this->config = new ConfigStore();
+    }
+
+    /** @return array<int,string> */
+    public function chatIds(): array
+    {
+        $raw = (string) $this->config->get('telegram_authorized_chat_ids', '');
+        $ids = preg_split('/[,;\s]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return array_values(array_unique(array_filter(array_map('trim', $ids))));
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->config->hasSecret('telegram_bot_token')
+            && count($this->chatIds()) > 0;
+    }
+
+    public function isEnabled(): bool
+    {
+        return filter_var($this->config->get('telegram_bot_enabled', 'false'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    private function token(): string
+    {
+        return trim((string) $this->config->getSecret('telegram_bot_token', ''));
+    }
+
+    /** @return array<string,mixed> */
+    private function request(string $method, array $payload = []): array
+    {
+        $token = $this->token();
+        if ($token === '') {
+            throw new \RuntimeException('Bot Token belum disimpan.');
+        }
+
+        $client = service('curlrequest', [
+            'timeout' => 4,
+            'connect_timeout' => 3,
+            'http_errors' => false,
+            'verify' => true,
+        ]);
+        $url = self::API_BASE . $token . '/' . $method;
+        $response = $payload
+            ? $client->post($url, ['json' => $payload])
+            : $client->get($url);
+        $decoded = json_decode((string) $response->getBody(), true);
+
+        if (!is_array($decoded) || empty($decoded['ok'])) {
+            $description = is_array($decoded) ? (string) ($decoded['description'] ?? '') : '';
+            throw new \RuntimeException($description !== '' ? $description : 'Telegram Bot API tidak memberikan respons yang valid.');
+        }
+
+        return $decoded;
+    }
+
+    /** Validate token with Telegram getMe and send an explicit test message to authorized chats. */
+    public function test(): array
+    {
+        $me = $this->request('getMe');
+        $bot = $me['result'] ?? [];
+        $ids = $this->chatIds();
+        if (!$ids) {
+            throw new \RuntimeException('Authorized Chat IDs belum diisi.');
+        }
+
+        $sent = [];
+        $failed = [];
+        foreach ($ids as $chatId) {
+            try {
+                $this->request('sendMessage', [
+                    'chat_id' => $chatId,
+                    'text' => "✅ Test Telegram Bot Pesona Wifi berhasil.\nBot: @" . (string) ($bot['username'] ?? 'bot'),
+                ]);
+                $sent[] = $chatId;
+            } catch (Throwable $e) {
+                $failed[] = ['chatId' => $chatId, 'message' => $e->getMessage()];
+            }
+        }
+
+        if (!$sent) {
+            $detail = $failed[0]['message'] ?? 'Tidak ada Chat ID yang berhasil menerima pesan.';
+            throw new \RuntimeException('Token valid, tetapi pesan uji gagal dikirim: ' . $detail);
+        }
+
+        return [
+            'botUsername' => (string) ($bot['username'] ?? ''),
+            'sent' => $sent,
+            'failed' => $failed,
+        ];
+    }
+
+    /** Best-effort notification; failures are logged but never interrupt the primary application action. */
+    public function notify(string $event, ?string $actor = null): void
+    {
+        if (!$this->isEnabled() || !isset(self::EVENT_LABELS[$event])) {
+            return;
+        }
+
+        $ids = $this->chatIds();
+        if (!$ids || !$this->config->hasSecret('telegram_bot_token')) {
+            return;
+        }
+
+        $label = self::EVENT_LABELS[$event];
+        $actorText = trim((string) $actor);
+        $message = "🔔 Pesona Wifi\n{$label}";
+        if ($actorText !== '') {
+            $message .= "\nAktor: " . mb_substr($actorText, 0, 100);
+        }
+        $message .= "\nWaktu: " . date('d-m-Y H:i:s');
+
+        foreach ($ids as $chatId) {
+            try {
+                $this->request('sendMessage', ['chat_id' => $chatId, 'text' => $message]);
+            } catch (Throwable $e) {
+                log_message('error', 'Telegram notification failed for event {event}: {error}', [
+                    'event' => $event,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+}
