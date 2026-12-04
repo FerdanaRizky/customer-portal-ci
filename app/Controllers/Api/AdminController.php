@@ -3942,8 +3942,33 @@ class AdminController extends BaseController
     public function deleteNetworkMapLine(int $id)
     {
         if ($r = $this->guard()) return $r;
-        db_connect()->table('network_map_lines')->where('id', $id)->delete();
-        return $this->json(['success' => true, 'message' => 'Jalur fiber berhasil dihapus.']);
+        $db = db_connect();
+        $line = $db->table('network_map_lines')->where('id', $id)->get()->getRowArray();
+        if (!$line) {
+            return $this->json(['success' => false, 'message' => 'Fiber Line tidak ditemukan.'], 404);
+        }
+        $db->transBegin();
+        try {
+            $db->table('network_map_lines')->where('id', $id)->delete();
+            // Lepaskan relasi parent pada node tujuan agar tidak tersisa koneksi palsu.
+            $targetId = (int) ($line['target_node_id'] ?? 0);
+            $sourceId = (int) ($line['source_node_id'] ?? 0);
+            if ($targetId > 0 && $sourceId > 0) {
+                $db->table('network_map_nodes')
+                    ->where('id', $targetId)
+                    ->where('parent_id', $sourceId)
+                    ->update(['parent_id' => null]);
+            }
+            if ($db->transStatus() === false) {
+                throw new \\RuntimeException('Database transaction failed while deleting fiber line.');
+            }
+            $db->transCommit();
+            return $this->json(['success' => true, 'message' => 'Jalur fiber berhasil dihapus.']);
+        } catch (\\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Network map fiber line delete failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal menghapus Fiber Line. Periksa log aplikasi.'], 500);
+        }
     }
 
     public function saveNetworkMapSettings()
