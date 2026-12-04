@@ -14,7 +14,7 @@
 .nm-map-wrap{position:relative;height:min(68vh,760px);min-height:420px;background:#dbeafe}
 #nmMap{height:100%;width:100%;z-index:1}
 .nm-map-controls{position:absolute;z-index:500;right:14px;top:14px;display:grid;gap:7px}
-.nm-map-controls button{border:0;background:#fff;color:#1e293b;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 8px #0002;cursor:pointer}
+.nm-map-controls button{width:40px;height:40px;padding:0;border:0;background:#fff;color:#1e293b;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0003;cursor:pointer;transition:transform .15s,background .15s}.nm-map-controls button svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.nm-map-controls button:hover{background:#e2e8f0;transform:translateY(-1px)}.nm-map-controls button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .nm-filter{position:absolute;z-index:500;left:14px;bottom:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:10px;padding:12px;box-shadow:0 4px 15px #0003;min-width:180px}
 .nm-filter label{display:flex;align-items:center;gap:8px;font-size:11px;margin:6px 0;color:var(--text)}
 .nm-filter-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:18px;padding:0;border:0;background:transparent;color:var(--text);cursor:pointer}
@@ -212,10 +212,10 @@
    <button type="button" class="nm-location-save" id="nmLocationSave">Simpan Lokasi</button>
   </div>
   <div class="nm-draw-panel nm-hidden" id="nmDrawPanel"><strong>🎯 Gambar Fiber Line</strong><span id="nmDrawStep">Klik ODP sebagai titik awal</span><span>Titik belok: <b id="nmDrawWaypointCount">0</b></span><span>Jarak: <b id="nmDrawDistance">0,0 m</b></span><div class="nm-draw-edit-fields nm-hidden" id="nmDrawEditFields"><input id="nmDrawName" maxlength="160" placeholder="Nama Fiber Line"><input type="hidden" id="nmDrawType" value="feeder"><div class="nm-draw-type-display" id="nmDrawTypeDisplay">Feeder</div></div><div><button type="button" id="nmDrawCancel">Batal</button><button type="button" class="nm-draw-undo" id="nmDrawUndo" disabled>↶ Undo</button><button type="button" class="nm-draw-save" id="nmDrawFinish" disabled>Simpan</button></div></div>
-  <div class="nm-map-controls">
-   <button id="nmSatellite">Satellite</button>
-   <button id="nmStreet">Street</button>
-   <button id="nmLocate">◎ Center</button>
+  <div class="nm-map-controls" aria-label="Kontrol peta">
+   <button type="button" id="nmSatellite" title="Tampilan Satelit" aria-label="Tampilan Satelit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 6-3 10 4-6 3-10-4Z"/><path d="M4 7v10l10 4V11M14 11l6-3v10l-6 3"/><path d="m8 9 10 4"/></svg></button>
+   <button type="button" id="nmStreet" title="Tampilan Jalan" aria-label="Tampilan Jalan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 4l6 2 6-2v14l-6 2-6-2-6 2V6Z"/><path d="M9 4v14M15 6v14M12 8v2m0 3v2"/></svg></button>
+   <button type="button" id="nmLocate" title="Kembali ke Tengah Peta" aria-label="Kembali ke Tengah Peta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
   </div>
   <div class="nm-filter" id="nmFilterPanel">
    <button type="button" class="nm-filter-toggle" id="nmFilterToggle" aria-expanded="true" aria-controls="nmFilterContent"><strong style="font-size:11px">Filter Tampilan</strong><span id="nmFilterChevron">▾</span></button>
