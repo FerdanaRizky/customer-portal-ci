@@ -3558,7 +3558,9 @@ class AdminController extends BaseController
             || (float) $lng < -180 || (float) $lng > 180) {
             return $this->json(['success' => false, 'message' => 'Tipe, nama, atau koordinat lokasi tidak valid.'], 422);
         }
-        $parentId = isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null;
+        $parentId = array_key_exists('parent_id', $d)
+            ? (isset($d['parent_id']) && $d['parent_id'] !== '' ? (int) $d['parent_id'] : null)
+            : ((int) ($d['id'] ?? 0) > 0 ? (db_connect()->table('network_map_nodes')->select('parent_id')->where('id', (int) $d['id'])->get()->getRowArray()['parent_id'] ?? 0) ?: null : null);
         if ($parentId !== null) {
             $parent = db_connect()->table('network_map_nodes')->where('id', $parentId)->get()->getRowArray();
             if (!$parent || !in_array($parent['node_type'], ['server', 'odc', 'odp'], true)
@@ -3799,6 +3801,10 @@ class AdminController extends BaseController
                 $targetNode = $targetId ? $db->table('network_map_nodes')->where('id', $targetId)->get()->getRowArray() : null;
 
                 $rawPoints = $edgeData['waypoints'] ?? $edge['coordinates'] ?? [];
+                if (is_string($rawPoints)) {
+                    $decodedPoints = json_decode($rawPoints, true);
+                    $rawPoints = is_array($decodedPoints) ? $decodedPoints : [];
+                }
                 $coords = [];
                 if (is_array($rawPoints)) {
                     foreach ($rawPoints as $point) {
