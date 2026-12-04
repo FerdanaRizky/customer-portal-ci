@@ -77,17 +77,50 @@ class TelegramBot
             throw new \RuntimeException('Bot Token belum disimpan.');
         }
 
-        $client = service('curlrequest', [
-            'timeout' => 3,
-            'connect_timeout' => 2,
-            'http_errors' => false,
-            'verify' => true,
-        ]);
+        if (!function_exists('curl_init')) {
+            throw new \\RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
+        }
+
         $url = self::API_BASE . $token . '/' . $method;
-        $response = $payload
-            ? $client->post($url, ['json' => $payload])
-            : $client->get($url);
-        $decoded = json_decode((string) $response->getBody(), true);
+        $ch = curl_init($url);
+        if ($ch === false) {
+            throw new \\RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
+        }
+
+        $options = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        ];
+
+        if ($payload) {
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($json === false) {
+                curl_close($ch);
+                throw new \\RuntimeException('Gagal menyiapkan data permintaan Telegram.');
+            }
+            $options[CURLOPT_POST] = true;
+            $options[CURLOPT_POSTFIELDS] = $json;
+            $options[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json';
+        }
+
+        curl_setopt_array($ch, $options);
+        $body = curl_exec($ch);
+        $curlError = curl_error($ch);
+        $statusCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($body === false) {
+            throw new \\RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
+        }
+        if ($statusCode < 200 || $statusCode >= 300) {
+            throw new \\RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . mb_substr((string) $body, 0, 300));
+        }
+
+        $decoded = json_decode((string) $body, true);
 
         if (!is_array($decoded) || empty($decoded['ok'])) {
             $description = is_array($decoded) ? (string) ($decoded['description'] ?? '') : '';
