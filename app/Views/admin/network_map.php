@@ -120,7 +120,6 @@
   <button class="nm-btn" style="background:#2563eb" data-add-type="odc">＋ ODC</button>
   <button class="nm-btn" style="background:#06b6d4" data-add-type="odp">＋ ODP</button>
   <button class="nm-btn" style="background:#16a34a" data-add-type="ont">＋ ONT</button>
-  <button class="nm-btn" style="background:#4f46e5" id="nmDrawLine">ϟ Fiber Line</button>
   <button class="nm-btn" style="background:#0f766e" id="nmSyncGenieacs">↻ Sync GenieACS</button>
  </div>
  <div class="nm-views">
@@ -244,7 +243,8 @@
   <div class="nm-dialog-body">
    <div class="nm-field"><label for="nmLineName">Fiber Line Name <b>*</b></label><input id="nmLineName" required maxlength="160" placeholder="Contoh: Feeder OLT - ODC-01"></div>
    <input type="hidden" id="nmLineType" value="feeder">
-   <div class="nm-info" id="nmLineInstruction">ⓘ <span>Tipe jalur otomatis mengikuti marker titik pertama: Server = Feeder, ODC = Distribution, ODP = Drop Core. Klik marker sumber, lalu klik marker tujuan.</span></div>
+   <div class="nm-field"><label for="nmLineTarget">Node Tujuan <b>*</b></label><select id="nmLineTarget" required><option value="">-- Pilih tujuan --</option></select></div>
+   <div class="nm-info" id="nmLineInstruction">ⓘ <span>Titik sumber diambil otomatis dari marker yang dipilih. Tipe jalur mengikuti jenis marker sumber.</span></div>
    <div class="nm-line-progress"><span id="nmLineStep">Click source node</span><span>Waypoints: <b id="nmWaypointCount">0</b></span><span>Distance: <b id="nmDistance">0.0 m</b></span></div>
   </div>
   <div class="nm-dialog-foot"><button type="button" class="nm-view-btn" id="nmCancelLine">Cancel</button><button type="button" class="nm-btn" style="background:#4f46e5" id="nmStartLine">ϟ Start Drawing</button><button type="button" class="nm-btn nm-hidden" style="background:#16a34a" id="nmFinishLine">Save Fiber Line</button></div>
@@ -381,15 +381,17 @@ const nodePopup=n=>{
  const slot=cap?'<section class="nm-pop-section"><b>Slot Usage <strong>'+used+' / '+cap+'</strong></b><div class="nm-pop-progress"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div><div>Available: <strong>'+Math.max(0,cap-used)+' ports</strong></div></section>':'';
  const from=up?'<section><b>Connected from:</b>'+list([up])+'</section>':'';
  const coords='<div class="nm-pop-coord-row">'+coord(n)+'</div><button class="nm-pop-copy" onclick="window.nmCopyNode('+n.id+')">▢ Copy Info</button>';
+ const fiberAction=['server','odc','odp'].includes(n.node_type)?'<div class="nm-pop-actions">'+action('ϟ Buat Fiber Line','#4f46e5','window.nmCreateFiberLine('+n.id+')')+'</div>':'';
+
  let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
  if(n.node_type==='ont'){
   const last=device?.last_inform?new Date(device.last_inform):null;
   body='<div class="nm-pop-kv"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b></div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(n.rx_power||device?.rx_power||'-')+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+(device?.device_id?'<a class="nm-pop-action" style="background:#4f46e5;text-decoration:none" href="'+deviceDetailUrl(device.device_id)+'">↗ Open Device Detail</a>':'')+'<div class="nm-pop-actions">'+action('Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }else if(n.node_type==='odp'||n.node_type==='odc'){
   const label=n.node_type==='odp'?'ONTs':'ODPs';
-  body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-actions-stack">'+action('✎ Edit '+n.node_type.toUpperCase(),'#2f80ed','window.nmEditNode('+n.id+')')+'</div><div class="nm-pop-actions">'+action('◎ Edit Location','#16a34a','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+fiberAction+'<div class="nm-pop-actions nm-pop-actions-stack">'+action('✎ Edit '+n.node_type.toUpperCase(),'#2f80ed','window.nmEditNode('+n.id+')')+'</div><div class="nm-pop-actions">'+action('◎ Edit Location','#16a34a','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }else{
-  body=coords+'<section><b>Connected to ODCs:</b>'+list(kids)+'</section><div class="nm-pop-actions">'+action('✎ Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
+  body=coords+fiberAction+'<section><b>Connected to ODCs:</b>'+list(kids)+'</section><div class="nm-pop-actions">'+action('✎ Edit Location','#2563eb','window.nmEditLocation('+n.id+')')+action('▤ Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
  }
  return '<div class="nm-pop-card nm-pop-'+n.node_type+'"><div class="nm-pop-head"><span>'+labels[n.node_type]+'</span></div><h3>'+esc(title)+'</h3>'+body+'</div>';
 };
@@ -703,7 +705,43 @@ window.nmDeleteFiberLine=async id=>{
  try{await request('/lines/'+id,'DELETE');map.closePopup();await load();toast('Fiber Line berhasil dihapus.');}
  catch(error){toast(error.message,true);}
 };
-$('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';openModal($('nmLineModal'));});
+window.nmCreateFiberLine=sourceId=>{
+ const source=data.nodes.find(n=>Number(n.id)===Number(sourceId));
+ if(!source||!['server','odc','odp'].includes(source.node_type))return;
+ const typeBySource={server:'feeder',odc:'distribution',odp:'drop'};
+ const targetTypeBySource={server:'odc',odc:'odp',odp:'ont'};
+ const typeNames={feeder:'Feeder',distribution:'Distribution','drop':'Drop Core'};
+ const sourceLabel=labels[source.node_type],targetType=targetTypeBySource[source.node_type];
+ const targets=data.nodes.filter(n=>n.node_type===targetType&&Number(n.id)!==Number(source.id));
+ if(!targets.length){toast('Belum ada '+labels[targetType]+' yang tersedia sebagai tujuan.',true);return;}
+ $('nmLineForm').reset();
+ $('nmLineType').value=typeBySource[source.node_type];
+ $('nmLineName').value=typeNames[typeBySource[source.node_type]]+' '+source.name;
+ const select=$('nmLineTarget');select.replaceChildren();
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih '+labels[targetType]+' --';select.append(placeholder);
+ targets.forEach(target=>{const option=document.createElement('option');option.value=target.id;option.textContent=target.name;select.append(option);});
+ $('nmLineInstruction').innerHTML='ⓘ Sumber: <b>'+esc(source.name)+'</b> · Tipe: <b>'+typeNames[typeBySource[source.node_type]]+'</b>. Pilih node tujuan, lalu simpan.';
+ $('nmLineModal').dataset.sourceId=String(source.id);
+ map.closePopup();
+ openModal($('nmLineModal'));
+};
+$('nmStartLine').textContent='Simpan Fiber Line';
+$('nmStartLine').addEventListener('click',async()=>{
+ const sourceId=Number($('nmLineModal').dataset.sourceId||0);
+ const source=data.nodes.find(n=>Number(n.id)===sourceId);
+ const target=data.nodes.find(n=>Number(n.id)===Number($('nmLineTarget').value));
+ const name=$('nmLineName').value.trim(),type=$('nmLineType').value;
+ if(!source||!target){toast('Pilih node tujuan terlebih dahulu.',true);return;}
+ if(!name){toast('Nama Fiber Line wajib diisi.',true);return;}
+ const coordinates=[{lat:Number(source.latitude),lng:Number(source.longitude)},{lat:Number(target.latitude),lng:Number(target.longitude)}];
+ const distance=haversine(coordinates[0],coordinates[1]);
+ const button=$('nmStartLine');button.disabled=true;
+ try{
+  await request('/lines','POST',{name,path_type:type,source_node_id:source.id,target_node_id:target.id,coordinates,distance_m:distance});
+  closeModal($('nmLineModal'));$('nmLineForm').reset();await load();toast('Fiber Line '+type+' berhasil dibuat.');
+ }catch(error){toast(error.message,true);}
+ finally{button.disabled=false;}
+});
 $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmStartLine').addEventListener('click',()=>{
