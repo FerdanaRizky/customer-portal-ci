@@ -104,7 +104,7 @@
 .nm-line-pop-details{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-top:10px;border-top:1px solid #e2e8f0}
 .nm-line-pop-label{color:#64748b;font-size:11px}
 .nm-line-pop-value{color:#1e293b;font-size:11px;font-weight:700;text-align:right;overflow-wrap:anywhere}
-.nm-line-pop-distance{color:#0f766e;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.nm-line-pop-distance{color:#0f766e;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}\n.nm-line-pop-actions{display:flex;gap:7px;margin-top:11px}.nm-line-pop-actions button{flex:1;border:0;border-radius:7px;padding:8px 7px;color:#fff;font-size:11px;font-weight:800;cursor:pointer}.nm-line-pop-edit{background:#2563eb}.nm-line-pop-delete{background:#dc2626}
 .leaflet-marker-draggable{cursor:move}
 .nm-marker{width:30px;height:30px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0006}
 @media(max-width:760px){.nm-map-wrap{height:58vh;min-height:380px}.nm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nm-grid2,.nm-grid3{grid-template-columns:1fr}.nm-toolbar{align-items:flex-start}}
@@ -261,7 +261,7 @@ const csrfToken="<?= esc(csrf_hash(), 'js') ?>";
 const colors={server:'#9333ea',odc:'#2563eb',odp:'#06b6d4',ont:'#16a34a'};
 const labels={server:'Server/OLT',odc:'ODC',odp:'ODP',ont:'ONT / Pelanggan'};
 let data={nodes:[],lines:[],genieacs_devices:[],settings:{center_latitude:-7.4572112,center_longitude:112.646278,max_zoom_in:22,max_zoom_out:15,default_zoom:18}};
-let markers=[],lineLayers=[],drawnPoints=[],waypointMarkers=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source';
+let markers=[],lineLayers=[],drawnPoints=[],waypointMarkers=[],draftLine=null,drawMode=false,toastTimer=null,lineSource=null,lineTarget=null,drawStep='source',editingLineId=null;
 const $=id=>root.querySelector('#'+id)||document.getElementById(id);
 // Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
 const nodeModalElement=document.getElementById('nmNodeModal');
@@ -428,7 +428,8 @@ const renderMap=()=>{
   const lineInfo='<div class="nm-line-pop-card">'
    +'<div class="nm-line-pop-head"><h3 class="nm-line-pop-title">'+esc(line.name||'Fiber Line')+'</h3><span class="nm-line-pop-badge">'+esc(pathTypeLabel)+'</span></div>'
    +'<div class="nm-line-pop-details"><span class="nm-line-pop-label">Jenis jalur</span><span class="nm-line-pop-value">'+esc(pathTypeLabel)+'</span>'
-   +'<span class="nm-line-pop-label">Panjang jalur</span><strong class="nm-line-pop-value nm-line-pop-distance">'+esc(distanceLabel)+'</strong></div></div>';
+   +'<span class="nm-line-pop-label">Panjang jalur</span><strong class="nm-line-pop-value nm-line-pop-distance">'+esc(distanceLabel)+'</strong></div>'
+   +'<div class="nm-line-pop-actions"><button type="button" class="nm-line-pop-edit" onclick="window.nmEditFiberLine('+Number(line.id)+')">✎ Edit Jalur</button><button type="button" class="nm-line-pop-delete" onclick="window.nmDeleteFiberLine('+Number(line.id)+')">Hapus</button></div></div>';
   poly.bindPopup(lineInfo,{className:'nm-line-popup-container',maxWidth:340,minWidth:220,autoPan:true,autoPanPadding:[24,24],keepInView:true});
   poly.bindTooltip(esc(line.name||'Fiber Line'),{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
   shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(shadow,casing,poly);
@@ -563,8 +564,7 @@ map.on('click',event=>{
    drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
    const pointNo=drawnPoints.length;
    const pointIcon=L.divIcon({className:'',html:'<span class="nm-waypoint-marker">'+pointNo+'</span>',iconSize:[20,20],iconAnchor:[10,10]});
-   waypointMarkers.push(L.marker(event.latlng,{icon:pointIcon,keyboard:false,interactive:false}).addTo(map));
-   updateDrawPanel();
+   const waypoint=L.marker(event.latlng,{icon:pointIcon,keyboard:false,interactive:true,draggable:true}).addTo(map);\n   const pointIndex=drawnPoints.length-1;\n   waypoint.on('dragend',()=>{const p=waypoint.getLatLng();drawnPoints[pointIndex]={lat:p.lat,lng:p.lng};updateDrawPanel();});\n   waypointMarkers.push(waypoint);\n   updateDrawPanel();
   }
   return;
  }
@@ -612,18 +612,15 @@ const finishDrawMode=async()=>{
  const coords=[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}];
  let distance=0;for(let i=1;i<coords.length;i++)distance+=haversine(coords[i-1],coords[i]);
  try{
-  await request('/lines','POST',{name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});
-  closeLine();await load();toast('Fiber Line berhasil disimpan.');
+  await request('/lines','POST',{id:editingLineId||undefined,name:$('nmLineName').value.trim(),path_type:$('nmLineType').value,source_node_id:lineSource.id,target_node_id:lineTarget.id,coordinates:coords,distance_m:distance});\n  const wasEditing=!!editingLineId;closeLine();await load();toast(wasEditing?'Fiber Line berhasil diperbarui.':'Fiber Line berhasil disimpan.');
  }catch(e){toast(e.message,true);}
 };
 const closeLine=()=>{
- drawMode=false;drawnPoints=[];lineSource=null;lineTarget=null;drawStep='source';
+ drawMode=false;drawnPoints=[];lineSource=null;lineTarget=null;drawStep='source';editingLineId=null;
  if(draftLine){map.removeLayer(draftLine);draftLine=null;}
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
- $('nmDrawPanel').classList.add('nm-hidden');
-};
-const selectLineNode=node=>{
- if(!drawMode)return;
+ $('nmDrawPanel').classList.add('nm-hidden');$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';\n};
+const selectLineNode=node=>{\n if(!drawMode)return;\n if(editingLineId){toast('Titik awal dan akhir dikunci saat edit. Geser atau tambahkan titik belok pada peta.');return;}
  const pathType=$('nmLineType').value;
  if(drawStep==='source'){
   if(pathType==='drop'&&node.node_type!=='odp'){toast('Jalur Drop harus dimulai dari ODP.',true);return;}
@@ -640,12 +637,44 @@ const selectLineNode=node=>{
  }
  updateDrawPanel();
 };
-$('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();openModal($('nmLineModal'));});
+window.nmEditFiberLine=id=>{
+ const line=data.lines.find(item=>Number(item.id)===Number(id));if(!line)return;
+ let coords=[];try{coords=JSON.parse(line.coordinates||'[]');}catch(e){}
+ const source=data.nodes.find(node=>Number(node.id)===Number(line.source_node_id));
+ const target=data.nodes.find(node=>Number(node.id)===Number(line.target_node_id));
+ if(!source||!target||!Array.isArray(coords)||coords.length<2){toast('Jalur ini belum memiliki node sumber/tujuan yang valid, sehingga tidak dapat diedit.',true);return;}
+ if(drawMode)closeLine();
+ $('nmLineForm').reset();$('nmLineName').value=line.name||'';$('nmLineType').value=line.path_type||'fiber';
+ editingLineId=Number(line.id);lineSource=source;lineTarget=target;
+ drawnPoints=coords.slice(1,-1).map(point=>({lat:Number(point.lat??point.latitude??point.la),lng:Number(point.lng??point.longitude??point.lon??point.lo)})).filter(point=>Number.isFinite(point.lat)&&Number.isFinite(point.lng));
+ drawMode=true;drawStep='waypoints';
+ if(draftLine)map.removeLayer(draftLine);
+ draftLine=L.polyline(coords.map(point=>[Number(point.lat??point.latitude??point.la),Number(point.lng??point.longitude??point.lon??point.lo)]),{color:'#f97316',weight:4,dashArray:'7 6',lineCap:'round',lineJoin:'round'}).addTo(map);
+ waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
+ drawnPoints.forEach((point,index)=>{
+  const pointIcon=L.divIcon({className:'',html:'<span class="nm-waypoint-marker">'+(index+1)+'</span>',iconSize:[20,20],iconAnchor:[10,10]});
+  const marker=L.marker([point.lat,point.lng],{icon:pointIcon,keyboard:false,interactive:true,draggable:true}).addTo(map);
+  marker.on('dragend',()=>{const p=marker.getLatLng();drawnPoints[index]={lat:p.lat,lng:p.lng};updateDrawPanel();});
+  waypointMarkers.push(marker);
+ });
+ map.closePopup();map.fitBounds(draftLine.getBounds().pad(0.15));
+ $('nmDrawPanel').classList.remove('nm-hidden');
+ $('nmDrawStep').textContent='Geser titik belok, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.';
+ $('nmDrawCancel').textContent='Batal';$('nmDrawFinish').textContent='Simpan Perubahan';
+ updateDrawPanel();toast('Mode edit aktif. Titik awal dan akhir tetap; waypoint dapat digeser atau ditambah.');
+};
+window.nmDeleteFiberLine=async id=>{
+ const line=data.lines.find(item=>Number(item.id)===Number(id));if(!line)return;
+ if(!window.confirm('Hapus Fiber Line "'+(line.name||'Fiber Line')+'"? Tindakan ini tidak dapat dibatalkan.'))return;
+ try{await request('/lines/'+id,'DELETE');map.closePopup();await load();toast('Fiber Line berhasil dihapus.');}
+ catch(error){toast(error.message,true);}
+};
+$('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();$('nmDrawFinish').textContent='Simpan';$('nmDrawCancel').textContent='Batal';openModal($('nmLineModal'));});
 $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmStartLine').addEventListener('click',()=>{
  if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
- drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
+ editingLineId=null;drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
  waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
  closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
  toast($('nmLineType').value==='drop'?'Mulai dengan klik marker ODP.':'Klik marker node sumber pada peta.');
