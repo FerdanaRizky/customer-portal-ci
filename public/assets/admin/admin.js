@@ -780,6 +780,25 @@ $('saveSettings').onclick=async()=>{
  }
 };
 
+// Simpan khusus pengaturan Portal User dan indeks SSID.
+$('saveUserSettings').onclick=async()=>{
+ const button=$('saveUserSettings');
+ const payload={
+  ssidIndexes:[...document.querySelectorAll('#ssidChecks input:checked')].map(x=>Number(x.value)),
+  portalDisplayConfig:collectPortalDisplayConfig()
+ };
+ button.disabled=true;
+ $('userSettingsMsg').textContent='Menyimpan pengaturan User...';
+ try{
+  await api('/api/admin/settings',{method:'PUT',body:JSON.stringify(payload)});
+  $('userSettingsMsg').textContent='Pengaturan User berhasil disimpan.';
+  showAdminToast('Pengaturan User berhasil disimpan.','success');
+ }catch(e){
+  $('userSettingsMsg').textContent='Gagal menyimpan: '+e.message;
+  showAdminToast('Gagal menyimpan pengaturan User: '+e.message,'error');
+ }finally{button.disabled=false;}
+};
+
 // Mapping parameter koneksi WAN dari GenieACS.
 $('saveWanParameters').onclick=async()=>{
  const button=$('saveWanParameters');button.disabled=true;
