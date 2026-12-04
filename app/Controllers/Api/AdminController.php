@@ -2633,6 +2633,36 @@ class AdminController extends BaseController
                 $offset += $received;
             } while ($received === $batchSize);
 
+            // Ambil relasi ONT -> ODP dari Network Map. Daftar GenieACS tidak
+            // selalu memiliki tag odp:, sementara relasi parent_id sudah tersimpan di DB.
+            $ontMapRows = db_connect()->table('network_map_nodes ont')
+                ->select('ont.genieacs_device_id, ont.pppoe_username, parent.name AS odp_name')
+                ->join('network_map_nodes parent', 'parent.id = ont.parent_id', 'left')
+                ->where('ont.node_type', 'ont')
+                ->where('parent.node_type', 'odp')
+                ->get()->getResultArray();
+            $odpByDeviceId = [];
+            $odpByPppoe = [];
+            foreach ($ontMapRows as $mapRow) {
+                $odpName = trim((string) ($mapRow['odp_name'] ?? ''));
+                if ($odpName === '') continue;
+                $linkedDeviceId = trim((string) ($mapRow['genieacs_device_id'] ?? ''));
+                $linkedPppoe = mb_strtolower(trim((string) ($mapRow['pppoe_username'] ?? '')));
+                if ($linkedDeviceId !== '') $odpByDeviceId[$linkedDeviceId] = $odpName;
+                if ($linkedPppoe !== '') $odpByPppoe[$linkedPppoe] = $odpName;
+            }
+            foreach ($allDevices as &$listedDevice) {
+                $mappedOdp = $odpByDeviceId[(string) ($listedDevice['id'] ?? '')] ?? null;
+                if ($mappedOdp === null || $mappedOdp === '') {
+                    $pppoeKey = mb_strtolower(trim((string) ($listedDevice['pppoe'] ?? '')));
+                    $mappedOdp = $pppoeKey !== '' ? ($odpByPppoe[$pppoeKey] ?? null) : null;
+                }
+                if ($mappedOdp !== null && $mappedOdp !== '') {
+                    $listedDevice['odp'] = $mappedOdp;
+                }
+            }
+            unset($listedDevice);
+
             $signalSummary = [
                 'excellent' => 0,
                 'fair' => 0,
