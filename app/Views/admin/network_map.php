@@ -585,7 +585,7 @@ map.on('click',event=>{
  if(drawMode){
   // Mode gambar baru cukup dua klik marker: sumber lalu tujuan.
   // Waypoint hanya dapat ditambah saat mengedit Fiber Line yang sudah ada.
-  if(editingLineId&&drawStep==='waypoints'){
+  if(drawStep==='waypoints'&&lineSource&&lineTarget){
    drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
    const pointNo=drawnPoints.length;
    const pointIcon=L.divIcon({className:'',html:'<span class="nm-waypoint-marker">'+pointNo+'</span>',iconSize:[20,20],iconAnchor:[10,10]});
@@ -626,7 +626,7 @@ const updateDrawPanel=()=>{
  const pts=lineSource?[{lat:Number(lineSource.latitude),lng:Number(lineSource.longitude)},...drawnPoints,...(lineTarget?[{lat:Number(lineTarget.latitude),lng:Number(lineTarget.longitude)}]:[])]:[];
  let distance=0;for(let i=1;i<pts.length;i++)distance+=haversine(pts[i-1],pts[i]);
  const type=editingLineId?$('nmDrawType').value:$('nmLineType').value;
- $('nmDrawStep').textContent=editingLineId?'Edit jalur: geser waypoint, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.':drawStep==='source'?(type==='drop'?'Klik ODP sumber':'Klik node sumber'):drawStep==='waypoints'?(type==='drop'?'Tambahkan titik belok, lalu klik ONT tujuan':'Tambahkan titik belok, lalu klik node tujuan'):'Tujuan terkunci — jalur siap disimpan';
+ $('nmDrawStep').textContent=editingLineId?'Edit jalur: geser waypoint, klik peta untuk menambah titik, atau Undo untuk menghapus titik terakhir.':drawStep==='waypoints'&&lineSource&&lineTarget?'Sumber dan tujuan sudah dipilih. Klik peta untuk menambahkan waypoint, atau langsung simpan.':drawStep==='source'?'Pilih sumber dari popup marker':'Tujuan terkunci — jalur siap disimpan';
  $('nmDrawWaypointCount').textContent=drawnPoints.length;
  $('nmDrawDistance').textContent=distance.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
  $('nmDrawUndo').disabled=drawnPoints.length===0;
@@ -711,46 +711,47 @@ window.nmCreateFiberLine=sourceId=>{
  const typeBySource={server:'feeder',odc:'distribution',odp:'drop'};
  const targetTypeBySource={server:'odc',odc:'odp',odp:'ont'};
  const typeNames={feeder:'Feeder',distribution:'Distribution','drop':'Drop Core'};
- const sourceLabel=labels[source.node_type],targetType=targetTypeBySource[source.node_type];
+ const targetType=targetTypeBySource[source.node_type];
  const targets=data.nodes.filter(n=>n.node_type===targetType&&Number(n.id)!==Number(source.id));
  if(!targets.length){toast('Belum ada '+labels[targetType]+' yang tersedia sebagai tujuan.',true);return;}
+ closeLine();
  $('nmLineForm').reset();
  $('nmLineType').value=typeBySource[source.node_type];
  $('nmLineName').value=typeNames[typeBySource[source.node_type]]+' '+source.name;
  const select=$('nmLineTarget');select.replaceChildren();
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih '+labels[targetType]+' --';select.append(placeholder);
  targets.forEach(target=>{const option=document.createElement('option');option.value=target.id;option.textContent=target.name;select.append(option);});
- $('nmLineInstruction').innerHTML='ⓘ Sumber: <b>'+esc(source.name)+'</b> · Tipe: <b>'+typeNames[typeBySource[source.node_type]]+'</b>. Pilih node tujuan, lalu simpan.';
+ $('nmLineInstruction').innerHTML='ⓘ Sumber: <b>'+esc(source.name)+'</b> · Tipe: <b>'+typeNames[typeBySource[source.node_type]]+'</b>. Pilih tujuan, lalu atur waypoint bila diperlukan.';
  $('nmLineModal').dataset.sourceId=String(source.id);
  map.closePopup();
+ $('nmStartLine').textContent='Atur Waypoint di Map';
  openModal($('nmLineModal'));
 };
-$('nmStartLine').textContent='Simpan Fiber Line';
-$('nmStartLine').addEventListener('click',async()=>{
- const sourceId=Number($('nmLineModal').dataset.sourceId||0);
- const source=data.nodes.find(n=>Number(n.id)===sourceId);
+$('nmStartLine').textContent='Atur Waypoint di Map';
+$('nmStartLine').addEventListener('click',()=>{
+ const source=data.nodes.find(n=>Number(n.id)===Number($('nmLineModal').dataset.sourceId||0));
  const target=data.nodes.find(n=>Number(n.id)===Number($('nmLineTarget').value));
  const name=$('nmLineName').value.trim(),type=$('nmLineType').value;
  if(!source||!target){toast('Pilih node tujuan terlebih dahulu.',true);return;}
  if(!name){toast('Nama Fiber Line wajib diisi.',true);return;}
- const coordinates=[{lat:Number(source.latitude),lng:Number(source.longitude)},{lat:Number(target.latitude),lng:Number(target.longitude)}];
- const distance=haversine(coordinates[0],coordinates[1]);
- const button=$('nmStartLine');button.disabled=true;
- try{
-  await request('/lines','POST',{name,path_type:type,source_node_id:source.id,target_node_id:target.id,coordinates,distance_m:distance});
-  closeModal($('nmLineModal'));$('nmLineForm').reset();await load();toast('Fiber Line '+type+' berhasil dibuat.');
- }catch(error){toast(error.message,true);}
- finally{button.disabled=false;}
+ lineSource=source;lineTarget=target;drawnPoints=[];drawStep='waypoints';editingLineId=null;drawMode=true;
+ $('nmDrawName').value=name;$('nmDrawType').value=type;
+ if(draftLine){map.removeLayer(draftLine);draftLine=null;}
+ waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
+ draftLine=L.polyline([[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]],{color:'#f97316',weight:4,dashArray:'7 6',lineCap:'round',lineJoin:'round'}).addTo(map);
+ $('nmDrawEditFields').classList.remove('nm-hidden');
+ $('nmDrawFinish').textContent='Simpan Fiber Line';
+ $('nmDrawFinish').disabled=false;
+ $('nmDrawStep').textContent='Klik peta untuk menambahkan waypoint. Sumber dan tujuan sudah ditentukan.';
+ $('nmDrawPanel').classList.remove('nm-hidden');
+ closeModal($('nmLineModal'));
+ updateDrawPanel();
+ map.fitBounds(draftLine.getBounds(),{padding:[50,50]});
+ toast('Klik titik-titik pada peta untuk waypoint. Jika selesai, tekan Simpan Fiber Line.');
 });
 $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
-$('nmStartLine').addEventListener('click',()=>{
- if(!$('nmLineName').value.trim()){toast('Nama Fiber Line wajib diisi.',true);return;}
- editingLineId=null;$('nmDrawEditFields').classList.add('nm-hidden');drawMode=true;drawStep='source';drawnPoints=[];lineSource=null;lineTarget=null;
- waypointMarkers.forEach(marker=>map.removeLayer(marker));waypointMarkers=[];
- closeModal($('nmLineModal'));$('nmDrawPanel').classList.remove('nm-hidden');updateDrawPanel();
- toast('Klik marker pertama: Server untuk Feeder, ODC untuk Distribution, atau ODP untuk Drop Core. Setelah itu klik marker tujuan.');
-});
+// Pembuatan jalur dimulai dari aksi pada popup marker; toolbar lama tidak lagi dipakai.
 $('nmDrawCancel').addEventListener('click',closeLine);
 $('nmDrawUndo').addEventListener('click',()=>{
  if(!drawnPoints.length)return;
