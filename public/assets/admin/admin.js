@@ -199,6 +199,14 @@ async function loadSettings(){
   c.checked=(d.ssidIndexes||[]).map(Number).includes(Number(c.value));
  });
  setLogo(d.logoUrl||'');
+ if($('telegramBotEnabled'))$('telegramBotEnabled').checked=!!d.telegramBotEnabled;
+ if($('telegramBotToken'))$('telegramBotToken').value='';
+ if($('telegramAuthorizedChatIds'))$('telegramAuthorizedChatIds').value=d.telegramAuthorizedChatIds||'';
+ if($('clearTelegramBotToken'))$('clearTelegramBotToken').checked=false;
+ if($('telegramBotTokenHelp'))$('telegramBotTokenHelp').textContent=d.telegramBotTokenConfigured
+  ? 'Token sudah tersimpan secara terenkripsi. Kosongkan bila ingin mempertahankan token yang ada.'
+  : 'Token belum disimpan. Masukkan token dari @BotFather.';
+ updateTelegramBotStatus(!!d.telegramBotEnabled,!!d.telegramBotTokenConfigured,!!(d.telegramAuthorizedChatIds||'').trim());
  if($('waStatusDevice')) $('waStatusDevice').textContent=d.gowaDeviceId||'';
  if($('waStatusUrl')) $('waStatusUrl').textContent=d.gowaBaseUrl||'';
 }
@@ -779,6 +787,55 @@ $('saveSettings').onclick=async()=>{
   button.disabled=false;
  }
 };
+
+function updateTelegramBotStatus(enabled,tokenConfigured,chatIds){
+ const pill=$('telegramBotStatusPill'),text=$('telegramBotStatusText');
+ if(!pill||!text)return;
+ const ready=tokenConfigured&&String(chatIds||'').trim()!=='';
+ pill.className='connection-pill '+(enabled&&ready?'is-connected':'is-disconnected');
+ text.textContent=enabled&&ready?'Aktif':'Nonaktif / belum lengkap';
+}
+if($('toggleTelegramBotToken'))$('toggleTelegramBotToken').addEventListener('click',()=>{
+ const input=$('telegramBotToken');
+ input.type=input.type==='password'?'text':'password';
+});
+if($('clearTelegramBotToken'))$('clearTelegramBotToken').addEventListener('change',event=>{
+ if(event.target.checked){$('telegramBotToken').value='';$('telegramBotToken').disabled=true;}
+ else $('telegramBotToken').disabled=false;
+});
+if($('saveTelegramBotSettings'))$('saveTelegramBotSettings').addEventListener('click',async()=>{
+ const button=$('saveTelegramBotSettings'),msg=$('telegramBotSettingsMsg');
+ button.disabled=true;msg.textContent='Menyimpan pengaturan Telegram Bot...';
+ try{
+  await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({
+   telegramBotEnabled:$('telegramBotEnabled').checked,
+   telegramBotToken:$('telegramBotToken').value.trim(),
+   telegramAuthorizedChatIds:$('telegramAuthorizedChatIds').value.trim(),
+   clearTelegramBotToken:$('clearTelegramBotToken').checked
+  })});
+  $('telegramBotToken').value='';
+  $('clearTelegramBotToken').checked=false;
+  $('telegramBotToken').disabled=false;
+  msg.textContent='Pengaturan Telegram Bot berhasil disimpan.';
+  showAdminToast('Pengaturan Telegram Bot berhasil disimpan.','success');
+  await loadSettings();
+ }catch(e){
+  msg.textContent='Gagal menyimpan: '+e.message;
+  showAdminToast('Gagal menyimpan Telegram Bot: '+e.message,'error');
+ }finally{button.disabled=false;}
+});
+if($('testTelegramBotToken'))$('testTelegramBotToken').addEventListener('click',async()=>{
+ const button=$('testTelegramBotToken'),msg=$('telegramBotSettingsMsg');
+ button.disabled=true;msg.textContent='Memeriksa token dan mengirim pesan uji...';
+ try{
+  const result=await api('/api/admin/telegram/test',{method:'POST',body:JSON.stringify({})});
+  msg.textContent=result.message+(result.failed?.length?' Ada '+result.failed.length+' Chat ID gagal.':'');
+  showAdminToast(result.message,'success');
+ }catch(e){
+  msg.textContent='Test Telegram gagal: '+e.message;
+  showAdminToast('Test Telegram gagal: '+e.message,'error');
+ }finally{button.disabled=false;}
+});
 
 // Simpan khusus pengaturan Portal User dan indeks SSID.
 $('saveUserSettings').onclick=async()=>{
