@@ -245,6 +245,7 @@ const renderMap=()=>{
   const layer=layers[node.node_type];if(!layer)return;
   const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));
+  marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
    marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
   marker.addTo(layer);markers.push(marker);
  });
@@ -405,9 +406,6 @@ const selectLineNode=node=>{
  }
  updateDrawPanel();
 };
-const oldRenderMapMarkerHook="const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));";
-s=s.replace(oldRenderMapMarkerHook,oldRenderMapMarkerHook+"
-  marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});");
 $('nmDrawLine').addEventListener('click',()=>{$('nmLineForm').reset();openModal($('nmLineModal'));});
 $('nmCancelLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
 $('nmCloseLine').addEventListener('click',()=>{closeLine();closeModal($('nmLineModal'));});
