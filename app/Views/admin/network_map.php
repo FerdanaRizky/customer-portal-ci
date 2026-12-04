@@ -30,6 +30,18 @@
 .nm-stat strong{display:block;font-size:21px;margin-top:4px}
 .nm-stat-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:none}
 .nm-list-panel{padding:14px}
+.nm-list-filters{display:grid;grid-template-columns:minmax(220px,1fr) 170px 170px auto;gap:9px;align-items:center;margin:0 0 12px}
+.nm-list-search-wrap{position:relative;min-width:0}
+.nm-list-search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.nm-list-search-wrap input,.nm-list-filters select{width:100%;height:40px;min-width:0;box-sizing:border-box;padding:9px 11px;border:1px solid var(--nm-line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:12px}
+.nm-list-search-wrap input{padding-left:36px}
+.nm-list-search-wrap input::placeholder{color:var(--muted)}
+.nm-list-filters select{cursor:pointer}
+.nm-list-filters input:focus,.nm-list-filters select:focus{outline:2px solid #2563eb55;border-color:#2563eb}
+.nm-list-count{font-size:11px;color:var(--muted);padding-top:9px}
+@media(max-width:900px){.nm-list-filters{grid-template-columns:minmax(180px,1fr) 1fr 1fr auto}}
+@media(max-width:600px){.nm-list-filters{grid-template-columns:1fr 1fr}.nm-list-search-wrap{grid-column:1/-1}.nm-list-filters #nmListReset{grid-column:1/-1}}
+
 .nm-table-wrap{overflow:auto}
 .nm-table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
 .nm-table th,.nm-table td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--nm-line);white-space:nowrap}
@@ -247,7 +259,14 @@
 
 <div id="nmListView" class="nm-card nm-list-panel nm-hidden">
  <div class="nm-toolbar"><strong>Daftar Infrastruktur</strong><button class="nm-view-btn" id="nmExport">⇩ Export Map</button></div>
+ <div class="nm-list-filters">
+  <div class="nm-list-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" id="nmListSearch" placeholder="Cari nama, kode, alamat, PPPoE, atau parent..." autocomplete="off"></div>
+  <select id="nmListTypeFilter" aria-label="Filter tipe"><option value="">Semua Tipe</option><option value="server">Server/OLT</option><option value="odc">ODC</option><option value="odp">ODP</option><option value="ont">ONT / Pelanggan</option></select>
+  <select id="nmListStatusFilter" aria-label="Filter status"><option value="">Semua Status</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="maintenance">Maintenance</option></select>
+  <button type="button" class="nm-view-btn" id="nmListReset">Reset</button>
+ </div>
  <div class="nm-table-wrap"><table class="nm-table"><thead><tr><th>Tipe</th><th>Nama</th><th>Kode</th><th>Lokasi</th><th>Parent</th><th>Kapasitas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="nmRows"><tr><td colspan="8">Memuat data...</td></tr></tbody></table></div>
+ <div class="nm-list-count" id="nmListCount" aria-live="polite"></div>
 </div>
 
 <div id="nmSettingsView" class="nm-card nm-settings nm-hidden">
@@ -531,10 +550,19 @@ const renderMap=()=>{
   shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(shadow,casing,poly);
  });
 };
+const filteredListNodes=()=>{
+ const q=$('nmListSearch').value.trim().toLowerCase(),type=$('nmListTypeFilter').value,status=$('nmListStatusFilter').value;
+ return data.nodes.filter(n=>{
+  const parent=data.nodes.find(p=>Number(p.id)===Number(n.parent_id));
+  const searchable=[n.name,n.code,n.address,n.notes,n.pppoe_username,n.serial_number,n.genieacs_device_id,parent?.name].map(v=>String(v||'').toLowerCase());
+  return (!type||n.node_type===type)&&(!status||String(n.status||'active').toLowerCase()===status)&&(!q||searchable.some(v=>v.includes(q)));
+ });
+};
 const renderList=()=>{
  const rows=$('nmRows');rows.replaceChildren();
- const nodes=filteredNodes();
- if(!nodes.length){rows.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted)">Belum ada data lokasi yang sesuai.</td></tr>';return;}
+ const nodes=filteredListNodes();
+ $('nmListCount').textContent='Menampilkan '+nodes.length+' dari '+data.nodes.length+' infrastruktur';
+ if(!nodes.length){rows.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Tidak ada data yang cocok dengan pencarian atau filter.</td></tr>';return;}
  nodes.forEach(n=>{
   const parent=data.nodes.find(p=>Number(p.id)===Number(n.parent_id));
   const tr=document.createElement('tr');
@@ -878,6 +906,10 @@ $('nmSaveSettings').addEventListener('click',async()=>{
 });
 const download=(name,content,type)=>{const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);};
 const exportMap=()=>download('network-map-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({version:1,nodes:data.nodes,lines:data.lines,settings:data.settings},null,2),'application/json');
+$('nmListSearch').addEventListener('input',renderList);
+$('nmListTypeFilter').addEventListener('change',renderList);
+$('nmListStatusFilter').addEventListener('change',renderList);
+$('nmListReset').addEventListener('click',()=>{$('nmListSearch').value='';$('nmListTypeFilter').value='';$('nmListStatusFilter').value='';renderList();});
 $('nmExport').addEventListener('click',exportMap);$('nmExportSettings').addEventListener('click',exportMap);
 $('nmExportKml').addEventListener('click',()=>{
  const placemarks=data.nodes.map(n=>'<Placemark><name>'+esc(n.name)+'</name><Point><coordinates>'+n.longitude+','+n.latitude+',0</coordinates></Point></Placemark>');
