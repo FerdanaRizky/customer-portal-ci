@@ -3960,11 +3960,11 @@ class AdminController extends BaseController
                     ->update(['parent_id' => null]);
             }
             if ($db->transStatus() === false) {
-                throw new \\RuntimeException('Database transaction failed while deleting fiber line.');
+                throw new \RuntimeException('Database transaction failed while deleting fiber line.');
             }
             $db->transCommit();
             return $this->json(['success' => true, 'message' => 'Jalur fiber berhasil dihapus.']);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', 'Network map fiber line delete failed: {error}', ['error' => $e->getMessage()]);
             return $this->json(['success' => false, 'message' => 'Gagal menghapus Fiber Line. Periksa log aplikasi.'], 500);
