@@ -243,7 +243,16 @@ const request=async(path,method='GET',body=null)=>{
 const number=(v,d=5)=>Number(v||0).toFixed(d);
 const children=n=>data.nodes.filter(x=>Number(x.parent_id)===Number(n.id));
 const parent=n=>data.nodes.find(x=>Number(x.id)===Number(n.parent_id));
-const dev=n=>data.genieacs_devices.find(x=>String(x.device_id)===String(n.genieacs_device_id)||String(x.serial_number||'')===String(n.serial_number||'')||(n.pppoe_username&&x.pppoe_username===n.pppoe_username));
+const dev=n=>{
+ const devices=data.genieacs_devices||[];
+ const id=String(n.genieacs_device_id||'').trim();
+ if(id){const exact=devices.find(x=>String(x.device_id||'').trim()===id);if(exact)return exact;}
+ const pppoe=String(n.pppoe_username||'').trim().toLowerCase();
+ if(pppoe){const matches=devices.filter(x=>String(x.pppoe_username||'').trim().toLowerCase()===pppoe);if(matches.length===1)return matches[0];}
+ const serial=String(n.serial_number||'').trim().toLowerCase();
+ if(serial){const matches=devices.filter(x=>String(x.serial_number||'').trim().toLowerCase()===serial);if(matches.length===1)return matches[0];}
+ return null;
+};
 const action=(label,color,fn)=>'<button class="nm-pop-action" style="background:'+color+'" onclick="'+fn+'">'+label+'</button>';
 const deviceDetailUrl=id=>{if(!id)return '';const encoded=btoa(unescape(encodeURIComponent(String(id)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return '<?= site_url('admin/devices') ?>'+'/device-'+encoded;};
 const coord=n=>'<a class="nm-pop-coord" href="#" onclick="window.nmCopyText(\''+number(n.latitude,7)+', '+number(n.longitude,7)+'\');return false">⚐ '+number(n.latitude,6)+', '+number(n.longitude,6)+'</a>';
