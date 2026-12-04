@@ -3715,7 +3715,13 @@ class AdminController extends BaseController
     private function saveNetworkMapNodeWithData(array $d)
     {
         $type = strtolower(trim((string) ($d['node_type'] ?? '')));
+        $deviceId = trim((string) ($d['genieacs_device_id'] ?? ''));
         $name = trim((string) ($d['name'] ?? ''));
+        if ($type === 'ont' && $name === '') {
+            $name = trim((string) ($d['pppoe_username'] ?? ''))
+                ?: trim((string) ($d['serial_number'] ?? ''))
+                ?: ($deviceId !== '' ? 'ONT ' . $deviceId : '');
+        }
         $lat = $d['latitude'] ?? null;
         $lng = $d['longitude'] ?? null;
         $allowedTypes = ['server', 'odc', 'odp', 'ont'];
@@ -3745,7 +3751,6 @@ class AdminController extends BaseController
                 return $this->json(['success' => false, 'message' => 'ODP hanya dapat dihubungkan ke ODC atau Server/OLT.'], 422);
             }
         }
-        $deviceId = trim((string) ($d['genieacs_device_id'] ?? ''));
         $customerId = isset($d['customer_id']) && $d['customer_id'] !== '' ? (int) $d['customer_id'] : null;
         $capacity = isset($d['capacity']) && $d['capacity'] !== '' ? (int) $d['capacity'] : null;
         $usedPorts = (int) ($d['used_ports'] ?? 0);
@@ -3837,12 +3842,28 @@ class AdminController extends BaseController
     {
         if ($r = $this->guard()) return $r;
         $db = db_connect();
+        $node = $db->table('network_map_nodes')->where('id', $id)->get()->getRowArray();
+        if (!$node) return $this->json(['success' => false, 'message' => 'Lokasi tidak ditemukan.'], 404);
         if ($db->table('network_map_nodes')->where('parent_id', $id)->countAllResults() > 0) {
             return $this->json(['success' => false, 'message' => 'Node masih menjadi induk lokasi lain. Pindahkan relasinya terlebih dahulu.'], 409);
         }
-        $db->table('network_map_nodes')->where('id', $id)->delete();
-        $this->audit('network_map.node_deleted', session('admin.username'), ['id' => $id]);
-        return $this->json(['success' => true, 'message' => 'Lokasi berhasil dihapus.']);
+        $db->transBegin();
+        try {
+            // Hapus hanya Fiber Line yang benar-benar berujung/berawal pada node yang dihapus.
+            // Jalur upstream seperti Server→ODC dan ODC→ODP tidak boleh ikut terhapus saat ONT dihapus.
+            $db->table('network_map_lines')
+                ->groupStart()->where('source_node_id', $id)->orWhere('target_node_id', $id)->groupEnd()
+                ->delete();
+            $db->table('network_map_nodes')->where('id', $id)->delete();
+            if ($db->transStatus() === false) throw new \\RuntimeException('Gagal menghapus node Pemetaan Area.');
+            $db->transCommit();
+            $this->audit('network_map.node_deleted', session('admin.username'), ['id' => $id, 'type' => $node['node_type']]);
+            return $this->json(['success' => true, 'message' => 'Lokasi dan jalur yang terhubung langsung berhasil dihapus.']);
+        } catch (\\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Network map node delete failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal menghapus lokasi. Periksa log aplikasi.'], 500);
+        }
     }
 
     public function saveNetworkMapLine()
