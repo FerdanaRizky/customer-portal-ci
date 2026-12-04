@@ -148,16 +148,35 @@ class TelegramBot
         }
 
         $secret = hash('sha256', $token . (string) config('Encryption')->key);
-        $this->request('setWebhook', [
-            'url' => $baseUrl . '/api/telegram/webhook',
-            'secret_token' => $secret,
-            'allowed_updates' => ['message', 'callback_query'],
-            'drop_pending_updates' => true,
-        ]);
+        $webhookUrl = $baseUrl . '/api/telegram/webhook';
+        $current = $this->request('getWebhookInfo');
+        $currentUrl = (string) ($current['result']['url'] ?? '');
+
+        if (!hash_equals($webhookUrl, $currentUrl)) {
+            $payload = [
+                'url' => $webhookUrl,
+                'secret_token' => $secret,
+                'allowed_updates' => ['message', 'callback_query'],
+                'drop_pending_updates' => false,
+            ];
+            try {
+                $this->request('setWebhook', $payload);
+            } catch (\\RuntimeException $e) {
+                if (!str_contains($e->getMessage(), 'terminated by other setWebhook')) {
+                    throw $e;
+                }
+                // Another request may be registering this bot at the same time.
+                usleep(500000);
+                $latest = $this->request('getWebhookInfo');
+                if (!hash_equals($webhookUrl, (string) ($latest['result']['url'] ?? ''))) {
+                    $this->request('setWebhook', $payload);
+                }
+            }
+        }
 
         return [
             'botUsername' => (string) ($bot['username'] ?? ''),
-            'webhookUrl' => $baseUrl . '/api/telegram/webhook',
+            'webhookUrl' => $webhookUrl,
             'authorizedChats' => count($ids),
         ];
     }
