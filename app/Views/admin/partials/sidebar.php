@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.4 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.5 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -93,6 +93,21 @@
         </div>
         <div class="version-notes-body">
             <article class="version-release latest">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.0.5</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Penyempurnaan Fiber Line dan Edit Lokasi</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan dan perubahan</h4>
+                    <ul>
+                        <li>Jalur Fiber Line memakai garis tepi putih dan garis warna utama yang lebih tebal agar terlihat jelas pada peta satelit maupun peta jalan.</li>
+                        <li>Menggeser marker saat Edit Location hanya mengubah posisi sementara dan tidak langsung menyimpan.</li>
+                        <li>Perubahan koordinat diterapkan setelah tombol Simpan Lokasi ditekan; tombol Batal mengembalikan marker ke koordinat sebelumnya.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.4</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
