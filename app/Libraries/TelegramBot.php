@@ -78,8 +78,8 @@ class TelegramBot
         }
 
         $client = service('curlrequest', [
-            'timeout' => 4,
-            'connect_timeout' => 3,
+            'timeout' => 3,
+            'connect_timeout' => 2,
             'http_errors' => false,
             'verify' => true,
         ]);
