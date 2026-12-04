@@ -245,6 +245,7 @@ const renderMap=()=>{
   const layer=layers[node.node_type];if(!layer)return;
   const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));
+   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
   marker.addTo(layer);markers.push(marker);
  });
  data.lines.forEach(line=>{
@@ -440,7 +441,15 @@ $('nmExportKml').addEventListener('click',()=>{
 $('nmImport').addEventListener('click',()=>$('nmImportFile').click());
 $('nmImportFile').addEventListener('change',async e=>{
  const f=e.target.files?.[0];if(!f)return;
- try{const parsed=JSON.parse(await f.text());if(!window.confirm('Import menambahkan semua node dan Fiber Line ke data yang sudah ada. Lanjutkan?'))return;const result=await request('/import','POST',{nodes:parsed.nodes||[],lines:parsed.lines||[]});await load();toast(result.message||'Import selesai.');}catch(err){toast(err.message,true);}finally{e.target.value='';}
+  try{
+   const parsed=JSON.parse(await f.text());
+   if(!parsed||!Array.isArray(parsed.nodes)||(!Array.isArray(parsed.edges)&&!Array.isArray(parsed.lines)))throw new Error('Format JSON tidak sesuai. File harus memiliki nodes dan edges/lines.');
+   const edges=parsed.edges||parsed.lines||[];
+   const counts=parsed.nodes.reduce((a,n)=>{const t=n.node_type||n.type||n.data?.type||'other';a[t]=(a[t]||0)+1;return a;},{});
+   const summary=Object.entries(counts).map(([k,v])=>k.toUpperCase()+': '+v).join(' · ');
+   if(!window.confirm('Pratinjau Import Map\\n'+parsed.nodes.length+' lokasi ('+summary+')\\n'+edges.length+' jalur fiber\\n\\nData dengan ID sumber yang sama akan diperbarui, bukan digandakan. Data lain yang sudah ada tetap dipertahankan. Lanjutkan?'))return;
+   const result=await request('/import','POST',parsed);await load();toast(result.message||'Import selesai.');
+  }catch(err){toast(err.message,true);}finally{e.target.value='';}
 });
 $('nmResetView').addEventListener('click',()=>{$('nmCenterLat').value=data.settings.center_latitude;$('nmCenterLng').value=data.settings.center_longitude;$('nmMaxIn').value=data.settings.max_zoom_in;$('nmMaxOut').value=data.settings.max_zoom_out;$('nmDefaultZoom').value=data.settings.default_zoom;toast('Form pengaturan dikembalikan ke nilai tersimpan.');});
 async function load(){
