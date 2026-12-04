@@ -3494,8 +3494,36 @@ class AdminController extends BaseController
             $genieacsDevices = [];
             $genieacsAvailable = false;
             try {
+                $store = new ConfigStore();
+                $virtualDefaults = [
+                    'pppoe' => 'VirtualParameters.pppoeUsername2',
+                    'rxPower' => 'VirtualParameters.RXPower',
+                    'temperature' => 'VirtualParameters.gettemp',
+                ];
+                $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
+                $virtualParameters = is_array($virtualParameters) ? array_merge($virtualDefaults, $virtualParameters) : $virtualDefaults;
+                $safePath = static fn ($path, $fallback) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path) ? $path : $fallback;
+                $pppoePath = $safePath($virtualParameters['pppoe'] ?? null, $virtualDefaults['pppoe']);
+                $rxPath = $safePath($virtualParameters['rxPower'] ?? null, $virtualDefaults['rxPower']);
+                $temperaturePath = $safePath($virtualParameters['temperature'] ?? null, $virtualDefaults['temperature']);
+                $readPath = static function (array $source, string $path) {
+                    $value = $source;
+                    foreach (explode('.', $path) as $segment) {
+                        if (!is_array($value) || !array_key_exists($segment, $value)) return null;
+                        $value = $value[$segment];
+                    }
+                    if (is_array($value)) $value = $value['_value'] ?? null;
+                    return is_scalar($value) ? (string) $value : null;
+                };
+                $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
+                $onlineThreshold = max(60, (float) (is_array($refreshIntervals) ? ($refreshIntervals['onlineThreshold'] ?? 5) : 5) * 60);
+                $projectionPaths = array_values(array_unique([
+                    '_id','_deviceId','_tags','_lastInform','InternetGatewayDevice.DeviceInfo','Device.DeviceInfo',
+                    'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username',
+                    'Device.PPP.Interface.1.Username',$pppoePath,$rxPath,$temperaturePath,
+                ]));
                 $client = new \App\Libraries\GenieAcsClient();
-                $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username');
+                $rawDevices = $client->request('GET', 'devices/?projection=' . implode(',', $projectionPaths));
                 $genieacsAvailable = is_array($rawDevices);
                 foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
                     if (!is_array($device)) continue;
@@ -3518,11 +3546,11 @@ class AdminController extends BaseController
                         'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         'customer_phone' => $phone,
-                        'pppoe_username' => $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
+                        'pppoe_username' => $readPath($device, $pppoePath) ?: $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
                         'last_inform' => (string) ($device['_lastInform'] ?? ''),
-                        'status' => !empty($device['_lastInform']) && (time() - strtotime((string) $device['_lastInform'])) <= 300 ? 'Online' : 'Offline',
-                        'rx_power' => '',
-                        'temperature' => $read($info['Temperature'] ?? ''),
+                        'status' => !empty($device['_lastInform']) && strtotime((string) $device['_lastInform']) !== false && (time() - strtotime((string) $device['_lastInform'])) <= $onlineThreshold ? 'Online' : 'Offline',
+                        'rx_power' => $readPath($device, $rxPath) ?? '',
+                        'temperature' => $readPath($device, $temperaturePath) ?? $read($info['Temperature'] ?? ''),
                     ];
                 }
             } catch (\Throwable $e) {
