@@ -2906,3 +2906,33 @@ body.version-notes-open{overflow:hidden}
  .version-release{padding:14px}
  .version-notes-footer{padding:12px 16px}
 }
+
+
+/* GLOBAL ACTION ICON STANDARD — shared by every Admin page (including ONU, ACS, WhatsApp, Network Map and settings). */
+.admin-main .ui-action-icon,
+.admin-page-content .ui-action-icon,
+.device-detail-page .ui-action-icon{
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:0!important;border:1px solid transparent!important;border-radius:9px!important;
+ font-size:0!important;line-height:1!important;text-decoration:none!important;vertical-align:middle!important;
+ box-shadow:none!important;flex:0 0 36px!important;
+}
+.ui-action-icon svg{width:17px!important;height:17px!important;display:block!important;fill:none!important;
+ stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;flex:none!important}
+.ui-action-icon[data-ui-action="refresh"]{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}
+.ui-action-icon[data-ui-action="view"],.ui-action-icon[data-ui-action="search"],.ui-action-icon[data-ui-action="zoom"],.ui-action-icon[data-ui-action="edit"]{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.ui-action-icon[data-ui-action="delete"]{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.ui-action-icon[data-ui-action="add"],.ui-action-icon[data-ui-action="save"]{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
+.ui-action-icon[data-ui-action="download"],.ui-action-icon[data-ui-action="export"],.ui-action-icon[data-ui-action="copy"]{background:#0d9488!important;color:#fff!important;border-color:#0d9488!important}
+.ui-action-icon[data-ui-action="settings"],.ui-action-icon[data-ui-action="more"],.ui-action-icon[data-ui-action="other"]{background:#475569!important;color:#fff!important;border-color:#475569!important}
+.ui-action-icon:disabled{opacity:.55!important;cursor:not-allowed!important}
+.ui-action-icon:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.ui-action-icon:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
+.ui-action-group{display:inline-flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important}
+@media(max-width:640px){
+ .admin-main .ui-action-icon,.admin-page-content .ui-action-icon,.device-detail-page .ui-action-icon{
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex-basis:34px!important
+ }
+ .ui-action-icon svg{width:16px!important;height:16px!important}
+}
