@@ -546,7 +546,6 @@ const openNodeForm=(node=null,type='server')=>{
  $('nmPppoe').value=node?.pppoe_username||'';
  $('nmSerial').value=node?.serial_number||'';
  $('nmDeviceId').value=node?.genieacs_device_id||'';
- $('nmManualCoordinates').checked=false;setCoordinateEdit(false);
  $('nmNodeLat').value=node?.latitude??map.getCenter().lat.toFixed(7);
  $('nmNodeLng').value=node?.longitude??map.getCenter().lng.toFixed(7);
  $('nmNotes').value=node?.notes||'';
@@ -610,7 +609,6 @@ map.on('click',event=>{
 
 });
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
-$('nmNodeModal').addEventListener('click',event=>{if(event.target===$('nmNodeModal')&&!$('nmManualCoordinates').checked){const point=map.mouseEventToLatLng(event);$('nmNodeLat').value=point.lat.toFixed(7);$('nmNodeLng').value=point.lng.toFixed(7);}});
 $('nmCloseNode').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
