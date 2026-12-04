@@ -2,7 +2,7 @@
 
 <style>
 .settings-tabs{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
  padding:5px;margin:0 0 18px;background:var(--surface);
  border:1px solid var(--border);border-radius:12px;
  box-shadow:var(--shadow,0 3px 12px rgba(0,0,0,.06))
@@ -27,6 +27,7 @@
  <button class="settings-tab" type="button" role="tab" id="settingsTabAcs" aria-controls="settingsPanelAcs" aria-selected="false" data-settings-tab="acs"><span aria-hidden="true">▤</span> ACS</button>
  <button class="settings-tab" type="button" role="tab" id="settingsTabVendor" aria-controls="settingsPanelVendor" aria-selected="false" data-settings-tab="vendor"><span aria-hidden="true">⚙</span> Vendor</button>
  <button class="settings-tab" type="button" role="tab" id="settingsTabUser" aria-controls="settingsPanelUser" aria-selected="false" data-settings-tab="user"><span aria-hidden="true">♙</span> User</button>
+ <button class="settings-tab" type="button" role="tab" id="settingsTabOlt" aria-controls="settingsPanelOlt" aria-selected="false" data-settings-tab="olt"><span aria-hidden="true">▣</span> Manajemen OLT</button>
 </nav>
 
 <section class="settings-panel" id="settingsPanelApp" role="tabpanel" aria-labelledby="settingsTabApp" data-settings-panel="app">
@@ -40,6 +41,10 @@
 
 <section class="settings-panel" id="settingsPanelVendor" role="tabpanel" aria-labelledby="settingsTabVendor" data-settings-panel="vendor" hidden>
  <?= $this->include('admin/partials/settings_8') ?>
+</section>
+
+<section class="settings-panel" id="settingsPanelOlt" role="tabpanel" aria-labelledby="settingsTabOlt" data-settings-panel="olt" hidden>
+ <?= $this->include('admin/partials/settings_9') ?>
 </section>
 
 <section class="settings-panel" id="settingsPanelUser" role="tabpanel" aria-labelledby="settingsTabUser" data-settings-panel="user" hidden>
