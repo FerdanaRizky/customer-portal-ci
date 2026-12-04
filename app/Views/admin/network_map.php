@@ -530,8 +530,8 @@ const openNodeForm=(node=null,type='server')=>{
  const title={server:'Server',odc:'ODC',odp:'ODP',ont:'ONT'};
  $('nmNodeTitle').textContent=(node?'Edit ':'Add New ')+title[nodeType];
  $('nmNameLabel').innerHTML=title[nodeType]+' Name <b>*</b>';
- $('nmNodeName').readOnly=nodeType==='ont';
- $('nmNodeName').placeholder=nodeType==='ont'?'Nama otomatis dari akun PPPoE':(nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name');
+ $('nmNodeName').readOnly=false;
+ $('nmNodeName').placeholder=nodeType==='ont'?'Masukkan nama ONT':(nodeType==='server'?'e.g., OLT-JAKARTA-01':nodeType.toUpperCase()+' Name');
  $('nmNodeName').value=node?.name||'';
  $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
