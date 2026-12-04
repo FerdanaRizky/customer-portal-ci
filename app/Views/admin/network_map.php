@@ -475,7 +475,6 @@ root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>s
 $('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
-const setCoordinateEdit=enabled=>{$('nmNodeLat').readOnly=!enabled;$('nmNodeLng').readOnly=!enabled;};
 const openCoordinatePicker=()=>{
  const lat=Number($('nmNodeLat').value),lng=Number($('nmNodeLng').value);
  const initial=Number.isFinite(lat)&&Number.isFinite(lng)&&$('nmNodeLat').value!==''&&$('nmNodeLng').value!==''?L.latLng(lat,lng):map.getCenter();
@@ -608,8 +607,7 @@ map.on('click',event=>{
   }
   return;
  }
- const active=document.querySelector('#nmNodeModal.open');
- if(active&&!$('nmManualCoordinates').checked){$('nmNodeLat').value=event.latlng.lat.toFixed(7);$('nmNodeLng').value=event.latlng.lng.toFixed(7);}
+
 });
 $('nmCancel').addEventListener('click',()=>closeModal($('nmNodeModal')));
 $('nmNodeModal').addEventListener('click',event=>{if(event.target===$('nmNodeModal')&&!$('nmManualCoordinates').checked){const point=map.mouseEventToLatLng(event);$('nmNodeLat').value=point.lat.toFixed(7);$('nmNodeLng').value=point.lng.toFixed(7);}});
