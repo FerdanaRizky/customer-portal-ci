@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2 <span aria-hidden="true">ⓘ</span>
+                Versi 2.0.1 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -94,7 +94,7 @@
         <div class="version-notes-body">
             <article class="version-release latest">
                 <div class="version-release-top">
-                    <div><span class="version-release-number">Versi 2</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <div><span class="version-release-number">Versi 2.0.1</span><span class="version-release-date">4 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
                 </div>
                 <h3>Riwayat versi dan catatan pembaruan</h3>
@@ -109,13 +109,13 @@
                     <h4><span class="version-change-icon fixed">✓</span> Perubahan</h4>
                     <ul>
                         <li>Versi aplikasi ditampilkan dengan nomor versi yang jelas, bukan hanya kode commit.</li>
-                        <li>Versi 1 dipertahankan sebagai baseline sebelum pengembangan Versi 2.</li>
+                        <li>Versi 1.0.0 dipertahankan sebagai baseline sebelum pengembangan Versi 2.</li>
                     </ul>
                 </div>
             </article>
             <article class="version-release">
                 <div class="version-release-top">
-                    <div><span class="version-release-number">Versi 1</span><span class="version-release-date">Baseline</span></div>
+                    <div><span class="version-release-number">Versi 1.0.0</span><span class="version-release-date">Baseline</span></div>
                     <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <p class="version-release-summary">Versi dasar Customer Portal sebelum rangkaian pengembangan Versi 2. Seluruh fitur yang sudah berjalan pada baseline ini dipertahankan sebagai acuan.</p>
