@@ -174,10 +174,18 @@ class TelegramBot
             }
         }
 
+        $webhookInfo = $this->request('getWebhookInfo')['result'] ?? [];
         return [
             'botUsername' => (string) ($bot['username'] ?? ''),
             'webhookUrl' => $webhookUrl,
             'authorizedChats' => count($ids),
+            'webhookInfo' => [
+                'url' => (string) ($webhookInfo['url'] ?? ''),
+                'pendingUpdateCount' => (int) ($webhookInfo['pending_update_count'] ?? 0),
+                'lastErrorDate' => (int) ($webhookInfo['last_error_date'] ?? 0),
+                'lastErrorMessage' => (string) ($webhookInfo['last_error_message'] ?? ''),
+                'maxConnections' => (int) ($webhookInfo['max_connections'] ?? 0),
+            ],
         ];
     }
 
