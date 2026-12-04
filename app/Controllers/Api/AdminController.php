@@ -3492,9 +3492,11 @@ class AdminController extends BaseController
             ];
             // GenieACS is read-only for the map: use this list only to associate ONT records with coordinates.
             $genieacsDevices = [];
+            $genieacsAvailable = false;
             try {
                 $client = new \App\Libraries\GenieAcsClient();
                 $rawDevices = $client->request('GET', 'devices/?projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username');
+                $genieacsAvailable = is_array($rawDevices);
                 foreach (is_array($rawDevices) ? $rawDevices : [] as $device) {
                     if (!is_array($device)) continue;
                     $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
@@ -3526,12 +3528,35 @@ class AdminController extends BaseController
             } catch (\Throwable $e) {
                 log_message('warning', 'Network map GenieACS overlay unavailable: {error}', ['error' => $e->getMessage()]);
             }
+            $deviceIndex = [];
+            foreach ($genieacsDevices as $acsDevice) {
+                if (($acsDevice['device_id'] ?? '') !== '') $deviceIndex[(string) $acsDevice['device_id']] = $acsDevice;
+            }
+            foreach ($nodes as &$mapNode) {
+                if (($mapNode['node_type'] ?? '') !== 'ont') continue;
+                $linkedId = trim((string) ($mapNode['genieacs_device_id'] ?? ''));
+                $matched = $linkedId !== '' ? ($deviceIndex[$linkedId] ?? null) : null;
+                if (!$genieacsAvailable) {
+                    $mapNode['genieacs_sync_status'] = 'unavailable';
+                } elseif ($linkedId === '') {
+                    $mapNode['genieacs_sync_status'] = 'unlinked';
+                } elseif ($matched === null) {
+                    $mapNode['genieacs_sync_status'] = 'not_found';
+                } else {
+                    $mapNode['genieacs_sync_status'] = 'linked';
+                    $mapNode['genieacs_status'] = $matched['status'];
+                    $mapNode['genieacs_last_inform'] = $matched['last_inform'];
+                }
+            }
+            unset($mapNode);
+
             return $this->json([
                 'success' => true,
                 'nodes' => $nodes,
                 'lines' => $lines,
                 'settings' => $settings,
                 'genieacs_devices' => $genieacsDevices,
+                'genieacs_available' => $genieacsAvailable,
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Network map data failed: {error}', ['error' => $e->getMessage()]);
@@ -3539,6 +3564,92 @@ class AdminController extends BaseController
                 'success' => false,
                 'message' => 'Data pemetaan belum tersedia. Jalankan migrasi database terlebih dahulu.',
             ], 500);
+        }
+    }
+
+    /**
+     * Bind legacy map ONT records to GenieACS using unique PPPoE/serial matches.
+     * Existing device IDs are never overwritten and ambiguous matches are skipped.
+     */
+    public function syncNetworkMapGenieacs()
+    {
+        if ($r = $this->guard()) return $r;
+
+        try {
+            $client = new \\App\\Libraries\\GenieAcsClient();
+            $projection = '_id,_deviceId,_lastInform,InternetGatewayDevice.DeviceInfo,Device.DeviceInfo,InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username,Device.PPP.Interface.1.Username';
+            $rawDevices = $client->request('GET', 'devices/?projection=' . $projection);
+            if (!is_array($rawDevices)) {
+                return $this->json(['success' => false, 'message' => 'GenieACS tidak mengembalikan daftar perangkat yang valid.'], 502);
+            }
+
+            $read = static function ($value): string {
+                if (is_array($value)) $value = $value['_value'] ?? null;
+                return is_scalar($value) ? trim((string) $value) : '';
+            };
+            $acsDevices = [];
+            foreach ($rawDevices as $device) {
+                if (!is_array($device) || trim((string) ($device['_id'] ?? '')) === '') continue;
+                $info = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
+                $idInfo = is_array($device['_deviceId'] ?? null) ? $device['_deviceId'] : [];
+                $acsDevices[] = [
+                    'id' => (string) $device['_id'],
+                    'pppoe' => $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
+                    'serial' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
+                ];
+            }
+
+            $db = db_connect();
+            $nodes = $db->table('network_map_nodes')->where('node_type', 'ont')->get()->getResultArray();
+            $alreadyLinked = [];
+            foreach ($nodes as $node) {
+                $id = trim((string) ($node['genieacs_device_id'] ?? ''));
+                if ($id !== '') $alreadyLinked[$id] = true;
+            }
+
+            $linked = 0;
+            $ambiguous = 0;
+            $notMatched = 0;
+            foreach ($nodes as $node) {
+                if (trim((string) ($node['genieacs_device_id'] ?? '')) !== '') continue;
+                $pppoe = mb_strtolower(trim((string) ($node['pppoe_username'] ?? '')));
+                $serial = mb_strtolower(trim((string) ($node['serial_number'] ?? '')));
+                $matches = [];
+                if ($pppoe !== '') {
+                    $matches = array_values(array_filter($acsDevices, static fn ($device) => mb_strtolower($device['pppoe']) === $pppoe));
+                }
+                if (!$matches && $serial !== '') {
+                    $matches = array_values(array_filter($acsDevices, static fn ($device) => mb_strtolower($device['serial']) === $serial));
+                }
+                $matches = array_values(array_filter($matches, static fn ($device) => !isset($alreadyLinked[$device['id']])));
+                if (count($matches) === 1) {
+                    $deviceId = $matches[0]['id'];
+                    $db->table('network_map_nodes')->where('id', (int) $node['id'])->update([
+                        'genieacs_device_id' => $deviceId,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                    $alreadyLinked[$deviceId] = true;
+                    $linked++;
+                } elseif (count($matches) > 1) {
+                    $ambiguous++;
+                } else {
+                    $notMatched++;
+                }
+            }
+
+            $this->audit('network_map.genieacs_synced', session('admin.username'), [
+                'linked' => $linked, 'ambiguous' => $ambiguous, 'not_matched' => $notMatched,
+            ]);
+            return $this->json([
+                'success' => true,
+                'linked' => $linked,
+                'ambiguous' => $ambiguous,
+                'not_matched' => $notMatched,
+                'message' => 'Sinkronisasi selesai. ' . $linked . ' ONT berhasil dihubungkan, ' . $ambiguous . ' perlu pencocokan manual, ' . $notMatched . ' belum ditemukan.',
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Network map GenieACS sync failed: {error}', ['error' => $e->getMessage()]);
+            return $this->json(['success' => false, 'message' => 'Gagal menyinkronkan data dengan GenieACS. Periksa koneksi ACS dan log aplikasi.'], 502);
         }
     }
 
