@@ -249,7 +249,14 @@ final class TelegramWebhookController extends BaseController
             $id = (int) substr($action, 4);
             $odp = db_connect()->table('network_map_nodes')->where('id', $id)->where('node_type', 'odp')->get()->getRowArray();
             if (!$odp) { $this->send($chatId, 'ODP tidak ditemukan.'); return; }
-            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nDaftar perangkat ODP ini akan mengikuti relasi perangkat di Network Map.');
+            $nodes = db_connect()->table('network_map_nodes')->where('node_type', 'ont')->where('parent_id', $id)->orderBy('name', 'ASC')->get()->getResultArray();
+            $buttons = [];
+            foreach ($nodes as $node) {
+                $deviceId = trim((string) ($node['genieacs_device_id'] ?? ''));
+                if ($deviceId === '') continue;
+                $buttons[] = [['text' => '📱 ' . mb_substr((string) ($node['name'] ?: $deviceId), 0, 45), 'callback_data' => 'device:' . base64_encode($deviceId)]];
+            }
+            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
         }
         if (str_starts_with($action, 'summon:')) {
@@ -297,7 +304,20 @@ final class TelegramWebhookController extends BaseController
         $last = (string) ($d['_lastInform'] ?? '-');
         $rx = (string) $this->value($d, 'VirtualParameters.RXPower', '-');
         $temp = (string) $this->value($d, 'VirtualParameters.gettemp', '-');
-        $pppoe = (string) $this->value($d, 'VirtualParameters.pppoeUsername2', '-');
+        $store = new ConfigStore();
+        $vp = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true) ?: [];
+        $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+        $rxPath = (string) ($vp['rxPower'] ?? 'VirtualParameters.RXPower');
+        $tempPath = (string) ($vp['temperature'] ?? 'VirtualParameters.gettemp');
+        $pppoe = (string) $this->value($d, $pppoePath, '-');
+        $rx = (string) $this->value($d, $rxPath, '-');
+        $temp = (string) $this->value($d, $tempPath, '-');
+        $odpNode = db_connect()->table('network_map_nodes n')
+            ->select('p.name AS odp_name')
+            ->join('network_map_nodes p', 'p.id = n.parent_id', 'left')
+            ->where('n.node_type', 'ont')->where('n.genieacs_device_id', $deviceId)
+            ->get()->getRowArray();
+        $odpName = (string) ($odpNode['odp_name'] ?? '-');
         $tags = implode(', ', $d['_tags'] ?? []);
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-');
         $b = base64_encode($deviceId);
