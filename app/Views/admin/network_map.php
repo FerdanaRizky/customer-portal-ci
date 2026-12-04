@@ -213,7 +213,9 @@ let markers=[],lineLayers=[],drawnPoints=[],draftLine=null,drawMode=false,toastT
 const $=id=>root.querySelector('#'+id)||document.getElementById(id);
 // Move modal outside admin layout stacking/overflow contexts so the full dialog stays visible.
 const nodeModalElement=document.getElementById('nmNodeModal');
+const lineModalElement=document.getElementById('nmLineModal');
 if(nodeModalElement&&nodeModalElement.parentElement!==document.body)document.body.appendChild(nodeModalElement);
+if(lineModalElement&&lineModalElement.parentElement!==document.body)document.body.appendChild(lineModalElement);
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const toast=(message,error=false)=>{const el=$('nmToast');el.textContent=message;el.classList.toggle('error',error);el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show','error'),3000);};
 const map=L.map('nmMap',{zoomControl:true,preferCanvas:true}).setView([-7.4572112,112.646278],18);
@@ -246,7 +248,6 @@ const renderMap=()=>{
   const icon=L.divIcon({className:'',html:'<div class="nm-marker" style="background:'+colors[node.node_type]+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node));
   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
-   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
   marker.addTo(layer);markers.push(marker);
  });
  data.lines.forEach(line=>{
@@ -322,7 +323,7 @@ const openNodeForm=(node=null,type='server')=>{
  $('nmNodeLat').value=node?.latitude??map.getCenter().lat.toFixed(7);
  $('nmNodeLng').value=node?.longitude??map.getCenter().lng.toFixed(7);
  $('nmNotes').value=node?.notes||'';
- $('nmSaveNode').textContent=node?'Save Changes':'＋ Add Node';
+ $('nmSaveNode').textContent=node?'Save Changes':(nodeType==='ont'?'Save ONT':'＋ Add Node');
  openModal($('nmNodeModal'));
 };
 window.nmEditNode=id=>{const n=data.nodes.find(x=>Number(x.id)===Number(id));if(n)openNodeForm(n);};
