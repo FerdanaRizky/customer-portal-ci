@@ -861,8 +861,12 @@ if($('testTelegramBotToken'))$('testTelegramBotToken').addEventListener('click',
  button.disabled=true;msg.textContent='Memeriksa token dan memasang webhook interaktif...';
  try{
   const result=await api('/api/admin/telegram/test',{method:'POST',body:JSON.stringify({})});
-  msg.textContent=result.message+(result.failed?.length?' Ada '+result.failed.length+' Chat ID gagal.':'');
-  showAdminToast(result.message,'success');
+  const wh=result.webhookInfo||{};
+  const diag=wh.lastErrorMessage
+   ? ' Webhook error terakhir: '+wh.lastErrorMessage
+   : ' Pending update: '+(wh.pendingUpdateCount??0)+'.';
+  msg.textContent=result.message+diag;
+  showAdminToast(result.message+(wh.lastErrorMessage?' — '+wh.lastErrorMessage:''),'success');
  }catch(e){
   msg.textContent='Test Telegram gagal: '+e.message;
   showAdminToast('Test Telegram gagal: '+e.message,'error');
