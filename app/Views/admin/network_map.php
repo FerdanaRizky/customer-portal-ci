@@ -414,7 +414,7 @@ const dev=n=>{
  return null;
 };
 const action=(label,color,fn)=>{
- const key=/fiber/i.test(label)?'fiber':/edit/i.test(label)?'edit':/delete|hapus/i.test(label)?'delete':/location|lokasi/i.test(label)?'pin':'edit';
+ const key=/fiber/i.test(label)?'fiber':/delete|hapus/i.test(label)?'delete':/location|lokasi/i.test(label)?'pin':'edit';
  const icons={fiber:'<path d="m13 2-3 8h6l-5 12 1-9H6l7-11Z"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',delete:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'};
  return '<button type="button" class="nm-pop-action nm-pop-icon-action" data-action="'+key+'" style="background:'+color+'" onclick="'+fn+'" title="'+label+'" aria-label="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg></button>';
 };
