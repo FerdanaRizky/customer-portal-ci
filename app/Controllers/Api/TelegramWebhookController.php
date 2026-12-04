@@ -12,14 +12,52 @@ final class TelegramWebhookController extends BaseController
     {
         $store = new ConfigStore();
         $token = trim((string) $store->getSecret('telegram_bot_token', ''));
-        if ($token === '') throw new \RuntimeException('Telegram Bot Token belum dikonfigurasi.');
-        $client = service('curlrequest', ['timeout' => 15, 'connect_timeout' => 5, 'http_errors' => false]);
-        $response = $payload
-            ? $client->post('https://api.telegram.org/bot' . $token . '/' . $method, ['json' => $payload])
-            : $client->get('https://api.telegram.org/bot' . $token . '/' . $method);
-        $data = json_decode((string) $response->getBody(), true);
+        if ($token === '') {
+            throw new \\RuntimeException('Telegram Bot Token belum dikonfigurasi.');
+        }
+        if (!function_exists('curl_init')) {
+            throw new \\RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
+        }
+
+        $url = 'https://api.telegram.org/bot' . $token . '/' . $method;
+        $ch = curl_init($url);
+        if ($ch === false) {
+            throw new \\RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
+        }
+
+        $headers = ['Accept: application/json'];
+        $options = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => $headers,
+        ];
+        if ($payload !== []) {
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($json === false) {
+                curl_close($ch);
+                throw new \\RuntimeException('Gagal menyiapkan data permintaan Telegram.');
+            }
+            $options[CURLOPT_POST] = true;
+            $options[CURLOPT_POSTFIELDS] = $json;
+            $options[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json';
+        }
+
+        curl_setopt_array($ch, $options);
+        $body = curl_exec($ch);
+        $curlError = curl_error($ch);
+        $statusCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($body === false) {
+            throw new \\RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
+        }
+        $data = json_decode((string) $body, true);
         if (!is_array($data) || empty($data['ok'])) {
-            throw new \RuntimeException((string) ($data['description'] ?? 'Telegram API request gagal.'));
+            $description = is_array($data) ? (string) ($data['description'] ?? 'Telegram API request gagal.') : 'Respons Telegram tidak valid.';
+            throw new \\RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . $description);
         }
         return $data;
     }
