@@ -7,7 +7,7 @@
  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px">
   <div>
    <strong>Enable Telegram Bot</strong>
-   <p class="muted" style="margin:4px 0 0">Aktifkan pengiriman notifikasi aktivitas aplikasi ke Chat ID yang diizinkan.</p>
+   <p class="muted" style="margin:4px 0 0">Aktifkan bot interaktif untuk mencari ONT, melihat detail perangkat, dan menjalankan tindakan GenieACS dari Telegram.</p>
   </div>
   <label class="check" style="margin:0;white-space:nowrap">
    <input id="telegramBotEnabled" type="checkbox"/>
@@ -35,6 +35,6 @@
  <p class="message" id="telegramBotSettingsMsg" role="status" aria-live="polite"></p>
  <div class="status" style="margin-top:14px">
   <span class="dot ok"></span>
-  <div><strong>Alur notifikasi</strong><p class="muted" style="margin:5px 0 0">Notifikasi dikirim dari server ke semua Authorized Chat IDs untuk aktivitas operasional terpilih. Kode OTP, password, token, dan data rahasia tidak dikirim.</p></div>
+  <div><strong>Alur interaksi</strong><p class="muted" style="margin:5px 0 0">Bot menerima perintah melalui webhook HTTPS. Chat ID yang diizinkan dapat membuka menu ONT, mencari PPPoE atau Serial Number, melihat detail, Summon, mengelola tag, dan meminta Reboot dengan konfirmasi.</p></div>
  </div>
 </div>
