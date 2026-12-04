@@ -3513,6 +3513,11 @@ class AdminController extends BaseController
             $db = db_connect();
             $nodes = $db->table('network_map_nodes')->orderBy('node_type', 'ASC')->orderBy('name', 'ASC')->get()->getResultArray();
             $lines = $db->table('network_map_lines')->orderBy('name', 'ASC')->get()->getResultArray();
+            $configStore = new ConfigStore();
+            $rxPowerRanges = json_decode((string) $configStore->get('ont_rx_power_ranges', ''), true);
+            $rxPowerRanges = is_array($rxPowerRanges)
+                ? array_merge(['excellent' => -25, 'fair' => -26], $rxPowerRanges)
+                : ['excellent' => -25, 'fair' => -26];
             $settings = $db->table('network_map_settings')->orderBy('id', 'ASC')->get()->getRowArray() ?: [
                 'center_latitude' => -7.4572112,
                 'center_longitude' => 112.646278,
@@ -3614,6 +3619,7 @@ class AdminController extends BaseController
                 'nodes' => $nodes,
                 'lines' => $lines,
                 'settings' => $settings,
+                'rx_power_ranges' => $rxPowerRanges,
                 'genieacs_devices' => $genieacsDevices,
                 'genieacs_available' => $genieacsAvailable,
             ]);
