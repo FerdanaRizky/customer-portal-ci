@@ -13,16 +13,16 @@ final class TelegramWebhookController extends BaseController
         $store = new ConfigStore();
         $token = trim((string) $store->getSecret('telegram_bot_token', ''));
         if ($token === '') {
-            throw new \\RuntimeException('Telegram Bot Token belum dikonfigurasi.');
+            throw new \RuntimeException('Telegram Bot Token belum dikonfigurasi.');
         }
         if (!function_exists('curl_init')) {
-            throw new \\RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
+            throw new \RuntimeException('Ekstensi PHP cURL belum aktif pada PHP website.');
         }
 
         $url = 'https://api.telegram.org/bot' . $token . '/' . $method;
         $ch = curl_init($url);
         if ($ch === false) {
-            throw new \\RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
+            throw new \RuntimeException('Tidak dapat memulai koneksi ke Telegram API.');
         }
 
         $headers = ['Accept: application/json'];
@@ -38,7 +38,7 @@ final class TelegramWebhookController extends BaseController
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($json === false) {
                 curl_close($ch);
-                throw new \\RuntimeException('Gagal menyiapkan data permintaan Telegram.');
+                throw new \RuntimeException('Gagal menyiapkan data permintaan Telegram.');
             }
             $options[CURLOPT_POST] = true;
             $options[CURLOPT_POSTFIELDS] = $json;
@@ -52,12 +52,12 @@ final class TelegramWebhookController extends BaseController
         curl_close($ch);
 
         if ($body === false) {
-            throw new \\RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
+            throw new \RuntimeException('Koneksi Telegram gagal: ' . ($curlError ?: 'cURL error'));
         }
         $data = json_decode((string) $body, true);
         if (!is_array($data) || empty($data['ok'])) {
             $description = is_array($data) ? (string) ($data['description'] ?? 'Telegram API request gagal.') : 'Respons Telegram tidak valid.';
-            throw new \\RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . $description);
+            throw new \RuntimeException('Telegram API HTTP ' . $statusCode . ': ' . $description);
         }
         return $data;
     }
