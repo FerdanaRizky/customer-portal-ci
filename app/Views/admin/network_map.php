@@ -439,7 +439,7 @@ $('nmNodeForm').addEventListener('submit',async e=>{
  const selectedDevice=data.genieacs_devices.find(d=>d.device_id===$('nmDeviceId').value);
  const pppoe=type==='ont'?($('nmPppoe').value.trim()||selectedDevice?.pppoe_username||''):'';
  const serial=type==='ont'?($('nmSerial').value.trim()||selectedDevice?.serial_number||''):'';
- if(type==='ont'&&!(pppoe||serial)){toast('Pilih perangkat GenieACS atau isi PPPoE / Serial Number.',true);b.disabled=false;return;}
+ if(type==='ont'&&!(pppoe||serial||selectedDevice?.device_id)){toast('Pilih perangkat GenieACS atau isi PPPoE / Serial Number.',true);b.disabled=false;return;}
  const payload={node_type:type,name:$('nmNodeName').value.trim(),latitude:Number($('nmNodeLat').value),longitude:Number($('nmNodeLng').value),genieacs_device_id:$('nmDeviceId').value||null,splitter_type:['odc','odp'].includes(type)?$('nmSplitter').value:null,pppoe_username:pppoe,serial_number:serial,rx_power:selectedDevice?.rx_power||null,notes:$('nmNotes').value.trim()};
  try{await request(id?('/nodes/'+id):'/nodes',id?'PUT':'POST',payload);closeModal($('nmNodeModal'));await load();toast('Lokasi berhasil disimpan.');}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
