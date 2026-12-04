@@ -1303,6 +1303,7 @@ class AdminController extends BaseController
                 'botUsername' => $result['botUsername'],
                 'webhookUrl' => $result['webhookUrl'],
                 'authorizedChats' => $result['authorizedChats'],
+                'webhookInfo' => $result['webhookInfo'] ?? [],
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Telegram bot webhook setup failed: {error}', ['error' => $e->getMessage()]);
