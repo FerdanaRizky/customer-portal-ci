@@ -89,6 +89,9 @@
 .nm-location-edit button{border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer;color:#fff}
 .nm-location-save{background:#16a34a}.nm-location-cancel{background:#475569}
 .nm-marker.nm-marker-dragging{outline:4px solid #facc15;outline-offset:2px;transform:scale(1.12)}
+.nm-tab-icon{width:15px;height:15px;display:inline-block;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nm-marker svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 .nm-fiber-casing{pointer-events:stroke}
 .nm-fiber-line{pointer-events:stroke}
 .nm-line-progress span:first-child{font-weight:800;color:var(--text)}
@@ -189,7 +192,7 @@
   <button class="nm-btn" style="background:#0f766e" id="nmSyncGenieacs">↻ Sync GenieACS</button>
  </div>
  <div class="nm-views">
-  <button type="button" class="nm-view-btn active" data-view="map">▧ Map</button>
+  <button type="button" class="nm-view-btn active" data-view="map"><svg class="nm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg> Map</button>
   <button type="button" class="nm-view-btn" data-view="list">☰ List</button>
   <button type="button" class="nm-view-btn" data-view="settings">⚙ Settings</button>
  </div>
@@ -493,7 +496,7 @@ const renderMap=()=>{
   const markerColor=node.node_type==='ont'?getOntRxColor(node):colors[node.node_type];
   const markerRx=node.node_type==='ont'?getOntRxPower(node):null;
   const markerTitle=node.node_type==='ont'?(markerRx===null?'RX Power tidak tersedia':('RX Power '+markerRx+' dBm')):labels[node.node_type];
-  const icon=L.divIcon({className:'',html:'<div class="nm-marker" title="'+esc(markerTitle)+'" aria-label="'+esc(markerTitle)+'" style="background:'+markerColor+'">'+({server:'▣',odc:'▤',odp:'▦',ont:'⌁'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  const icon=L.divIcon({className:'',html:'<div class="nm-marker" title="'+esc(markerTitle)+'" aria-label="'+esc(markerTitle)+'" style="background:'+markerColor+'">'+({server:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>',odc:'▤',odp:'▦',ont:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a10 10 0 0 1 14 0M8 12a6 6 0 0 1 8 0M11 15a2 2 0 0 1 2 0"/><path d="M12 18h.01"/></svg>'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node),{maxWidth:360,minWidth:280,autoPan:true,autoPanPadding:[36,36],keepInView:true,autoPanPaddingTopLeft:[24,24],autoPanPaddingBottomRight:[24,24]});
   marker._nmNodeId=Number(node.id);
   marker.on('click',()=>{if(drawMode){selectLineNode(node);marker.closePopup();}});
