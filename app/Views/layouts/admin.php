@@ -1431,7 +1431,14 @@ init().catch(error=>{
  const apply=()=>{
   document.querySelectorAll('table tbody td:last-child button,table tbody td:last-child a,[data-icon-action]').forEach(el=>{
    if(el.dataset.uiIconDone==='1')return;
-   const action=infer(el);if(!action||!paths[action])return;
+   let action=infer(el);
+   if(!action&&/^[^a-z0-9]{1,4}$/i.test((el.textContent||'').trim())){
+    const siblings=[...el.parentElement.querySelectorAll('button,a')];
+    const position=siblings.indexOf(el);
+    if(siblings.length===3)action=['refresh','view','delete'][position]||null;
+    else if(position===siblings.length-1)action='delete';
+   }
+   if(!action||!paths[action])return;
    el.dataset.uiIconDone='1';el.dataset.uiAction=action;el.classList.add('ui-action-icon');
    if(!el.title)el.title=action.charAt(0).toUpperCase()+action.slice(1);
    if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',el.title);
