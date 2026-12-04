@@ -50,14 +50,14 @@
 .nm-dialog{width:min(100%,640px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;flex:0 0 auto;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--nm-line);border-radius:14px;padding:20px;box-shadow:0 22px 65px #0008}
 .nm-dialog h2{font-size:17px;margin:0 0 16px}
 .nm-modal{align-items:center}
-.nm-node-dialog{padding:0;width:min(100%,560px);border-radius:13px;background:#fff;color:#1e293b;border:1px solid #e2e8f0}
-.nm-node-dialog .nm-dialog-head,.nm-node-dialog .nm-dialog-foot{background:#fff;border-color:#e2e8f0}
-.nm-node-dialog .nm-dialog-body .nm-field label{color:#334155}
-.nm-node-dialog .nm-dialog-body .nm-field input,.nm-node-dialog .nm-dialog-body .nm-field select,.nm-node-dialog .nm-dialog-body .nm-field textarea{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
-.nm-node-dialog .nm-coordinate-toggle label{color:#334155}
-.nm-node-dialog .nm-close{color:#94a3b8}
-.nm-node-dialog .nm-view-btn{background:#fff;color:#334155;border-color:#cbd5e1}
-.nm-node-dialog .nm-help{color:#64748b}
+.nm-node-dialog{padding:0;width:min(100%,560px);border-radius:13px;background:var(--surface);color:var(--text);border:1px solid var(--nm-line)}
+.nm-node-dialog .nm-dialog-head,.nm-node-dialog .nm-dialog-foot{background:var(--surface);border-color:var(--nm-line)}
+.nm-node-dialog .nm-dialog-body .nm-field label{color:var(--text)}
+.nm-node-dialog .nm-dialog-body .nm-field input,.nm-node-dialog .nm-dialog-body .nm-field select,.nm-node-dialog .nm-dialog-body .nm-field textarea{background:var(--bg);color:var(--text);border-color:var(--nm-line)}
+.nm-node-dialog .nm-coordinate-toggle label{color:var(--text)}
+.nm-node-dialog .nm-close{color:var(--muted)}
+.nm-node-dialog .nm-view-btn{background:var(--surface);color:var(--text);border-color:var(--nm-line)}
+.nm-node-dialog .nm-help{color:var(--muted)}
 .nm-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--nm-line)}
 .nm-dialog-head h2{font-size:20px;margin:0;font-weight:800}
 .nm-close{border:0;background:transparent;color:var(--muted);font-size:28px;line-height:1;cursor:pointer;padding:0 2px}
@@ -471,6 +471,14 @@ root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>s
 $('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
+root.querySelectorAll('.nm-modal').forEach(modal=>{
+ modal.addEventListener('click',event=>{if(event.target===modal)closeModal(modal);});
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ const activeModal=root.querySelector('.nm-modal.open');
+ if(activeModal)closeModal(activeModal);
+});
 const openCoordinatePicker=()=>{
  const lat=Number($('nmNodeLat').value),lng=Number($('nmNodeLng').value);
  const initial=Number.isFinite(lat)&&Number.isFinite(lng)&&$('nmNodeLat').value!==''&&$('nmNodeLng').value!==''?L.latLng(lat,lng):map.getCenter();
@@ -524,10 +532,8 @@ const openNodeForm=(node=null,type='server')=>{
  $('nmNodeName').value=node?.name||'';
  $('nmSplitterField').classList.toggle('nm-hidden',!['odc','odp'].includes(nodeType));
  $('nmOntIdentifierField').classList.toggle('nm-hidden',nodeType!=='ont');
- $('nmPppoeField').classList.toggle('nm-hidden',nodeType!=='ont');
  $('nmSplitter').value=node?.splitter_type||'1:8';
  populateOntOptions(node);
- $('nmPppoe').value=node?.pppoe_username||'';
  $('nmDeviceId').value=node?.genieacs_device_id||'';
  $('nmNodeLat').value=node?.latitude??map.getCenter().lat.toFixed(7);
  $('nmNodeLng').value=node?.longitude??map.getCenter().lng.toFixed(7);
