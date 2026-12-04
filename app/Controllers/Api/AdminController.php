@@ -3669,6 +3669,13 @@ class AdminController extends BaseController
         if (($sourceId && !$sourceNode) || ($targetId && !$targetNode) || ($sourceId && $targetId && $sourceId === $targetId)) {
             return $this->json(['success' => false, 'message' => 'Node sumber atau tujuan jalur tidak valid.'], 422);
         }
+        if ($sourceNode && $targetNode) {
+            $validHierarchy = ($sourceNode['node_type'] === 'server' && $targetNode['node_type'] === 'odc')
+                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp')
+                || ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont')
+                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'ont');
+            if (!$validHierarchy) return $this->json(['success' => false, 'message' => 'Hubungan jalur harus Server → ODC, ODC → ODP, atau ODP → ONT.'], 422);
+        }
         $row = [
             'name' => $name, 'path_type' => $type,
             'color' => trim((string) ($d['color'] ?? '')) ?: null,
@@ -3694,13 +3701,6 @@ class AdminController extends BaseController
             $id = (int) $db->insertID();
         }
         if ($sourceNode && $targetNode) {
-            $validHierarchy = ($sourceNode['node_type'] === 'server' && $targetNode['node_type'] === 'odc')
-                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'odp')
-                || ($sourceNode['node_type'] === 'odp' && $targetNode['node_type'] === 'ont')
-                || ($sourceNode['node_type'] === 'odc' && $targetNode['node_type'] === 'ont');
-            if (!$validHierarchy) {
-                return $this->json(['success' => false, 'message' => 'Hubungan jalur harus Server → ODC, ODC → ODP, atau ODP → ONT.'], 422);
-            }
             db_connect()->table('network_map_nodes')->where('id', $targetId)->update(['parent_id' => $sourceId]);
         }
         return $this->json(['success' => true, 'id' => $id, 'message' => 'Jalur fiber berhasil disimpan.']);
