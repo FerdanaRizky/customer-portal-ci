@@ -216,11 +216,10 @@
    <div class="nm-field" id="nmNameField"><label id="nmNameLabel" for="nmNodeName">Server Name <b>*</b></label><input id="nmNodeName" maxlength="160" required placeholder="Contoh: OLT-MODONG-01"></div>
    <div class="nm-field nm-hidden" id="nmSplitterField"><label for="nmSplitter">Splitter Type <b>*</b></label><select id="nmSplitter"><option value="1:2">1:2</option><option value="1:4">1:4</option><option value="1:8" selected>1:8</option><option value="1:16">1:16</option><option value="1:32">1:32</option><option value="1:64">1:64</option></select></div>
    <div class="nm-field nm-hidden" id="nmOntIdentifierField">
-    <label for="nmGenieacsDevice">Pilih Perangkat dari GenieACS (opsional)</label>
-    <select id="nmGenieacsDevice"><option value="">-- Pilih ONT dari GenieACS --</option></select>
-    <small class="nm-help" id="nmGenieacsDeviceHelp">Pilih perangkat atau isi akun PPPoE.</small>
+    <label for="nmGenieacsDevice">Pilih Akun PPPoE <b>*</b></label>
+    <select id="nmGenieacsDevice" required><option value="">-- Pilih Akun PPPoE --</option></select>
+    <small class="nm-help" id="nmGenieacsDeviceHelp">Pilih akun PPPoE untuk menghubungkan ONT dengan GenieACS.</small>
    </div>
-   <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Cari akun PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
    <input type="hidden" id="nmDeviceId">
    <div class="nm-field">
     <label>Koordinat Lokasi</label>
@@ -496,27 +495,23 @@ const closeCoordinatePicker=()=>{
 $('nmPickCoordinates').addEventListener('click',openCoordinatePicker);
 
 const populateOntOptions=(currentNode=null)=>{
- const pppoe=$('nmPppoeOptions'),deviceSelect=$('nmGenieacsDevice');
- pppoe.replaceChildren();
- const accounts=[...new Set(data.genieacs_devices.map(d=>d.pppoe_username).filter(Boolean))];
- accounts.forEach(v=>{const o=document.createElement('option');o.value=v;pppoe.append(o);});
+ const deviceSelect=$('nmGenieacsDevice');
  deviceSelect.replaceChildren();
- const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih ONT dari GenieACS --';deviceSelect.append(placeholder);
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='-- Pilih Akun PPPoE --';deviceSelect.append(placeholder);
  const linkedIds=new Set(data.nodes.filter(n=>n.node_type==='ont'&&Number(n.id)!==Number(currentNode?.id||0)).map(n=>String(n.genieacs_device_id||'')).filter(Boolean));
  const available=data.genieacs_devices.filter(d=>d.device_id&&d.pppoe_username&&!linkedIds.has(String(d.device_id)));
  available.forEach(d=>{
   const option=document.createElement('option');option.value=d.device_id;
-  option.textContent=d.pppoe_username+' · '+(d.product_class||d.manufacturer||'ONT')+' · '+d.status;
+  option.textContent=d.pppoe_username;
   deviceSelect.append(option);
  });
  const currentId=String(currentNode?.genieacs_device_id||'');
  if(currentId&&!available.some(d=>String(d.device_id)===currentId)){
   const currentDevice=data.genieacs_devices.find(d=>String(d.device_id)===currentId);
-  const missing=document.createElement('option');missing.value=currentId;missing.textContent=currentDevice?.pppoe_username||'Perangkat terhubung (tidak ditemukan pada daftar ACS)';deviceSelect.append(missing);
+  const missing=document.createElement('option');missing.value=currentId;missing.textContent=currentDevice?.pppoe_username||'Akun PPPoE perangkat ini tidak ditemukan';deviceSelect.append(missing);
  }
  deviceSelect.value=currentId;
- $('nmGenieacsDeviceHelp').textContent=available.length+' perangkat GenieACS dengan PPPoE tersedia.';
- $('nmPppoeCount').textContent=accounts.length+' akun PPPoE tersedia';
+ $('nmGenieacsDeviceHelp').textContent=available.length+' akun PPPoE tersedia untuk dihubungkan.';
 };
 const openNodeForm=(node=null,type='server')=>{
  $('nmNodeForm').reset();$('nmNodeId').value=node?.id||'';
@@ -558,20 +553,10 @@ window.nmEditLocation=id=>{
 };
 root.querySelectorAll('[data-add-type]').forEach(b=>b.addEventListener('click',()=>openNodeForm(null,b.dataset.addType)));
 
-const matchOntDevice=value=>{
- const normalized=String(value||'').trim().toLowerCase();
- const matches=normalized?data.genieacs_devices.filter(d=>String(d.pppoe_username||'').trim().toLowerCase()===normalized):[];
- const found=matches.length===1?matches[0]:null;
- $('nmDeviceId').value=found?.device_id||'';
- $('nmGenieacsDevice').value=found?.device_id||'';
-};
-$('nmPppoe').addEventListener('input',e=>matchOntDevice(e.target.value));
 $('nmGenieacsDevice').addEventListener('change',e=>{
  const selected=data.genieacs_devices.find(d=>String(d.device_id)===String(e.target.value));
  $('nmDeviceId').value=selected?.device_id||e.target.value||'';
- if(!selected)return;
- $('nmPppoe').value=selected.pppoe_username||'';
- if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||'ONT '+selected.device_id;
+ if(selected&&!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||'ONT '+selected.device_id;
 });
 map.on('click',event=>{
  if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
@@ -596,8 +581,8 @@ $('nmNodeForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('nmSaveNode');b.disabled=true;
  const id=Number($('nmNodeId').value)||0,type=$('nmNodeType').value;
  const selectedDevice=data.genieacs_devices.find(d=>d.device_id===$('nmDeviceId').value);
- const pppoe=type==='ont'?($('nmPppoe').value.trim()||selectedDevice?.pppoe_username||''):'';
- if(type==='ont'&&!pppoe){toast('Akun PPPoE wajib diisi atau dipilih.',true);b.disabled=false;return;}
+ const pppoe=type==='ont'?(selectedDevice?.pppoe_username||''):'';
+ if(type==='ont'&&!pppoe){toast('Pilih akun PPPoE terlebih dahulu.',true);b.disabled=false;return;}
  const deviceId=String(selectedDevice?.device_id||$('nmDeviceId').value||'').trim();
  const nodeName=$('nmNodeName').value.trim()||(type==='ont'?pppoe:'');
  if(!nodeName){toast('Nama lokasi wajib diisi.',true);b.disabled=false;return;}
