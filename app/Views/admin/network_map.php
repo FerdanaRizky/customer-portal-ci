@@ -17,6 +17,12 @@
 .nm-map-controls button{border:0;background:#fff;color:#1e293b;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 8px #0002;cursor:pointer}
 .nm-filter{position:absolute;z-index:500;left:14px;bottom:14px;background:var(--surface);border:1px solid var(--nm-line);border-radius:10px;padding:12px;box-shadow:0 4px 15px #0003;min-width:180px}
 .nm-filter label{display:flex;align-items:center;gap:8px;font-size:11px;margin:6px 0;color:var(--text)}
+.nm-filter-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:18px;padding:0;border:0;background:transparent;color:var(--text);cursor:pointer}
+.nm-filter-toggle span{font-size:16px;color:var(--muted)}
+.nm-filter.collapsed #nmFilterContent{display:none}
+.nm-filter.collapsed{min-width:0;padding:10px 12px}
+.nm-fiber-tooltip{background:#0f172a!important;border:1px solid #fff!important;border-radius:7px!important;color:#fff!important;font-weight:800!important;padding:5px 8px!important;box-shadow:0 2px 10px #0008!important}
+.nm-fiber-tooltip:before{border-top-color:#0f172a!important}
 .nm-legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .nm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
 .nm-stat{background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
@@ -129,8 +135,9 @@
    <button id="nmStreet">Street</button>
    <button id="nmLocate">◎ Center</button>
   </div>
-  <div class="nm-filter">
-   <strong style="font-size:11px">Filter Tampilan</strong>
+  <div class="nm-filter" id="nmFilterPanel">
+   <button type="button" class="nm-filter-toggle" id="nmFilterToggle" aria-expanded="true" aria-controls="nmFilterContent"><strong style="font-size:11px">Filter Tampilan</strong><span id="nmFilterChevron">▾</span></button>
+   <div id="nmFilterContent">
    <label><input type="checkbox" data-layer-filter="server" checked><span class="nm-legend-dot" style="background:#9333ea"></span> Server/OLT</label>
    <label><input type="checkbox" data-layer-filter="odc" checked><span class="nm-legend-dot" style="background:#2563eb"></span> ODC Cabinets</label>
    <label><input type="checkbox" data-layer-filter="odp" checked><span class="nm-legend-dot" style="background:#06b6d4"></span> ODP Boxes</label>
@@ -142,6 +149,7 @@
     <label><span class="nm-legend-dot" style="background:#eab308"></span> Lemah: -27 s.d. &lt; -25 dBm</label>
     <label><span class="nm-legend-dot" style="background:#dc2626"></span> Kritis: &lt; -27 dBm</label>
     <label><span class="nm-legend-dot" style="background:#64748b"></span> Data RX belum tersedia</label>
+   </div>
    </div>
   </div>
  </div>
@@ -273,7 +281,7 @@ const toast=(message,error=false)=>{
 const map=L.map('nmMap',{zoomControl:true,preferCanvas:true}).setView([-7.4572112,112.646278],18);
 const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'&copy; OpenStreetMap contributors'});
 const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:22,attribution:'&copy; Google Maps'});
-street.addTo(map);
+satellite.addTo(map);
 const layers={server:L.layerGroup().addTo(map),odc:L.layerGroup().addTo(map),odp:L.layerGroup().addTo(map),ont:L.layerGroup().addTo(map),lines:L.layerGroup().addTo(map)};
 let locationEdit=null;
 const finishLocationEdit=()=>{
@@ -316,9 +324,12 @@ const request=async(path,method='GET',body=null)=>{
 const number=(v,d=5)=>Number(v||0).toFixed(d);
 const getOntRxPower=node=>{
  const device=dev(node);
- const raw=device?.rx_power??node.rx_power??'';
+ const raw=device?.rx_power??node.genieacs_rx_power??node.rx_power??'';
  const match=String(raw).replace(',','.').match(/-?\d+(?:\.\d+)?/);
- return match?Number(match[0]):null;
+ if(!match)return null;
+ let value=Number(match[0]);
+ if(value>0&&value<=50)value=-value;
+ return Number.isFinite(value)?value:null;
 };
 const getOntRxColor=node=>{
  const rx=getOntRxPower(node);
@@ -393,13 +404,16 @@ const renderMap=()=>{
  data.lines.forEach(line=>{
   let coords=[];try{coords=JSON.parse(line.coordinates||'[]');}catch(e){}
   if(!Array.isArray(coords)||coords.length<2)return;
-  const latlngs=coords.map(p=>[Number(p.lat),Number(p.lng)]);
+  const latlngs=coords.map(p=>[Number(p.lat??p.latitude??p.la),Number(p.lng??p.longitude??p.lon??p.lo)]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  if(latlngs.length<2)return;
   const lineColor=line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed');
-  // Garis tepi putih menjaga jalur tetap terbaca pada citra satelit maupun peta jalan.
-  const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:11,opacity:.96,lineCap:'round',lineJoin:'round',interactive:false});
+  const shadow=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#0f172a',weight:14,opacity:.55,lineCap:'round',lineJoin:'round',interactive:false});
+  const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false});
   const poly=L.polyline(latlngs,{className:'nm-fiber-line',color:lineColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round'});
-  poly.bindPopup('<strong>'+esc(line.name)+'</strong><br>'+esc(line.path_type.toUpperCase())+' · '+esc(line.distance_m||'')+' m');
-  casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(casing,poly);
+  const lineInfo='<strong>'+esc(line.name||'Fiber Line')+'</strong><br>'+esc(String(line.path_type||'').toUpperCase())+' · '+esc(line.distance_m||'')+' m';
+  poly.bindPopup(lineInfo);
+  poly.bindTooltip(esc(line.name||'Fiber Line'),{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
+  shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(shadow,casing,poly);
  });
 };
 const renderList=()=>{
@@ -608,6 +622,11 @@ $('nmStartLine').addEventListener('click',()=>{
 $('nmDrawCancel').addEventListener('click',closeLine);
 $('nmDrawFinish').addEventListener('click',finishDrawMode);
 root.querySelectorAll('[data-layer-filter]').forEach(cb=>cb.addEventListener('change',()=>{const name=cb.dataset.layerFilter;const layer=layers[name];if(cb.checked)map.addLayer(layer);else map.removeLayer(layer);}));
+$('nmFilterToggle').addEventListener('click',()=>{
+ const panel=$('nmFilterPanel'),collapsed=panel.classList.toggle('collapsed');
+ $('nmFilterChevron').textContent=collapsed?'▸':'▾';
+ $('nmFilterToggle').setAttribute('aria-expanded',collapsed?'false':'true');
+});
 $('nmSearchToggle').addEventListener('click',()=>$('nmSearchRow').classList.toggle('nm-hidden'));
 $('nmSearch').addEventListener('input',renderAll);$('nmTypeFilter').addEventListener('change',renderAll);
 $('nmResetFilters').addEventListener('click',()=>{$('nmSearch').value='';$('nmTypeFilter').value='';renderAll();});
