@@ -225,13 +225,17 @@
    <div class="nm-field nm-hidden" id="nmPppoeField"><label for="nmPppoe">PPPoE Name <b>*</b></label><input id="nmPppoe" list="nmPppoeOptions" placeholder="Search PPPoE..."><datalist id="nmPppoeOptions"></datalist><small id="nmPppoeCount" class="nm-help">Cari akun PPPoE dari daftar perangkat</small></div>
    <div class="nm-field nm-hidden" id="nmSerialField"><label for="nmSerial">Serial Number <b>*</b></label><input id="nmSerial" list="nmSerialOptions" placeholder="Masukkan / cari serial number"><datalist id="nmSerialOptions"></datalist></div>
    <input type="hidden" id="nmDeviceId">
-   <div class="nm-coordinate-toggle"><label><input type="checkbox" id="nmManualCoordinates"> <span>Set coordinates manually</span></label></div>
+   <div class="nm-field">
+    <label>Koordinat Lokasi</label>
+    <button type="button" class="nm-view-btn" id="nmPickCoordinates" style="width:100%;padding:12px;text-align:center;font-weight:800">◎ Atur Koordinat Langsung di Map</button>
+    <small class="nm-help">Klik tombol, geser marker ke titik yang tepat, lalu pilih Gunakan Lokasi Ini untuk kembali ke form.</small>
+   </div>
    <div class="nm-grid2 nm-coordinate-grid">
     <div class="nm-field"><label for="nmNodeLat">Latitude</label><input id="nmNodeLat" type="number" step="0.0000001" min="-90" max="90" readonly required></div>
     <div class="nm-field"><label for="nmNodeLng">Longitude</label><input id="nmNodeLng" type="number" step="0.0000001" min="-180" max="180" readonly required></div>
    </div>
    <div class="nm-field"><label for="nmNotes">Notes</label><textarea id="nmNotes" placeholder="Additional notes..."></textarea></div>
-   <div class="nm-info">ⓘ <span>Coordinates are set from the marker position on the map. Check 'Set coordinates manually' to edit them.</span></div>
+   <div class="nm-info">ⓘ <span>Atur posisi marker melalui peta sebelum menyimpan. Koordinat akan otomatis diisi ke form.</span></div>
   </div>
   <div class="nm-dialog-foot"><button type="button" class="nm-view-btn" id="nmCancel">Cancel</button><button type="submit" class="nm-btn" style="background:#2563eb" id="nmSaveNode">＋ Add Node</button></div>
  </form>
@@ -296,6 +300,7 @@ const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}'
 satellite.addTo(map);
 const layers={server:L.layerGroup().addTo(map),odc:L.layerGroup().addTo(map),odp:L.layerGroup().addTo(map),ont:L.layerGroup().addTo(map),lines:L.layerGroup().addTo(map)};
 let locationEdit=null;
+let coordinatePicker=null;
 const finishLocationEdit=()=>{
  if(!locationEdit)return;
  const {marker,node,original}=locationEdit;
@@ -306,10 +311,16 @@ const finishLocationEdit=()=>{
  $('nmLocationEditBar').classList.add('nm-hidden');
 };
 $('nmLocationCancel').addEventListener('click',()=>{
+ if(coordinatePicker){closeCoordinatePicker();toast('Kembali ke form. Koordinat belum diubah.');return;}
  finishLocationEdit();
  toast('Perubahan lokasi dibatalkan.');
 });
 $('nmLocationSave').addEventListener('click',async()=>{
+ if(coordinatePicker){
+  const point=coordinatePicker.getLatLng();
+  $('nmNodeLat').value=point.lat.toFixed(7);$('nmNodeLng').value=point.lng.toFixed(7);
+  closeCoordinatePicker();toast('Koordinat berhasil dimasukkan ke form. Lanjutkan pengisian lalu simpan.');return;
+ }
  if(!locationEdit)return;
  const {marker,node}=locationEdit,point=marker.getLatLng(),button=$('nmLocationSave');
  button.disabled=true;button.textContent='Menyimpan...';
@@ -465,6 +476,29 @@ $('nmViewMap')?.addEventListener('click',()=>setView('map'));
 const openModal=el=>{el.classList.add('open');el.setAttribute('aria-hidden','false');};
 const closeModal=el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');};
 const setCoordinateEdit=enabled=>{$('nmNodeLat').readOnly=!enabled;$('nmNodeLng').readOnly=!enabled;};
+const openCoordinatePicker=()=>{
+ const lat=Number($('nmNodeLat').value),lng=Number($('nmNodeLng').value);
+ const initial=Number.isFinite(lat)&&Number.isFinite(lng)&&$('nmNodeLat').value!==''&&$('nmNodeLng').value!==''?L.latLng(lat,lng):map.getCenter();
+ closeModal($('nmNodeModal'));
+ if(coordinatePicker){map.removeLayer(coordinatePicker);coordinatePicker=null;}
+ const pickerIcon=L.divIcon({className:'',html:'<div style="width:34px;height:34px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f97316;box-shadow:0 2px 10px #0008;position:relative"><span style="position:absolute;inset:7px;border-radius:50%;background:#fff"></span></div>',iconSize:[34,34],iconAnchor:[17,34]});
+ coordinatePicker=L.marker(initial,{icon:pickerIcon,draggable:true,zIndexOffset:2000}).addTo(map);
+ map.setView(initial,Math.max(map.getZoom(),18));
+ $('nmLocationEditText').textContent='Geser marker oranye ke lokasi yang tepat, lalu gunakan lokasi ini.';
+ $('nmLocationCancel').textContent='Kembali ke Form';
+ $('nmLocationSave').textContent='Gunakan Lokasi Ini';
+ $('nmLocationEditBar').classList.remove('nm-hidden');
+ setTimeout(()=>map.invalidateSize(),100);
+};
+const closeCoordinatePicker=()=>{
+ if(coordinatePicker){map.removeLayer(coordinatePicker);coordinatePicker=null;}
+ $('nmLocationEditBar').classList.add('nm-hidden');
+ $('nmLocationCancel').textContent='Batal';
+ $('nmLocationSave').textContent='Simpan Lokasi';
+ openModal($('nmNodeModal'));
+};
+$('nmPickCoordinates').addEventListener('click',openCoordinatePicker);
+
 const setIdentifier=type=>{
  $('nmIdentifierSegment').querySelectorAll('[data-identifier]').forEach(b=>b.classList.toggle('active',b.dataset.identifier===type));
  $('nmPppoeField').classList.toggle('nm-hidden',type!=='pppoe');
@@ -560,6 +594,7 @@ $('nmGenieacsDevice').addEventListener('change',e=>{
  if(!$('nmNodeName').value.trim())$('nmNodeName').value=selected.pppoe_username||selected.serial_number||'ONT '+selected.device_id;
 });
 map.on('click',event=>{
+ if(coordinatePicker){coordinatePicker.setLatLng(event.latlng);return;}
  if(drawMode){
   if(drawStep==='waypoints'){
    drawnPoints.push({lat:event.latlng.lat,lng:event.latlng.lng});
