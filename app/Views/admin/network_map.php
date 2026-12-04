@@ -106,6 +106,10 @@
 
 .nm-fiber-casing{pointer-events:stroke}
 .nm-fiber-line{pointer-events:stroke}
+/* Animated light pulses show the direction/continuity of each fiber connection. */
+.nm-fiber-flow{pointer-events:none;animation:nmFiberFlow 1.35s linear infinite;}
+@keyframes nmFiberFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}
+@media(prefers-reduced-motion:reduce){.nm-fiber-flow{animation:none;stroke-dasharray:2 18;stroke-dashoffset:0}}
 .nm-line-progress span:first-child{font-weight:800;color:var(--text)}
 
 .nm-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0}
@@ -536,6 +540,7 @@ const renderMap=()=>{
   const shadow=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#0f172a',weight:14,opacity:.55,lineCap:'round',lineJoin:'round',interactive:false});
   const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false});
   const poly=L.polyline(latlngs,{className:'nm-fiber-line',color:lineColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round'});
+  const flow=L.polyline(latlngs,{className:'nm-fiber-flow',color:'#ffffff',weight:3,opacity:.95,dashArray:'2 18',dashOffset:'0',lineCap:'round',lineJoin:'round',interactive:false});
   const pathTypeLabels={feeder:'Feeder',distribution:'Distribution',drop:'Drop',fiber:'Fiber'};
   const pathTypeLabel=pathTypeLabels[String(line.path_type||'').toLowerCase()]||String(line.path_type||'Fiber').replace(/_/g,' ');
   const rawDistance=Number(line.distance_m);
@@ -547,7 +552,7 @@ const renderMap=()=>{
    +'<div class="nm-line-pop-actions"><button type="button" class="nm-line-pop-edit" onclick="window.nmEditFiberLine('+Number(line.id)+')">✎ Edit Jalur</button><button type="button" class="nm-line-pop-delete" onclick="window.nmDeleteFiberLine('+Number(line.id)+')">Hapus</button></div></div>';
   poly.bindPopup(lineInfo,{className:'nm-line-popup-container',maxWidth:340,minWidth:220,autoPan:true,autoPanPadding:[24,24],keepInView:true});
   poly.bindTooltip(esc(line.name||'Fiber Line'),{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
-  shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);poly.bringToFront();lineLayers.push(shadow,casing,poly);
+  shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);flow.addTo(layers.lines);poly.bringToFront();flow.bringToFront();lineLayers.push(shadow,casing,poly,flow);
  });
 };
 const filteredListNodes=()=>{
