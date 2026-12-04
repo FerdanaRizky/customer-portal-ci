@@ -48,8 +48,13 @@ final class TelegramWebhookController extends BaseController
 
         try {
             $this->handleUpdate($update);
-        } catch (\Throwable $e) {
-            log_message('error', 'Telegram interactive bot error: {error}', ['error' => $e->getMessage()]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Telegram webhook processing failed (update_id={updateId}): {error}', [
+                'updateId' => (string) ($update['update_id'] ?? 'unknown'),
+                'error' => $e->getMessage(),
+            ]);
+            // Telegram can retry a failed update instead of silently dropping it.
+            return $this->response->setStatusCode(500)->setBody('processing failed');
         }
         return $this->response->setStatusCode(200)->setBody('ok');
     }
