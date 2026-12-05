@@ -444,7 +444,7 @@ const getOntRxPower=node=>{
  const candidates=[device?.rx_power,node.genieacs_rx_power,node.rx_power];
  for(const raw of candidates){
   if(raw===null||raw===undefined||String(raw).trim()==='')continue;
-  const match=String(raw).replace(',','.').match(/-?\\d+(?:\\.\\d+)?/);
+  const match=String(raw).replace(',','.').match(/-?\d+(?:\.\d+)?/);
   if(!match)continue;
   let value=Number(match[0]);
   if(value>0&&value<=50)value=-value;
