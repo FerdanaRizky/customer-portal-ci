@@ -174,6 +174,26 @@ final class TelegramWebhookController extends BaseController
             $this->searchDevices($chatId, mb_substr($text, 0, 100));
             return;
         }
+        if (($state['mode'] ?? '') === 'wifi_input') {
+            $field = (string) ($state['field'] ?? '');
+            $valid = $field === 'ssid_name'
+                ? (trim($text) !== '' && mb_strlen($text) <= 32)
+                : ($field === 'ssid_password' && mb_strlen($text) >= 8 && mb_strlen($text) <= 63);
+            if (!$valid) {
+                $this->send($chatId, $field === 'ssid_name' ? 'Nama SSID harus 1-32 karakter. Kirim ulang:' : 'Password WiFi harus 8-63 karakter. Kirim ulang:');
+                return;
+            }
+            $state['pendingValue'] = $text;
+            $this->setState($chatId, 'wifi_confirm', $state);
+            $preview = $field === 'ssid_password' ? '•••••••• (disembunyikan)' : esc($text);
+            $this->send($chatId, "⚠️ <b>Konfirmasi perubahan WiFi</b>\\nField: " . ($field === 'ssid_name' ? 'Nama SSID' : 'Password WiFi') . "\\nNilai: " . $preview . "\\n\nKirim perubahan ke GenieACS?", [
+                'inline_keyboard' => [[
+                    ['text' => '✅ Ya, Terapkan', 'callback_data' => $this->callbackData('wificonfirm')],
+                    ['text' => 'Batal', 'callback_data' => $this->callbackData('cancel')]
+                ]]
+            ]);
+            return;
+        }
         if (($state['mode'] ?? '') === 'tag_add' || ($state['mode'] ?? '') === 'tag_remove') {
             $deviceId = (string) ($state['deviceId'] ?? '');
             $action = $state['mode'] === 'tag_add' ? 'POST' : 'DELETE';
@@ -352,6 +372,45 @@ final class TelegramWebhookController extends BaseController
             return;
         }
         $action = $resolvedAction;
+        if (str_starts_with($action, 'wififield:')) {
+            $parts = explode(':', $action);
+            $id = base64_decode($parts[1] ?? '', true);
+            $family = (string) ($parts[2] ?? '');
+            $index = (string) ($parts[3] ?? '');
+            $field = (string) ($parts[4] ?? '');
+            if ($id === false || !in_array($family, ['wlan', 'wifi'], true) || !preg_match('/^\\d{1,4}$/', $index)
+                || !in_array($field, ['ssid_name', 'ssid_password'], true)) {
+                $this->send($chatId, 'Pilihan WiFi tidak valid.'); return;
+            }
+            $this->setState($chatId, 'wifi_input', ['deviceId' => $id, 'family' => $family, 'index' => $index, 'field' => $field]);
+            $this->send($chatId, $field === 'ssid_name' ? 'Kirim nama SSID baru (1-32 karakter):' : 'Kirim password WiFi baru (8-63 karakter). Input tidak akan ditampilkan kembali:');
+            return;
+        }
+        if ($action === 'wifimenu:' || str_starts_with($action, 'wifimenu:')) {
+            $id = base64_decode(substr($action, 9), true);
+            if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id);
+            return;
+        }
+        if ($action === 'wificonfirm') {
+            $pending = $this->getState($chatId);
+            if (($pending['mode'] ?? '') !== 'wifi_confirm' || empty($pending['deviceId']) || !isset($pending['pendingValue'])) {
+                $this->send($chatId, 'Konfirmasi tidak valid atau sudah kedaluwarsa.'); return;
+            }
+            try {
+                $taskId = (new \\App\\Libraries\\AcsWifiWriteService())->update(
+                    (string) $pending['deviceId'], (string) $pending['family'], (string) $pending['index'],
+                    (string) $pending['field'], (string) $pending['pendingValue']
+                );
+                $deviceId = (string) $pending['deviceId'];
+                $this->setState($chatId, null);
+                $this->send($chatId, '✅ Perintah perubahan WiFi diterima GenieACS.' . ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '') . "\\nPerangkat akan menerapkannya saat terhubung ke ACS.");
+                $this->deviceDetail($chatId, $deviceId);
+            } catch (\\Throwable $e) {
+                log_message('error', 'Telegram WiFi update failed: {error}', ['error' => $e->getMessage()]);
+                $this->send($chatId, '❌ Gagal mengirim perubahan WiFi: ' . esc($e->getMessage()));
+            }
+            return;
+        }
         if (str_starts_with($action, 'page:')) {
             $parts = explode(':', $action);
             $this->listDevices($chatId, ($parts[1] ?? '') === 'offline', null, (int) ($parts[2] ?? 1));
@@ -420,15 +479,13 @@ final class TelegramWebhookController extends BaseController
     private function deviceDetail(string $chatId, string $deviceId): void
     {
         $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
-        $rows = (new GenieAcsClient())->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice.1.WLANConfiguration,VirtualParameters&limit=1');
+        $rows = (new GenieAcsClient())->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice,Device.DeviceInfo,Device.WiFi,VirtualParameters&limit=1');
         $d = $rows[0] ?? null;
         if (!$d) { $this->send($chatId, 'Perangkat tidak ditemukan di GenieACS.'); return; }
         $sn = (string) ($d['_deviceId']['_SerialNumber'] ?? $this->value($d, 'InternetGatewayDevice.DeviceInfo.SerialNumber'));
-        $model = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.ProductClass');
-        $vendor = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.Manufacturer');
+        $model = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.ProductClass', $this->value($d, 'Device.DeviceInfo.ProductClass'));
+        $vendor = (string) $this->value($d, 'InternetGatewayDevice.DeviceInfo.Manufacturer', $this->value($d, 'Device.DeviceInfo.Manufacturer'));
         $last = (string) ($d['_lastInform'] ?? '-');
-        $rx = (string) $this->value($d, 'VirtualParameters.RXPower', '-');
-        $temp = (string) $this->value($d, 'VirtualParameters.gettemp', '-');
         $store = new ConfigStore();
         $vp = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true) ?: [];
         $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
@@ -437,30 +494,58 @@ final class TelegramWebhookController extends BaseController
         $pppoe = (string) $this->value($d, $pppoePath, '-');
         $rx = (string) $this->value($d, $rxPath, '-');
         $temp = (string) $this->value($d, $tempPath, '-');
-        $odpNode = db_connect()->table('network_map_nodes n')
-            ->select('p.name AS odp_name')
+        $odpNode = db_connect()->table('network_map_nodes n')->select('p.name AS odp_name')
             ->join('network_map_nodes p', 'p.id = n.parent_id', 'left')
-            ->where('n.node_type', 'ont')->where('n.genieacs_device_id', $deviceId)
-            ->get()->getRowArray();
+            ->where('n.node_type', 'ont')->where('n.genieacs_device_id', $deviceId)->get()->getRowArray();
         $odpName = (string) ($odpNode['odp_name'] ?? '-');
         $tags = implode(', ', $d['_tags'] ?? []);
+        $ssidButtons = [];
         $ssidLines = [];
-        $wifi = $d['InternetGatewayDevice']['LANDevice']['1']['WLANConfiguration'] ?? [];
-        foreach ($wifi as $ssidIndex => $ssidData) {
-            if (!is_array($ssidData) || !is_numeric($ssidIndex)) continue;
-            $ssidName = (string) $this->value($ssidData, 'SSID', '');
-            if ($ssidName === '') continue;
-            $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
-            $ssidLines[] = ($enabled ? '🟢 ' : '🔴 ') . 'SSID ' . (int) $ssidIndex . ': ' . esc($ssidName);
+        $legacy = $d['InternetGatewayDevice']['LANDevice'] ?? [];
+        foreach ($legacy as $lanData) {
+            foreach (($lanData['WLANConfiguration'] ?? []) as $ssidIndex => $ssidData) {
+                if (!is_array($ssidData) || !is_numeric($ssidIndex)) continue;
+                $name = (string) $this->value($ssidData, 'SSID', '');
+                if ($name === '') continue;
+                $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
+                $ssidLines[] = ($enabled ? '🟢 ' : '🔴 ') . 'SSID ' . (int) $ssidIndex . ': ' . esc($name);
+                $b = base64_encode($deviceId);
+                $ssidButtons[] = [[
+                    'text' => '✏️ ' . mb_substr($name, 0, 24) . ' (SSID ' . $ssidIndex . ')',
+                    'callback_data' => $this->callbackData('wififield:' . $b . ':wlan:' . $ssidIndex . ':ssid_name')
+                ]];
+                $ssidButtons[] = [[
+                    'text' => '🔐 Password SSID ' . $ssidIndex,
+                    'callback_data' => $this->callbackData('wififield:' . $b . ':wlan:' . $ssidIndex . ':ssid_password')
+                ]];
+            }
         }
-        $ssidText = $ssidLines ? "\\n\\n📶 <b>WiFi / SSID</b>\\n" . implode("\\n", $ssidLines) : '';
+        foreach (($d['Device']['WiFi']['SSID'] ?? []) as $ssidIndex => $ssidData) {
+            if (!is_array($ssidData) || !is_numeric($ssidIndex)) continue;
+            $name = (string) $this->value($ssidData, 'SSID', '');
+            if ($name === '') continue;
+            $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
+            $ssidLines[] = ($enabled ? '🟢 ' : '🔴 ') . 'SSID ' . (int) $ssidIndex . ' (TR-181): ' . esc($name);
+            $b = base64_encode($deviceId);
+            $ssidButtons[] = [[
+                'text' => '✏️ ' . mb_substr($name, 0, 24) . ' (TR-181 ' . $ssidIndex . ')',
+                'callback_data' => $this->callbackData('wififield:' . $b . ':wifi:' . $ssidIndex . ':ssid_name')
+            ]];
+            $ssidButtons[] = [[
+                'text' => '🔐 Password TR-181 ' . $ssidIndex,
+                'callback_data' => $this->callbackData('wififield:' . $b . ':wifi:' . $ssidIndex . ':ssid_password')
+            ]];
+        }
+        $ssidText = $ssidLines ? "\n\n📶 <b>WiFi / SSID</b>\n" . implode("\n", $ssidLines) : "\n\n📶 Data SSID belum tersedia. Lakukan Summon WiFi terlebih dahulu.";
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
-        $this->send($chatId, $text, ['inline_keyboard' => [
+        $keyboard = [
             [['text' => '🔄 SUMMON', 'callback_data' => $this->callbackData('summon:' . $b)]],
             [['text' => '📶 Summon WiFi', 'callback_data' => $this->callbackData('summon_wifi:' . $b)]],
             [['text' => '🏷 Add Tag', 'callback_data' => $this->callbackData('tagadd:' . $b)], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . $b)]],
             [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
-        ]]);
+        ];
+        $this->send($chatId, $text, ['inline_keyboard' => $keyboard]);
+        if ($ssidButtons) $this->send($chatId, '✏️ <b>Edit WiFi</b> — pilih SSID dan field yang ingin diubah:', ['inline_keyboard' => $ssidButtons]);
     }
 }
