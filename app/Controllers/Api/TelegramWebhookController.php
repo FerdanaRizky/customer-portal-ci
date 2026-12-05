@@ -201,16 +201,43 @@ final class TelegramWebhookController extends BaseController
         }
         if (($state['mode'] ?? '') === 'tag_add' || ($state['mode'] ?? '') === 'tag_remove') {
             $deviceId = (string) ($state['deviceId'] ?? '');
-            $action = $state['mode'] === 'tag_add' ? 'POST' : 'DELETE';
+            $method = $state['mode'] === 'tag_add' ? 'POST' : 'DELETE';
             $tag = trim($text);
             if ($deviceId === '' || !preg_match('/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_. -]+)?$/', $tag)) {
                 $this->send($chatId, 'Format tag tidak valid. Gunakan huruf, angka, titik, garis bawah, atau tanda hubung.');
                 return;
             }
             $acs = new GenieAcsClient();
-            $acs->request($action, 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($tag));
+            $acs->request($method, 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($tag));
             $this->setState($chatId, null);
-            $this->send($chatId, '✅ Tag berhasil ' . ($action === 'POST' ? 'ditambahkan.' : 'dihapus.'));
+            $this->send($chatId, '✅ Tag berhasil ' . ($method === 'POST' ? 'ditambahkan.' : 'dihapus.'));
+            $this->deviceDetail($chatId, $deviceId);
+            return;
+        }
+        if (($state['mode'] ?? '') === 'tag_edit_old') {
+            $oldTag = trim($text);
+            $deviceId = (string) ($state['deviceId'] ?? '');
+            if ($deviceId === '' || !preg_match('/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_. -]+)?$/', $oldTag)) {
+                $this->send($chatId, 'Format tag tidak valid. Kirim ulang nama tag yang ingin diedit.');
+                return;
+            }
+            $this->setState($chatId, 'tag_edit_new', ['deviceId' => $deviceId, 'oldTag' => $oldTag]);
+            $this->send($chatId, 'Kirim nama tag yang baru:');
+            return;
+        }
+        if (($state['mode'] ?? '') === 'tag_edit_new') {
+            $deviceId = (string) ($state['deviceId'] ?? '');
+            $oldTag = (string) ($state['oldTag'] ?? '');
+            $newTag = trim($text);
+            if ($deviceId === '' || $oldTag === '' || !preg_match('/^[A-Za-z0-9_.-]+(?::[A-Za-z0-9_. -]+)?$/', $newTag)) {
+                $this->send($chatId, 'Format tag baru tidak valid. Kirim ulang nama tag.');
+                return;
+            }
+            $acs = new GenieAcsClient();
+            $acs->request('POST', 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($newTag));
+            $acs->request('DELETE', 'devices/' . rawurlencode($deviceId) . '/tags/' . rawurlencode($oldTag));
+            $this->setState($chatId, null);
+            $this->send($chatId, '✅ Tag berhasil diperbarui.');
             $this->deviceDetail($chatId, $deviceId);
             return;
         }
@@ -521,12 +548,29 @@ final class TelegramWebhookController extends BaseController
             }
             return;
         }
-        if (str_starts_with($action, 'tagadd:') || str_starts_with($action, 'tagremove:')) {
+        if (str_starts_with($action, 'tagmenu:')) {
+            $id = base64_decode(substr($action, 8), true);
+            if ($id !== false && $id !== '') {
+                $rows = (new GenieAcsClient())->request('GET', 'devices/' . rawurlencode($id) . '/tags');
+                $tagNames = array_values(array_filter(array_map('strval', is_array($rows) ? $rows : [])));
+                $this->send($chatId, "🏷 <b>Device Tags Management</b>\n\nDevice ID: <code>" . esc($id) . "</code>\nCurrent Tags: " . esc($tagNames ? implode(', ', $tagNames) : '-') . "\n\nSelect an action:", [
+                    'inline_keyboard' => [
+                        [['text' => '✏️ Edit Tag', 'callback_data' => $this->callbackData('tagedit:' . base64_encode($id))]],
+                        [['text' => '➕ Add Tag', 'callback_data' => $this->callbackData('tagadd:' . base64_encode($id))], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . base64_encode($id))]],
+                        [['text' => '⬅️ Back to Device', 'callback_data' => $this->callbackData('device:' . base64_encode($id))]],
+                    ]
+                ]);
+            }
+            return;
+        }
+        if (str_starts_with($action, 'tagedit:') || str_starts_with($action, 'tagadd:') || str_starts_with($action, 'tagremove:')) {
+            $edit = str_starts_with($action, 'tagedit:');
             $add = str_starts_with($action, 'tagadd:');
-            $id = base64_decode(substr($action, $add ? 7 : 10), true);
+            $prefix = $edit ? 'tagedit:' : ($add ? 'tagadd:' : 'tagremove:');
+            $id = base64_decode(substr($action, strlen($prefix)), true);
             if ($id) {
-                $this->setState($chatId, $add ? 'tag_add' : 'tag_remove', ['deviceId' => $id]);
-                $this->send($chatId, $add ? 'Kirim nama tag yang akan ditambahkan:' : 'Kirim nama tag yang akan dihapus:');
+                $this->setState($chatId, $edit ? 'tag_edit_old' : ($add ? 'tag_add' : 'tag_remove'), ['deviceId' => $id]);
+                $this->send($chatId, $edit ? 'Kirim nama tag lama yang ingin diedit:' : ($add ? 'Kirim nama tag yang akan ditambahkan:' : 'Kirim nama tag yang akan dihapus:'));
             }
             return;
         }
@@ -597,7 +641,7 @@ final class TelegramWebhookController extends BaseController
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $keyboard = [
-            [['text' => '🏷 Add Tag', 'callback_data' => $this->callbackData('tagadd:' . $b)], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . $b)]],
+            [['text' => '🏷 Tags', 'callback_data' => $this->callbackData('tagmenu:' . $b)]],
             [['text' => '📶 Edit WiFi', 'callback_data' => $this->callbackData('wifimenu:' . $b)]],
             [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
         ];
