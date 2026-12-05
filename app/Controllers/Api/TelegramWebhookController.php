@@ -460,7 +460,7 @@ final class TelegramWebhookController extends BaseController
                 ]);
                 try {
                     $this->send($chatId, '❌ Tidak dapat membaca status task dari GenieACS: ' . esc($e->getMessage()));
-                } catch (\\Throwable $notifyError) {
+                } catch (\Throwable $notifyError) {
                     log_message('error', 'Telegram task status error notification failed: {error}', ['error' => $notifyError->getMessage()]);
                 }
                 return;
