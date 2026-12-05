@@ -18,7 +18,6 @@ class TelegramBot
         'settings.updated' => 'Pengaturan aplikasi diperbarui',
         'acs.vendor_profile_saved' => 'Vendor Profile disimpan',
         'acs.vendor_profile_deleted' => 'Vendor Profile dihapus',
-        'acs.vendor_mapping_saved' => 'Vendor Parameter Mapping disimpan',
         'acs.vendor_wifi_security_saved' => 'WiFi Security Config disimpan',
         'acs.vendor_wifi_security_deleted' => 'WiFi Security Config dihapus',
         'acs.device_deleted' => 'Perangkat dihapus dari GenieACS',
