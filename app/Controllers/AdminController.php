@@ -716,14 +716,22 @@ class AdminController extends BaseController
                     $mappedLanBinding = $readMappedInstance(['lan_binding'], $wanIndexPattern, $groupParts[3]);
                     $mappedWifiBinding = $readMappedInstance(['wifi_binding'], $wanIndexPattern, $groupParts[3]);
                 }
-                $lanBindings = $parseWanBindings(
-                    $mappedLanBinding ?? $readWanParameter($source, $wanAliases('lanBindings')),
-                    'LAN'
-                );
-                $wifiBindings = $parseWanBindings(
-                    $mappedWifiBinding ?? $readWanParameter($source, $wanAliases('wifiBindings')),
-                    'SSID'
-                );
+                $rawLanBinding = $mappedLanBinding ?? $readWanParameter($source, $wanAliases('lanBindings'));
+                $rawWifiBinding = $mappedWifiBinding ?? $readWanParameter($source, $wanAliases('wifiBindings'));
+                $parsedBindings = array_values(array_unique(array_merge(
+                    $parseWanBindings($rawLanBinding, 'LAN'),
+                    $parseWanBindings($rawWifiBinding, 'SSID')
+                )));
+                // Beberapa vendor menaruh referensi WLAN di parameter bernama LanInterface.
+                // Klasifikasikan berdasarkan objek yang dirujuk, bukan nama parameter.
+                $lanBindings = array_values(array_filter(
+                    $parsedBindings,
+                    static fn(string $binding): bool => str_starts_with(strtoupper($binding), 'LAN')
+                ));
+                $wifiBindings = array_values(array_filter(
+                    $parsedBindings,
+                    static fn(string $binding): bool => str_starts_with(strtoupper($binding), 'SSID')
+                ));
 
                 // Hindari kartu kosong untuk instance WAN yang tidak mempunyai data ringkasan.
                 $hasConnectionData = count(array_filter(
