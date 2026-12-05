@@ -1,39 +1,7 @@
-<nav class="settings-tabs" role="tablist" aria-label="Vendor configuration" style="grid-template-columns:repeat(3,minmax(0,210px));justify-content:start">
+<nav class="settings-tabs" role="tablist" aria-label="Vendor configuration" style="grid-template-columns:repeat(2,minmax(0,210px));justify-content:start">
     <button type="button" class="settings-tab" data-vendor-subtab="vendors" aria-selected="true">▤ Vendor Profile</button>
-    <button type="button" class="settings-tab" data-vendor-subtab="mapping" aria-selected="false">⌘ Vendor Parameter Mapping</button>
     <button type="button" class="settings-tab" data-vendor-subtab="wifi" aria-selected="false">♧ WiFi Security Config</button>
 </nav>
-<div class="card" data-vendor-subpanel="mapping" hidden style="margin-bottom:18px">
-    <div class="settings-card-heading">
-        <div>
-            <h2>Vendor Parameter Mapping</h2>
-            <p class="muted">Atur path parameter GenieACS berdasarkan profil vendor. Gunakan tanda * untuk instance dinamis, misalnya WLANConfiguration.*.SSID.</p>
-        </div>
-    </div>
-    <div class="row" style="align-items:end">
-        <div class="field" style="flex:1">
-            <label for="acsVendorMappingProfile">Profil Vendor *</label>
-            <select id="acsVendorMappingProfile"><option value="">Memuat profil vendor...</option></select>
-        </div>
-        <div class="connection-actions">
-            <button type="button" class="secondary" id="loadAcsVendorMappings">Muat Mapping</button>
-            <button type="button" id="saveAcsVendorMappings">Simpan Mapping</button>
-        </div>
-    </div>
-    <p class="muted" id="acsVendorMappingProfileInfo">Pilih profil vendor untuk mengatur mapping parameter.</p>
-    <div style="overflow-x:auto;margin-top:12px">
-        <table style="width:100%;border-collapse:collapse;min-width:760px">
-            <thead><tr>
-                <th style="text-align:left;padding:9px">Grup</th>
-                <th style="text-align:left;padding:9px">Parameter</th>
-                <th style="text-align:left;padding:9px">Parameter Path GenieACS</th>
-                <th style="text-align:center;padding:9px">Aktif</th>
-            </tr></thead>
-            <tbody id="acsVendorMappingsBody"><tr><td colspan="4" class="muted">Pilih profil vendor terlebih dahulu.</td></tr></tbody>
-        </table>
-    </div>
-    <p class="message" id="acsVendorMappingsMsg"></p>
-</div>
 <div class="card" data-vendor-subpanel="vendors" style="margin-bottom:18px">
     <div class="settings-card-heading vendor-list-heading">
         <div>
@@ -68,6 +36,14 @@
             <div class="field"><label>Parameter Prefix *</label><input id="acsVendorParameterPrefix" maxlength="100" placeholder="e.g., X_HW, X_CT-COM" required></div>
             <div class="field"><label>Manufacturer Patterns (Comma-separated) *</label><input id="acsVendorManufacturerPatterns" maxlength="2000" placeholder="huawei, HUAWEI" required></div>
             <div class="field"><label>Product Patterns (Comma-separated) *</label><input id="acsVendorProductPatterns" maxlength="2000" placeholder="eg8, hg8, hs8" required></div>
+        </div>
+        <div class="vendor-form-section">
+            <h3>Device &amp; WiFi Parameter Paths</h3>
+            <p class="muted">Atur path parameter GenieACS langsung pada profil ini. Gunakan tanda * untuk instance dinamis dan koma untuk beberapa alternatif path. Parameter yang kosong akan memakai Default / Generic.</p>
+            <div class="field">
+                <label for="acsVendorParameterPaths">Parameter Paths (JSON)</label>
+                <textarea id="acsVendorParameterPaths" rows="9" spellcheck="false" style="width:100%;font-family:monospace" placeholder='{"ssid_name":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.SSID","ssid_enable":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Enable","ssid_security":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.BeaconType","ssid_channel":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Channel"}'></textarea>
+            </div>
         </div>
         <div class="vendor-form-section"><h3>WAN Connection Parameters</h3><div class="vendor-form-grid vendor-form-three">
             <div class="field"><label>Service List Path</label><input id="acsVendorServiceListPath" maxlength="500" placeholder="X_HW_SERVICELIST"></div>
