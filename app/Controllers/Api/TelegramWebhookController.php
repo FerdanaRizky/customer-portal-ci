@@ -191,7 +191,7 @@ final class TelegramWebhookController extends BaseController
                 'pendingValue' => $text,
             ]);
             $preview = $field === 'ssid_password' ? '•••••••• (disembunyikan)' : esc($text);
-            $this->send($chatId, "⚠️ <b>Konfirmasi perubahan WiFi</b>\\nField: " . ($field === 'ssid_name' ? 'Nama SSID' : 'Password WiFi') . "\\nNilai: " . $preview . "\\n\nKirim perubahan ke GenieACS?", [
+            $this->send($chatId, "⚠️ <b>Konfirmasi perubahan WiFi</b>\nField: " . ($field === 'ssid_name' ? 'Nama SSID' : 'Password WiFi') . "\nNilai: " . $preview . "\n\nKirim perubahan ke GenieACS?", [
                 'inline_keyboard' => [[
                     ['text' => '✅ Ya, Terapkan', 'callback_data' => $this->callbackData('wificonfirm')],
                     ['text' => 'Batal', 'callback_data' => $this->callbackData('cancel')]
@@ -408,9 +408,9 @@ final class TelegramWebhookController extends BaseController
                 );
                 $deviceId = (string) $pending['deviceId'];
                 $this->setState($chatId, null);
-                $this->send($chatId, '✅ Perintah perubahan WiFi diterima GenieACS.' . ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '') . "\\nPerangkat akan menerapkannya saat terhubung ke ACS.");
+                $this->send($chatId, '✅ Perintah perubahan WiFi diterima GenieACS.' . ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '') . "\nPerangkat akan menerapkannya saat terhubung ke ACS.");
                 $this->deviceDetail($chatId, $deviceId);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Telegram WiFi update failed: {error}', ['error' => $e->getMessage()]);
                 $this->send($chatId, '❌ Gagal mengirim perubahan WiFi: ' . esc($e->getMessage()));
             }
