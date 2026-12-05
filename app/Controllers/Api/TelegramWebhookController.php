@@ -513,19 +513,51 @@ final class TelegramWebhookController extends BaseController
 
             $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
             $lockKey = 'telegram_refresh_lock_' . hash('sha256', $id . '|' . $objectName);
-            $store = new ConfigStore();
-            $now = time();
-            $lock = json_decode((string) $store->get($lockKey, ''), true);
-            if (is_array($lock) && (int) ($lock['expires'] ?? 0) > $now) {
-                $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
-                return;
-            }
-
+            $db = db_connect();
             $lockToken = bin2hex(random_bytes(12));
-            $store->set($lockKey, json_encode([
-                'token' => $lockToken,
-                'expires' => $now + 30,
-            ], JSON_UNESCAPED_SLASHES));
+            $now = time();
+            $lockAcquired = false;
+
+            // Acquire the per-device lock atomically to serialize overlapping
+            // Telegram callbacks across PHP workers.
+            $db->transBegin();
+            try {
+                $lockRow = $db->query(
+                    'SELECT setting_value FROM settings WHERE setting_key = ? FOR UPDATE',
+                    [$lockKey]
+                )->getRowArray();
+                $lock = json_decode((string) ($lockRow['setting_value'] ?? ''), true);
+
+                if (is_array($lock) && (int) ($lock['expires'] ?? 0) > $now) {
+                    $db->transRollback();
+                    $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
+                    return;
+                }
+
+                $lockValue = json_encode([
+                    'token' => $lockToken,
+                    'expires' => $now + 30,
+                ], JSON_UNESCAPED_SLASHES);
+
+                if ($lockRow) {
+                    $db->table('settings')->where('setting_key', $lockKey)->update([
+                        'setting_value' => $lockValue,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                } else {
+                    $db->table('settings')->insert([
+                        'setting_key' => $lockKey,
+                        'setting_value' => $lockValue,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                }
+
+                $db->transCommit();
+                $lockAcquired = true;
+            } catch (\\Throwable $lockError) {
+                $db->transRollback();
+                throw $lockError;
+            }
 
             try {
                 $acs = new GenieAcsClient();
@@ -533,7 +565,7 @@ final class TelegramWebhookController extends BaseController
                 if ($existingTask !== null) {
                     $taskId = (string) $existingTask['_id'];
                     $message = '⏳ Permintaan refresh untuk ONT ini sudah ada di antrean GenieACS.' .
-                        ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '');
+                        ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '');
                     $keyboard = $taskId !== '' ? [
                         'inline_keyboard' => [[[
                             'text' => '🔎 Periksa Status SUMMON',
@@ -545,7 +577,7 @@ final class TelegramWebhookController extends BaseController
                 }
 
                 $result = $acs->refreshObject($id, $objectName, true);
-            } catch (\Throwable $e) {
+            } catch (\\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
@@ -554,12 +586,13 @@ final class TelegramWebhookController extends BaseController
                 $this->send($chatId, '❌ GenieACS gagal menerima permintaan ' . ($isWifi ? 'refresh WiFi' : 'SUMMON') . ': ' . esc($e->getMessage()));
                 return;
             } finally {
-                $currentLock = json_decode((string) $store->get($lockKey, ''), true);
-                if (is_array($currentLock) && ($currentLock['token'] ?? '') === $lockToken) {
-                    $store->set($lockKey, null);
+                if ($lockAcquired) {
+                    $db->table('settings')
+                        ->where('setting_key', $lockKey)
+                        ->where('setting_value', json_encode(['token' => $lockToken, 'expires' => $now + 30], JSON_UNESCAPED_SLASHES))
+                        ->delete();
                 }
             }
-
             $taskId = trim((string) ($result['taskId'] ?? ''));
             $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
             $message = '✅ Permintaan ' . $label . ' berhasil dimasukkan ke antrean GenieACS.';
