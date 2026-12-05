@@ -39,7 +39,7 @@
         </div>
         <div class="vendor-form-section">
             <h3>Device &amp; WiFi Parameter Paths</h3>
-            <p class="muted">Atur path parameter GenieACS langsung pada profil ini. Gunakan tanda * untuk instance dinamis dan koma untuk beberapa alternatif path. Parameter yang kosong akan memakai Default / Generic.</p>
+            <p class="muted">Atur path parameter GenieACS langsung pada profil ini. Gunakan tanda * untuk instance dinamis dan koma untuk beberapa alternatif path. Untuk WAN, gunakan key wan_name, wan_vlan, wan_ip_address, wan_username, wan_service, wan_connection_type, wan_nat, wan_status, wan_lan_bindings, dan wan_wifi_bindings. Parameter kosong memakai Default / Generic.</p>
             <div class="field">
                 <label for="acsVendorParameterPaths">Parameter Paths (JSON)</label>
                 <textarea id="acsVendorParameterPaths" rows="9" spellcheck="false" style="width:100%;font-family:monospace" placeholder='{"ssid_name":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.SSID","ssid_enable":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Enable","ssid_security":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.BeaconType","ssid_channel":"InternetGatewayDevice.LANDevice.*.WLANConfiguration.*.Channel"}'></textarea>
