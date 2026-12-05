@@ -511,7 +511,7 @@ final class TelegramWebhookController extends BaseController
             // Kegagalan Telegram tidak boleh dilaporkan sebagai kegagalan SUMMON.
             try {
                 $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
-                $result = (new GenieAcsClient())->refreshObject($id, $objectName, false);
+                $result = (new GenieAcsClient())->refreshObject($id, $objectName, true);
             } catch (\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
@@ -528,7 +528,7 @@ final class TelegramWebhookController extends BaseController
             if ($taskId !== '') {
                 $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
             }
-            $message .= "\nCatatan: task sudah diantrekan tanpa connection request langsung. GenieACS akan menjalankannya saat perangkat melakukan Inform berikutnya.";
+            $message .= "\nGenieACS diminta menghubungi ONT melalui Connection Request agar refresh dapat segera dijalankan. Jika ONT tidak dapat dijangkau, task tetap menunggu Inform berikutnya.";
             $keyboard = $taskId !== '' ? [
                 'inline_keyboard' => [[[
                     'text' => '🔎 Periksa Status SUMMON',
