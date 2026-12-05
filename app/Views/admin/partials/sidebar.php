@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.0.7 <span aria-hidden="true">ⓘ</span>
+                Versi 2.2.0 <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -94,30 +94,36 @@
         <div class="version-notes-body">
             <article class="version-release latest">
                 <div class="version-release-top">
-                    <div><span class="version-release-number">Versi 2.0.7</span><span class="version-release-date">4 Desember 2026</span></div>
+                    <div><span class="version-release-number">Versi 2.2.0</span><span class="version-release-date">5 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
                 </div>
-                <h3>Penyempurnaan Tampilan Pemetaan Area</h3>
-                <div class="version-change-group">
-                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan</h4>
-                    <ul>
-                        <li>Nilai RX Power ONT yang berasal dari perangkat GenieACS dikirim langsung bersama data node peta agar pewarnaan marker memakai nilai perangkat yang terhubung.</li>
-                        <li>Nilai RX Power positif yang dikirim tanpa tanda minus dinormalisasi ke format dBm optik negatif sebelum menentukan warna marker.</li>
-                        <li>Fiber Line mendukung beberapa format nama koordinat lama dan baru, serta memakai lapisan kontras dan label nama agar lebih mudah dibaca.</li>
-                        <li>Peta dibuka dengan tampilan Satelit secara default.</li>
-                    </ul>
-                </div>
+                <h3>Integrasi Telegram Bot dan Penyempurnaan ACS</h3>
                 <div class="version-change-group">
                     <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
                     <ul>
-                        <li>Panel Filter Tampilan dapat disembunyikan dan ditampilkan kembali melalui tombol judul panel.</li>
+                        <li>Integrasi Telegram Bot untuk notifikasi aktivitas dan pengelolaan ONT secara interaktif.</li>
+                        <li>Bot mendukung penelusuran ONT, informasi ODP, status WiFi, refresh, serta alur perubahan konfigurasi WiFi.</li>
+                        <li>Pengaturan Telegram Bot menyediakan penyimpanan token secara aman, uji konfigurasi, dan diagnostik webhook.</li>
+                        <li>Vendor Profile menjadi sumber path parameter ACS untuk identifikasi perangkat, pembacaan WAN, SSID, dan operasi konfigurasi perangkat.</li>
+                        <li>Editor SSID mendukung perubahan nama jaringan, channel, keamanan, status aktif, dan password melalui layanan penulisan ACS.</li>
+                        <li>Network Map menampilkan kategori kualitas RX Power ONT berdasarkan ambang yang diatur pada ACS Settings.</li>
+                    </ul>
+                </div>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan dan perubahan</h4>
+                    <ul>
+                        <li>Alur webhook Telegram dilengkapi validasi, penanganan callback, dan diagnostik kegagalan pengiriman.</li>
+                        <li>Path parameter vendor lama dipusatkan pada Vendor Profile; ketergantungan runtime pada Vendor Parameter Mapping dihilangkan tanpa menghapus tabel lama.</li>
+                        <li>Default / Generic digunakan sebagai profil cadangan, bukan sebagai pencocok vendor spesifik.</li>
+                        <li>Pembacaan parameter WAN dan WiFi mendukung path alternatif serta wildcard yang dikonfigurasi.</li>
+                        <li>Warna marker dan label kualitas RX Power pada popup menggunakan aturan kategori yang sama.</li>
                     </ul>
                 </div>
             </article>
             <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.6</span><span class="version-release-date">4 Desember 2026</span></div>
-                    <span class="version-release-badge">Versi saat ini</span>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Indikator RX Power pada Marker ONT</h3>
                 <div class="version-change-group">
@@ -133,7 +139,7 @@
             <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.5</span><span class="version-release-date">4 Desember 2026</span></div>
-                    <span class="version-release-badge">Versi saat ini</span>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Penyempurnaan Fiber Line dan Edit Lokasi</h3>
                 <div class="version-change-group">
@@ -148,7 +154,7 @@
             <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.4</span><span class="version-release-date">4 Desember 2026</span></div>
-                    <span class="version-release-badge">Versi saat ini</span>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Perbaikan Simpan ONT Pemetaan Area</h3>
                 <div class="version-change-group">
@@ -162,7 +168,7 @@
             <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.3</span><span class="version-release-date">4 Desember 2026</span></div>
-                    <span class="version-release-badge">Versi saat ini</span>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Perbaikan Penyimpanan dan Penghapusan ONT</h3>
                 <div class="version-change-group">
@@ -178,7 +184,7 @@
             <article class="version-release">
                 <div class="version-release-top">
                     <div><span class="version-release-number">Versi 2.0.2</span><span class="version-release-date">4 Desember 2026</span></div>
-                    <span class="version-release-badge">Versi saat ini</span>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Integrasi Pemetaan Area dengan GenieACS</h3>
                 <div class="version-change-group">
