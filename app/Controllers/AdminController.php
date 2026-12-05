@@ -813,16 +813,36 @@ class AdminController extends BaseController
                 $configuredVirtual[$virtualKey] = $vendorPath !== '' ? $vendorPath : ($genericPath !== '' ? $genericPath : $globalPath);
             }
             $getConfiguredVirtual = static function (string $key) use ($flat, $virtualFlat, $configuredVirtual) {
-                $path = trim((string) ($configuredVirtual[$key] ?? ''));
-                if ($path === '') return null;
-                if (array_key_exists($path, $flat)) return $flat[$path];
-                if (str_starts_with($path, 'InternetGatewayDevice.')) {
-                    return $flat[substr($path, strlen('InternetGatewayDevice.'))] ?? null;
+                $configured = trim((string) ($configuredVirtual[$key] ?? ''));
+                if ($configured === '') return null;
+                foreach (array_filter(array_map('trim', explode(',', $configured))) as $path) {
+                    $candidates = [$path];
+                    if (!str_starts_with($path, 'InternetGatewayDevice.')
+                        && !str_starts_with($path, 'Device.')
+                        && !str_starts_with($path, 'VirtualParameters.')) {
+                        $candidates[] = 'VirtualParameters.' . $path;
+                        $candidates[] = 'InternetGatewayDevice.' . $path;
+                    }
+                    foreach ($candidates as $candidate) {
+                        if (array_key_exists($candidate, $flat)) return $flat[$candidate];
+                        if (str_starts_with($candidate, 'VirtualParameters.')) {
+                            $virtualKey = substr($candidate, strlen('VirtualParameters.'));
+                            if (array_key_exists($virtualKey, $virtualFlat)) return $virtualFlat[$virtualKey];
+                        }
+                        if (str_contains($candidate, '*')) {
+                            $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidate, '/')) . '$/i';
+                            foreach ($flat as $actualPath => $value) {
+                                if (preg_match($pattern, (string) $actualPath) && $value !== null && $value !== '') return $value;
+                            }
+                            foreach ($virtualFlat as $actualPath => $value) {
+                                $fullPath = 'VirtualParameters.' . (string) $actualPath;
+                                if ((preg_match($pattern, $fullPath) || preg_match($pattern, (string) $actualPath))
+                                    && $value !== null && $value !== '') return $value;
+                            }
+                        }
+                    }
                 }
-                if (str_starts_with($path, 'VirtualParameters.')) {
-                    return $flat[$path] ?? $virtualFlat[substr($path, strlen('VirtualParameters.'))] ?? null;
-                }
-                return $flat['VirtualParameters.' . $path] ?? $flat['InternetGatewayDevice.' . $path] ?? null;
+                return null;
             };
 
             // Mapping vendor menjadi sumber utama; konfigurasi virtual lama tetap
