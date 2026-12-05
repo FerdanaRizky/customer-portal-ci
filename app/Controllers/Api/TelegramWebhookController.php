@@ -263,6 +263,8 @@ final class TelegramWebhookController extends BaseController
         $devices = $this->fetchDevices();
         $thresholdConfig = json_decode((string) (new ConfigStore())->get('ont_refresh_intervals', ''), true) ?: [];
         $threshold = (float) ($thresholdConfig['onlineThreshold'] ?? 10);
+        $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
+        $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
 
         // Load ONT names from Network Map once, so list rendering does not
         // issue one database query per device.
@@ -288,8 +290,6 @@ final class TelegramWebhookController extends BaseController
             if ($odp !== null && (!$mapped || (int) ($mapped['parent_id'] ?? 0) !== (int) $odp)) continue;
 
             $name = trim((string) ($mapped['name'] ?? ''));
-            $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
-            $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
             $pppoe = trim((string) $this->value($device, $pppoePath, ''));
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
@@ -486,16 +486,20 @@ final class TelegramWebhookController extends BaseController
             $odp = db_connect()->table('network_map_nodes')->where('id', $id)->where('node_type', 'odp')->get()->getRowArray();
             if (!$odp) { $this->send($chatId, 'ODP tidak ditemukan.'); return; }
             $nodes = db_connect()->table('network_map_nodes')->where('node_type', 'ont')->where('parent_id', $id)->orderBy('name', 'ASC')->get()->getResultArray();
+            $deviceRows = $this->fetchDevices();
+            $devicesById = [];
+            foreach ($deviceRows as $deviceRow) {
+                if (is_array($deviceRow) && !empty($deviceRow['_id'])) $devicesById[(string) $deviceRow['_id']] = $deviceRow;
+            }
+            $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
+            $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
             $buttons = [];
             foreach ($nodes as $node) {
                 $deviceId = trim((string) ($node['genieacs_device_id'] ?? ''));
                 if ($deviceId === '') continue;
                 $nodeName = trim((string) ($node['name'] ?? ''));
                 if ($nodeName === '') {
-                    $deviceRows = (new GenieAcsClient())->request('GET', 'devices/?query=' . rawurlencode(json_encode(['_id' => $deviceId])) . '&projection=_id,_deviceId,VirtualParameters&limit=1');
-                    $deviceRow = $deviceRows[0] ?? [];
-                    $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
-                    $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+                    $deviceRow = $devicesById[$deviceId] ?? [];
                     $nodeName = trim((string) $this->value($deviceRow, $pppoePath, ''));
                 }
                 if ($nodeName === '') $nodeName = $deviceId;
