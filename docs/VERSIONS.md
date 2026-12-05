@@ -2,6 +2,21 @@
 
 Dokumen ini mencatat setiap versi stabil yang dijadikan titik pemulihan (rollback). Setiap rilis berikutnya wajib menambahkan entri baru tanpa menghapus riwayat versi sebelumnya.
 
+## v2.2.0 — Integrasi Telegram Bot dan penyempurnaan ACS
+
+- **Tanggal rilis:** 5 Desember 2026
+- **Commit pembaruan catatan versi:** `eb5bf607c12d95aecc392ffbc171c9effab6aecd`
+- **Branch pemulihan rilis:** `release/v2.2.0`
+- **Ringkasan:** Rilis ini menggabungkan integrasi Telegram Bot untuk notifikasi dan pengelolaan ONT, pemusatan path parameter ACS pada Vendor Profile, penyempurnaan pembacaan dan pengaturan WiFi/SSID, serta indikator kualitas RX Power pada Network Map.
+- **Fitur utama:**
+  - Telegram Bot dengan pengaturan token, notifikasi aktivitas, webhook interaktif, informasi ONT/ODP, status dan refresh WiFi, serta alur perubahan konfigurasi WiFi.
+  - Vendor Profile menjadi sumber path parameter untuk perangkat ACS, termasuk parameter WAN, virtual parameters, dan SSID. Default / Generic berfungsi sebagai fallback.
+  - Editor SSID mendukung pengaturan nama jaringan, channel, security type, status aktif, dan password melalui layanan penulisan ACS.
+  - Network Map menggunakan ambang RX Power dari ACS Settings untuk warna marker dan label kualitas sinyal ONT pada popup.
+- **Perubahan penting:** Ketergantungan runtime pada Vendor Parameter Mapping dihentikan; tabel lama tetap dipertahankan untuk menjaga data historis.
+- **Catatan validasi:** Perbaikan tampilan RX Power, pembacaan kategori sinyal, editor SSID, dan syntax controller telah diperiksa pada server. Integrasi Telegram tetap perlu dipantau melalui diagnostik webhook dan log server.
+- **Catatan:** Branch pemulihan rilis menunjuk ke snapshot rilis; jangan dipindahkan atau dihapus.
+
 ## v2.1.0 — Baseline sebelum integrasi Telegram Bot
 
 - **Tanggal baseline:** 4 Desember 2026
