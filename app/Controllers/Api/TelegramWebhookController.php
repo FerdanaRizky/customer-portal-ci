@@ -250,7 +250,7 @@ final class TelegramWebhookController extends BaseController
             $id = (string) $device['_id'];
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
-            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_data' => $this->callbackData('device:' . base64_encode($id))];
+            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_action' => 'device:' . base64_encode($id)];
         }
         if (!$lines) {
             $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
@@ -260,7 +260,11 @@ final class TelegramWebhookController extends BaseController
         $total = count($lines);
         $pages = (int) ceil($total / $perPage);
         $page = max(1, min($pages, $page));
-        $buttons = array_chunk(array_slice($lines, ($page - 1) * $perPage, $perPage), 1);
+        $visibleLines = array_slice($lines, ($page - 1) * $perPage, $perPage);
+        $buttons = array_map(fn (array $line): array => [[
+            'text' => $line['text'],
+            'callback_data' => $this->callbackData($line['callback_action']),
+        ]], $visibleLines);
         $nav = [];
         if ($page > 1) $nav[] = ['text' => '‹ Sebelumnya', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1))];
         if ($page < $pages) $nav[] = ['text' => 'Berikutnya ›', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1))];
