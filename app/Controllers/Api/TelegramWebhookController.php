@@ -148,7 +148,7 @@ final class TelegramWebhookController extends BaseController
         }
         if ($text === '🔎 Search ONT') {
             $this->setState($chatId, 'search');
-            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nKirim PPPoE atau Serial Number untuk mencari perangkat. Minimal 3 karakter.", [
+            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nSearch by ONT / customer name, PPPoE username, or Serial Number.\nEnter at least 3 characters.", [
                 'keyboard' => [[['text' => '« Menu Utama']]],
                 'resize_keyboard' => true
             ]);
@@ -168,7 +168,7 @@ final class TelegramWebhookController extends BaseController
         }
         if (($state['mode'] ?? '') === 'search') {
             if (mb_strlen($text) < 3) {
-                $this->send($chatId, 'Minimal 3 karakter. Silakan kirim PPPoE atau Serial Number.');
+                $this->send($chatId, 'Please enter at least 3 characters. Search by ONT / customer name, PPPoE username, or Serial Number.');
                 return;
             }
             $this->searchDevices($chatId, mb_substr($text, 0, 100));
@@ -261,24 +261,44 @@ final class TelegramWebhookController extends BaseController
     private function listDevices(string $chatId, bool $offline = false, ?string $odp = null, int $page = 1): void
     {
         $devices = $this->fetchDevices();
-        $threshold = (float) ((new ConfigStore())->get('ont_refresh_intervals', '') ? ((json_decode((new ConfigStore())->get('ont_refresh_intervals', ''), true)['onlineThreshold'] ?? 10)) : 10);
+        $thresholdConfig = json_decode((string) (new ConfigStore())->get('ont_refresh_intervals', ''), true) ?: [];
+        $threshold = (float) ($thresholdConfig['onlineThreshold'] ?? 10);
+
+        // Load ONT names from Network Map once, so list rendering does not
+        // issue one database query per device.
+        $mappedRows = db_connect()->table('network_map_nodes')
+            ->select('genieacs_device_id, name, parent_id')
+            ->where('node_type', 'ont')
+            ->get()->getResultArray();
+        $mappedByDevice = [];
+        foreach ($mappedRows as $mappedRow) {
+            $mappedId = trim((string) ($mappedRow['genieacs_device_id'] ?? ''));
+            if ($mappedId !== '') $mappedByDevice[$mappedId] = $mappedRow;
+        }
+
         $lines = [];
         foreach ($devices as $device) {
             if (!is_array($device) || empty($device['_id'])) continue;
+            $id = (string) $device['_id'];
             $last = strtotime((string) ($device['_lastInform'] ?? '')) ?: 0;
             $isOffline = $last === 0 || (time() - $last) > max(60, $threshold * 60);
             if ($offline && !$isOffline) continue;
-            if ($odp !== null) {
-                $mapped = db_connect()->table('network_map_nodes')->where('node_type', 'ont')->where('genieacs_device_id', (string) $device['_id'])->get()->getRowArray();
-                if (!$mapped || (int) ($mapped['parent_id'] ?? 0) !== (int) $odp) continue;
-            }
-            $id = (string) $device['_id'];
+
+            $mapped = $mappedByDevice[$id] ?? null;
+            if ($odp !== null && (!$mapped || (int) ($mapped['parent_id'] ?? 0) !== (int) $odp)) continue;
+
+            $name = trim((string) ($mapped['name'] ?? ''));
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
-            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_action' => 'device:' . base64_encode($id)];
+            $displayName = $name !== '' ? $name : ($sn !== '' ? $sn : $id);
+            $lines[] = [
+                'text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($displayName, 0, 38) . ($model !== '-' ? ' · ' . mb_substr($model, 0, 14) : ''),
+                'callback_action' => 'device:' . base64_encode($id),
+            ];
         }
+
         if (!$lines) {
-            $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
+            $this->send($chatId, $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>\n\nNo offline ONT devices found.' : 'No ONT devices found.');
             return;
         }
         $perPage = 10;
@@ -291,12 +311,13 @@ final class TelegramWebhookController extends BaseController
             'callback_data' => $this->callbackData($line['callback_action']),
         ]], $visibleLines);
         $nav = [];
-        if ($page > 1) $nav[] = ['text' => '‹ Sebelumnya', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1))];
-        if ($page < $pages) $nav[] = ['text' => 'Berikutnya ›', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1))];
+        if ($page > 1) $nav[] = ['text' => '‹ Previous', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1))];
+        if ($page < $pages) $nav[] = ['text' => 'Next ›', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1))];
         if ($nav) $buttons[] = $nav;
-        $this->send($chatId, ($offline ? '🔴 <b>ONT Offline</b>' : '📱 <b>Daftar ONT</b>') . "\nTotal: " . $total . "\nHalaman " . $page . ' dari ' . $pages . "\nPilih perangkat untuk melihat detail:", [
-            'inline_keyboard' => $buttons
-        ]);
+
+        $title = $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>' : '📱 <b>ALL ONT DEVICES</b>';
+        $message = $title . "\n\n📊 Total: " . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\nSelect an ONT to view device details:";
+        $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
     }
 
     private function searchDevices(string $chatId, string $term): void
@@ -306,20 +327,38 @@ final class TelegramWebhookController extends BaseController
         $store = new ConfigStore();
         $vp = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true) ?: [];
         $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+
+        $mappedRows = db_connect()->table('network_map_nodes')
+            ->select('genieacs_device_id, name')
+            ->where('node_type', 'ont')
+            ->get()->getResultArray();
+        $namesByDevice = [];
+        foreach ($mappedRows as $mappedRow) {
+            $mappedId = trim((string) ($mappedRow['genieacs_device_id'] ?? ''));
+            if ($mappedId !== '') $namesByDevice[$mappedId] = trim((string) ($mappedRow['name'] ?? ''));
+        }
+
         foreach ($devices as $device) {
             if (!is_array($device) || empty($device['_id'])) continue;
+            $id = (string) $device['_id'];
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', ''));
             $pppoe = (string) $this->value($device, $pppoePath, '');
-            if (stripos($sn, $term) !== false || stripos($pppoe, $term) !== false) {
-                $matches[] = ['text' => mb_substr($sn . ' · ' . $pppoe, 0, 60), 'callback_data' => $this->callbackData('device:' . base64_encode((string) $device['_id']))];
+            $name = (string) ($namesByDevice[$id] ?? '');
+            if (stripos($name, $term) !== false || stripos($sn, $term) !== false || stripos($pppoe, $term) !== false) {
+                $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '');
+                $label = $name !== '' ? $name : ($sn !== '' ? $sn : $id);
+                $matches[] = [
+                    'text' => mb_substr($label . ($model !== '' ? ' · ' . $model : ''), 0, 60),
+                    'callback_data' => $this->callbackData('device:' . base64_encode($id)),
+                ];
             }
             if (count($matches) >= 30) break;
         }
         if (!$matches) {
-            $this->send($chatId, 'Tidak ditemukan ONT yang cocok dengan <code>' . esc($term) . '</code>.');
+            $this->send($chatId, 'No ONT found matching <code>' . esc($term) . '</code>.');
             return;
         }
-        $this->send($chatId, '🔎 <b>Hasil pencarian ONT</b>\nDitemukan ' . count($matches) . ' perangkat. Pilih perangkat:', ['inline_keyboard' => array_chunk($matches, 1)]);
+        $this->send($chatId, '🔎 <b>ONT SEARCH RESULTS</b>\n\nFound ' . count($matches) . ' device(s). Select an ONT:', ['inline_keyboard' => array_chunk($matches, 1)]);
     }
 
     private function listOdps(string $chatId): void
