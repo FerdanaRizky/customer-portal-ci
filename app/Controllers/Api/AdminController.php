@@ -1368,7 +1368,10 @@ class AdminController extends BaseController
         $parameterPaths = [];
         foreach ($parameterPathsInput as $key => $pathValue) {
             $key = (string) $key;
-            $pathValue = trim((string) $pathValue);
+            if (!is_string($pathValue)) {
+                return $this->json(['success' => false, 'message' => 'Nilai Parameter Paths harus berupa teks pada field ' . $key . '.'], 422);
+            }
+            $pathValue = trim($pathValue);
             if (!preg_match('/^[a-z][a-z0-9_]{0,79}$/', $key) || mb_strlen($pathValue) > 2000
                 || ($pathValue !== '' && !preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*(?:,[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*)*$/', $pathValue))) {
                 return $this->json(['success' => false, 'message' => 'Parameter Paths tidak valid pada field ' . $key . '. Gunakan path GenieACS dipisahkan koma.'], 422);
@@ -2171,7 +2174,7 @@ class AdminController extends BaseController
                 // All writable parameter paths are read from the selected vendor
                 // profile or the Default / Generic profile configured in ACS Settings.
                 $paths = array_values(array_unique($paths));
-                if (!$paths) return $this->json(['success' => false, 'message' => 'Parameter ' . $key . ' tidak ditemukan pada mapping vendor maupun data model standar perangkat.'], 422);
+                if (!$paths) return $this->json(['success' => false, 'message' => 'Parameter ' . $key . ' tidak ditemukan pada Vendor Profile maupun Default / Generic.'], 422);
                 $resolved = null;
                 foreach ($paths as $configuredPath) {
                     $pattern = str_replace('\*', '([^.]+)', preg_quote($configuredPath, '/'));
@@ -2186,7 +2189,7 @@ class AdminController extends BaseController
                         if ($scope) {$resolved = $actualPath; break 2;}
                     }
                 }
-                if (!$resolved) return $this->json(['success' => false, 'message' => 'Path mapping ' . $key . ' tidak ditemukan pada data perangkat.'], 422);
+                if (!$resolved) return $this->json(['success' => false, 'message' => 'Path parameter ' . $key . ' tidak ditemukan pada data perangkat.'], 422);
                 $xsdType = $key === 'ssid_enable' ? 'boolean' : ($key === 'ssid_channel' ? 'unsignedInt' : 'string');
                 $valuesToSet[] = [$resolved, (string) $value, 'xsd:' . $xsdType];
             }
@@ -2522,7 +2525,7 @@ class AdminController extends BaseController
                         }
                     }
 
-                    // Samakan sumber RX dengan Device Detail: mapping vendor aktif
+                    // Samakan sumber RX dengan Device Detail: parameter path Vendor Profile aktif
                     // (termasuk alias optical_rx_power/rxpower) mengoverride Virtual Parameter.
                     $rxPowerRaw = $readConfigured($device, (string) $virtualParameters['rxPower']);
                     foreach (['rx_power', 'optical_rx_power', 'rxpower'] as $rxKey) {
