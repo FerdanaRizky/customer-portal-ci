@@ -342,10 +342,25 @@ class AdminController extends BaseController
                     $ssidMap['wifi:' . $m[1]][$m[2]] = $value;
                 }
             }
-            $readMappedInstance = static function (array $keys, string $instancePattern, string $instanceIndex) use ($mappingRows, $flat, $virtualFlat) {
+            $readMappedInstance = static function (array $keys, string $instancePattern, string $instanceIndex) use ($mappingRows, $flat, $virtualFlat, $profilePaths, $genericPaths) {
+                // Baca langsung dari JSON Vendor Profile, bukan hanya dari
+                // acs_parameter_definitions. Key SSID seperti ssid_channel
+                // tetap harus berfungsi walau belum ada baris definisinya.
+                $configuredPaths = [];
+                foreach ($keys as $key) {
+                    $configured = trim((string) ($profilePaths[$key] ?? ''));
+                    if ($configured === '') {
+                        $configured = trim((string) ($genericPaths[$key] ?? ''));
+                    }
+                    if ($configured !== '') {
+                        $configuredPaths = array_merge($configuredPaths, array_filter(array_map('trim', explode(',', $configured))));
+                    }
+                }
                 foreach ($mappingRows as $mapping) {
                     if (!in_array(strtolower((string) ($mapping['parameter_key'] ?? '')), $keys, true)) continue;
-                    foreach (array_filter(array_map('trim', explode(',', (string) ($mapping['parameter_path'] ?? '')))) as $path) {
+                    $configuredPaths = array_merge($configuredPaths, array_filter(array_map('trim', explode(',', (string) ($mapping['parameter_path'] ?? '')))));
+                }
+                foreach (array_values(array_unique($configuredPaths)) as $path) {
                         $path = preg_replace('/^(?:InternetGatewayDevice|Device)\\./i', '', $path);
                         $pattern = '/(?:^|.*\\.)' . str_replace('\\*', '([^.]+)', preg_quote($path, '/')) . '$/i';
                         foreach ($flat as $actualPath => $value) {
