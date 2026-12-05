@@ -183,8 +183,13 @@ final class TelegramWebhookController extends BaseController
                 $this->send($chatId, $field === 'ssid_name' ? 'Nama SSID harus 1-32 karakter. Kirim ulang:' : 'Password WiFi harus 8-63 karakter. Kirim ulang:');
                 return;
             }
-            $state['pendingValue'] = $text;
-            $this->setState($chatId, 'wifi_confirm', $state);
+            $this->setState($chatId, 'wifi_confirm', [
+                'deviceId' => (string) ($state['deviceId'] ?? ''),
+                'family' => (string) ($state['family'] ?? ''),
+                'index' => (string) ($state['index'] ?? ''),
+                'field' => $field,
+                'pendingValue' => $text,
+            ]);
             $preview = $field === 'ssid_password' ? '•••••••• (disembunyikan)' : esc($text);
             $this->send($chatId, "⚠️ <b>Konfirmasi perubahan WiFi</b>\\nField: " . ($field === 'ssid_name' ? 'Nama SSID' : 'Password WiFi') . "\\nNilai: " . $preview . "\\n\nKirim perubahan ke GenieACS?", [
                 'inline_keyboard' => [[
