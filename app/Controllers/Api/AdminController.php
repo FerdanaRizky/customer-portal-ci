@@ -2284,27 +2284,11 @@ class AdminController extends BaseController
                 $virtualParameters,
                 static fn ($path) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path)
             )));
-            $vendorProjectionPaths = [];
-            foreach ($vendorMappings as $rows) {
-                foreach ($rows as $mappingRow) {
-                    foreach (explode(',', (string) $mappingRow['parameter_path']) as $candidatePath) {
-                        $candidatePath = trim($candidatePath);
-                        if ($candidatePath === '' || !preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $candidatePath)) {
-                            continue;
-                        }
-
-                        // Ask GenieACS for the configured parent branch instead of
-                        // sending a wildcard path as a projection. Resolve '*' later
-                        // against the concrete instance numbers returned by the ACS.
-                        if (str_contains($candidatePath, '*')) {
-                            $wildcardAt = strpos($candidatePath, '*');
-                            $parentPath = rtrim(substr($candidatePath, 0, $wildcardAt), '.');
-                            if ($parentPath !== '') $vendorProjectionPaths[] = $parentPath;
-                        } else {
-                            $vendorProjectionPaths[] = $candidatePath;
-                        }
-                    }
-                }
+            $parameterDefinitions = $db->table('acs_parameter_definitions')
+                ->where('is_active', 1)->get()->getResultArray();
+            $parameterDefinitionByKey = [];
+            foreach ($parameterDefinitions as $definition) {
+                $parameterDefinitionByKey[(string) $definition['parameter_key']] = $definition;
             }
             $projectionFields = array_merge(
                 [
@@ -2504,7 +2488,6 @@ class AdminController extends BaseController
                     $vendorProfile = $matchVendorProfile($device, $vendorProfiles, $readValue);
                     $mappedParameters = [];
                     if ($vendorProfile) {
-                        $effectiveMappings = [];
                         $genericProfile = null;
                         foreach ($vendorProfiles as $candidateProfile) {
                             if (strcasecmp(trim((string) ($candidateProfile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
@@ -2512,30 +2495,28 @@ class AdminController extends BaseController
                                 break;
                             }
                         }
-                        foreach ($vendorMappings[(int) $vendorProfile['id']] ?? [] as $mapping) {
-                            if (trim((string) ($mapping['parameter_path'] ?? '')) !== '') {
-                                $effectiveMappings[(string) $mapping['parameter_key']] = $mapping;
+                        $effectivePaths = json_decode((string) ($vendorProfile['parameter_paths'] ?? ''), true);
+                        $genericPaths = is_array($genericProfile)
+                            ? json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true)
+                            : [];
+                        $effectivePaths = is_array($effectivePaths) ? $effectivePaths : [];
+                        $genericPaths = is_array($genericPaths) ? $genericPaths : [];
+                        foreach ($genericPaths as $key => $pathValue) {
+                            if (trim((string) ($effectivePaths[$key] ?? '')) === '') {
+                                $effectivePaths[$key] = $pathValue;
                             }
                         }
-                        if ($genericProfile && (int) $genericProfile['id'] !== (int) $vendorProfile['id']) {
-                            foreach ($vendorMappings[(int) $genericProfile['id']] ?? [] as $mapping) {
-                                $key = (string) $mapping['parameter_key'];
-                                if (!isset($effectiveMappings[$key]) && trim((string) ($mapping['parameter_path'] ?? '')) !== '') {
-                                    $effectiveMappings[$key] = $mapping;
-                                }
-                            }
-                        }
-                        foreach ($effectiveMappings as $mapping) {
+                        foreach ($effectivePaths as $parameterKey => $parameterPathValue) {
+                            $definition = $parameterDefinitionByKey[(string) $parameterKey] ?? null;
                             $resolved = null;
-                            $configuredPaths = array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path'])));
-                            foreach ($configuredPaths as $configuredPath) {
+                            foreach (array_filter(array_map('trim', explode(',', (string) $parameterPathValue))) as $configuredPath) {
                                 $resolved = $readMappedPath($device, $configuredPath);
                                 if ($resolved !== null && $resolved !== '') break;
                             }
-                            $mappedParameters[$mapping['parameter_key']] = [
-                                'label' => $mapping['label'],
-                                'group' => $mapping['group_key'],
-                                'type' => $mapping['data_type'],
+                            $mappedParameters[(string) $parameterKey] = [
+                                'label' => (string) ($definition['label'] ?? $parameterKey),
+                                'group' => (string) ($definition['group_key'] ?? 'other'),
+                                'type' => (string) ($definition['data_type'] ?? 'string'),
                                 'value' => is_scalar($resolved) ? $resolved : null,
                             ];
                         }
