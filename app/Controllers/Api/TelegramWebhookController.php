@@ -456,11 +456,11 @@ final class TelegramWebhookController extends BaseController
                 $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
                 $message = '✅ Permintaan ' . $label . ' berhasil diterima GenieACS.';
                 if ($taskId !== '') {
-                    $message .= "\\nTask ID: <code>" . esc($taskId) . '</code>';
+                    $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
                 }
-                $message .= "\\nCatatan: permintaan diterima oleh GenieACS; perangkat perlu terhubung kembali agar proses refresh selesai.";
+                $message .= "\nCatatan: permintaan diterima oleh GenieACS; perangkat perlu terhubung kembali agar proses refresh selesai.";
                 $this->send($chatId, $message);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Telegram {action} failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
