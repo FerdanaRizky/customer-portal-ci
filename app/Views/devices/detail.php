@@ -668,7 +668,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    // Data input must remain editable even while an ACS mapping is incomplete.
    // Only the save action is blocked until a safe GenieACS parameter path exists.
    group.querySelectorAll('input,select').forEach(control=>control.disabled=false);
-   // Keep save buttons clickable so missing mapping is reported explicitly.
+   // Keep save buttons clickable so missing parameter paths are reported explicitly.
    group.querySelectorAll('[data-ssid-save-field]').forEach(control=>control.disabled=false);
    const note=group.querySelector('.dd-ssid-mapping-note');
    if(note)note.hidden=available;
@@ -696,7 +696,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
   const fieldGroup=root.querySelector('[data-ssid-field-group="'+fieldKey+'"]');
   const mappingNote=fieldGroup?.querySelector('.dd-ssid-mapping-note');
   if(fieldGroup&&mappingNote&&!mappingNote.hidden){
-   const message=mappingNote.textContent.trim()||('Mapping '+fieldKey+' belum dikonfigurasi pada Vendor Parameter Mapping ACS.');
+   const message=mappingNote.textContent.trim()||('Parameter '+fieldKey+' belum dikonfigurasi pada Vendor Profile / WiFi Security Config.');
    ssidError.textContent=message;
    ssidError.classList.add('is-visible');
    showToast(message);
