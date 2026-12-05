@@ -350,16 +350,24 @@ class AdminController extends BaseController
                         $pattern = '/(?:^|.*\\.)' . str_replace('\\*', '([^.]+)', preg_quote($path, '/')) . '$/i';
                         foreach ($flat as $actualPath => $value) {
                             if (!preg_match($pattern, (string) $actualPath)) continue;
-                            if (preg_match($instancePattern, (string) $actualPath, $instanceMatch)
-                                && (string) ($instanceMatch[1] ?? '') === (string) $instanceIndex) {
-                                return $value;
+                            if (preg_match($instancePattern, (string) $actualPath, $instanceMatch)) {
+                                // Pola WAN menangkap WANDevice index dan connection index.
+                                // Bandingkan index terakhir agar mapping terikat ke koneksi yang benar.
+                                $matchedIndexes = array_slice($instanceMatch, 1);
+                                $matchedInstance = (string) end($matchedIndexes);
+                                if ($matchedInstance === (string) $instanceIndex) {
+                                    return $value;
+                                }
                             }
                         }
                         foreach ($virtualFlat as $actualPath => $value) {
                             if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
-                                && preg_match($instancePattern, 'VirtualParameters.' . (string) $actualPath, $instanceMatch)
-                                && (string) ($instanceMatch[1] ?? '') === (string) $instanceIndex) {
-                                return $value;
+                                && preg_match($instancePattern, 'VirtualParameters.' . (string) $actualPath, $instanceMatch)) {
+                                $matchedIndexes = array_slice($instanceMatch, 1);
+                                $matchedInstance = (string) end($matchedIndexes);
+                                if ($matchedInstance === (string) $instanceIndex) {
+                                    return $value;
+                                }
                             }
                         }
                     }
