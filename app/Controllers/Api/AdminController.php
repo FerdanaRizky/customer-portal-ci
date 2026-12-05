@@ -2036,7 +2036,7 @@ class AdminController extends BaseController
     }
 
     /**
-     * Ubah field SSID melalui path yang disimpan pada ACS Vendor Parameter Mapping.
+     * Ubah field SSID melalui Device & WiFi Parameter Paths pada Vendor Profile dan WiFi Security Config.
      */
     public function updateDeviceSsid()
     {
