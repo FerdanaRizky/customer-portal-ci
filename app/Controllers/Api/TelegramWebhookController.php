@@ -131,7 +131,7 @@ final class TelegramWebhookController extends BaseController
         $state = $this->getState($chatId);
         if (str_starts_with($text, '/start') || $text === '« Menu Utama') {
             $this->setState($chatId, null);
-            $this->send($chatId, "🤖 <b>GenieACS Portal Bot</b>\n\nSelamat datang. Kelola perangkat ONT melalui menu di bawah ini.", $this->mainKeyboard());
+            $this->send($chatId, "🤖 <b>GenieACS Panel Bot</b>\n\nWelcome! Manage your network devices with ease.\n\n📋 <b>Main Features:</b>\n\n📱 <b>ONT Device Management</b>\n• Browse all ONT devices\n• Filter by ODP location\n• Check offline devices\n• View device details and configurations\n\n🔎 <b>Search &amp; Find</b>\n• Search by ONT / customer name\n• Search by PPPoE username\n• Search by Serial Number\n• Quick device lookup\n\nSelect a menu option below to get started:", $this->mainKeyboard());
             return;
         }
         if ($text === '/help') {
@@ -140,7 +140,7 @@ final class TelegramWebhookController extends BaseController
         }
         if ($text === '📱 ONT Device') {
             $this->setState($chatId, null);
-            $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nPilih daftar perangkat yang ingin ditampilkan.", [
+            $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nManage and monitor your ONT devices:\n\n• All ONT: View all devices with pagination\n• Filter By ODP: Search devices by Optical Distribution Point\n• ONT Offline: Show only offline devices\n\nSelect an option below:", [
                 'keyboard' => [[['text' => '📱 All ONT']], [['text' => '🔎 Filter By ODP']], [['text' => '🔴 ONT Offline']], [['text' => '« Back']]],
                 'resize_keyboard' => true
             ]);
@@ -148,7 +148,7 @@ final class TelegramWebhookController extends BaseController
         }
         if ($text === '🔎 Search ONT') {
             $this->setState($chatId, 'search');
-            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nSearch by ONT / customer name, PPPoE username, or Serial Number.\nEnter at least 3 characters.", [
+            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nChoose how you want to search for devices:\n• Name: Search by ONT / customer name\n• PPPoE: Search by PPPoE username\n• SN: Search by Serial Number\n\nMinimum 3 characters required.", [
                 'keyboard' => [[['text' => '« Menu Utama']]],
                 'resize_keyboard' => true
             ]);
@@ -298,7 +298,7 @@ final class TelegramWebhookController extends BaseController
         }
 
         if (!$lines) {
-            $this->send($chatId, $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>\n\nNo offline ONT devices found.' : 'No ONT devices found.');
+            $this->send($chatId, $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>\n\n📊 Total Offline: 0 devices\n📄 Page 1 of 1\n\nNo offline ONT devices found.' : '📱 <b>ALL ONT DEVICES</b>\n\nNo ONT devices found.');
             return;
         }
         $perPage = 10;
@@ -316,7 +316,7 @@ final class TelegramWebhookController extends BaseController
         if ($nav) $buttons[] = $nav;
 
         $title = $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>' : '📱 <b>ALL ONT DEVICES</b>';
-        $message = $title . "\n\n📊 Total: " . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\nSelect an ONT to view device details:";
+        $message = $title . "\n\n📊 " . ($offline ? 'Total Offline: ' : 'Total: ') . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\nSelect an ONT to view device details:";
         $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
     }
 
@@ -369,8 +369,19 @@ final class TelegramWebhookController extends BaseController
             return;
         }
         $buttons = [];
-        foreach ($rows as $row) $buttons[] = [['text' => '📦 ' . mb_substr((string) $row['name'], 0, 50), 'callback_data' => $this->callbackData('odp:' . (int) $row['id'])]];
-        $this->send($chatId, '🔎 <b>Pilih ODP untuk filter ONT</b>', ['inline_keyboard' => $buttons]);
+        foreach ($rows as $row) {
+            $buttons[] = [
+                'text' => '📦 ' . mb_substr((string) $row['name'], 0, 45),
+                'callback_data' => $this->callbackData('odp:' . (int) $row['id']),
+            ];
+        }
+        $keyboard = [];
+        foreach (array_chunk($buttons, 2) as $pair) $keyboard[] = $pair;
+        $this->send(
+            $chatId,
+            "🔎 <b>Select ODP to filter devices</b>\n\nODP (Optical Distribution Point) is where multiple ONT devices are connected.\n\nChoose an ODP below to view all devices connected to it:\n\n📊 <b>Total ODPs available: " . count($rows) . "</b>",
+            ['inline_keyboard' => $keyboard]
+        );
     }
 
 
@@ -476,7 +487,7 @@ final class TelegramWebhookController extends BaseController
                 if ($deviceId === '') continue;
                 $buttons[] = [['text' => '📱 ' . mb_substr((string) ($node['name'] ?: $deviceId), 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
             }
-            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
+            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . count($buttons) . '\n\nChoose a device to view details:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
         }
         if (str_starts_with($action, 'reboot:')) {
