@@ -1785,6 +1785,14 @@ $('copyWaPairCode').onclick=()=>GenUI.copy($('waPairCodeValue').textContent);
 $('refreshNewWaQr').onclick=requestNewWaQr;
 let customerCache=[];
 let customerSummary={excellent:0,fair:0,poor:0,offline:0};
+let customerRxRanges={excellent:-25,fair:-26};
+function customerRxClass(value){
+ const rx=Number(value);
+ if(value===null||value===undefined||value===''||!Number.isFinite(rx))return 'unavailable';
+ if(rx>=customerRxRanges.excellent)return 'excellent';
+ if(rx>=customerRxRanges.fair)return 'fair';
+ return 'poor';
+}
 let customerPage=1;
 let customerHasMore=false;
 let customerPerPage=10;
@@ -1863,7 +1871,7 @@ function renderCustomers(){
     : '-';
    const rx=Number.isFinite(Number(item.rxPower)) && item.rxPower!==null
     ? Number(item.rxPower) : null;
-   const signalClass=rx===null?'unavailable':(rx>=-23?'excellent':(rx>=-26?'fair':'poor'));
+   const signalClass=customerRxClass(rx);
    const signalText=rx===null?'—':escapeOtpHtml(rx+' dBm');
    const status=String(item.status||'offline').toLowerCase()==='online';
    const tag=item.phone
@@ -1914,9 +1922,9 @@ function openCustomerSignalModal(type){
   const rx=item.rxPower===null||item.rxPower===undefined||item.rxPower===''?null:Number(item.rxPower);
   if(type==='offline')return !online;
   if(!online||rx===null||!Number.isFinite(rx))return false;
-  if(type==='excellent')return rx>=-23;
-  if(type==='fair')return rx< -23&&rx>=-26;
-  return rx< -26;
+  if(type==='excellent')return rx>=customerRxRanges.excellent;
+  if(type==='fair')return rx<customerRxRanges.excellent&&rx>=customerRxRanges.fair;
+  return rx<customerRxRanges.fair;
  });
  title.textContent=labels[type]||'Daftar Perangkat';
  if(!rows.length){
@@ -1967,6 +1975,7 @@ async function loadCustomers(page=1){
   customerAllCache=Array.isArray(data.signalDevices)?data.signalDevices:data.devices;
   updateCustomerOdpOptions();
   customerSummary=data.summary||{excellent:0,fair:0,poor:0,offline:0};
+  customerRxRanges=data.rxPowerRanges||customerRxRanges;
   customerTotal=Number(data.total)||0;
   customerHasMore=!!data.hasMore;
   renderCustomers();
