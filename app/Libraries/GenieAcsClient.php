@@ -194,40 +194,76 @@ class GenieAcsClient
     }
 
     /**
-    * Memeriksa apakah task refresh masih antre atau sudah selesai.
-    */
-    public function refreshTaskStatus(
-      string $deviceId,
-      string $taskId
-    ):  string {
-    $taskQuery = rawurlencode(json_encode([
-        '_id' => $taskId,
-        'device' => $deviceId,
-    ], JSON_THROW_ON_ERROR));
+     * Return the actual GenieACS task state. Faults are terminal and include
+     * their code/message so Telegram can report the real failure reason.
+     */
+    public function refreshTaskStatus(string $deviceId, string $taskId): array
+    {
+        $taskQuery = rawurlencode(json_encode([
+            '_id' => $taskId,
+            'device' => $deviceId,
+        ], JSON_THROW_ON_ERROR));
 
-    $tasks = $this->request(
-        'GET',
-        'tasks/?query=' . $taskQuery . '&projection=_id,device'
-    );
+        $tasks = $this->request(
+            'GET',
+            'tasks/?query=' . $taskQuery . '&projection=_id,device'
+        );
 
-    if (!empty($tasks)) {
-        return 'pending';
+        if (!empty($tasks)) {
+            return ['status' => 'pending'];
+        }
+
+        $faultId = $deviceId . ':task_' . $taskId;
+        $faultQuery = rawurlencode(json_encode([
+            '_id' => $faultId,
+        ], JSON_THROW_ON_ERROR));
+
+        $faults = $this->request(
+            'GET',
+            'faults/?query=' . $faultQuery .
+            '&projection=_id,code,message,retries,timestamp'
+        );
+
+        if (!empty($faults)) {
+            $fault = $faults[0];
+            return [
+                'status' => 'fault',
+                'code' => (string) ($fault['code'] ?? 'unknown'),
+                'message' => (string) ($fault['message'] ?? 'Task gagal pada sesi TR-069.'),
+                'retries' => (int) ($fault['retries'] ?? 0),
+                'timestamp' => (string) ($fault['timestamp'] ?? ''),
+            ];
+        }
+
+        return ['status' => 'done'];
     }
 
-    $faultId = $deviceId . ':task_' . $taskId;
+    /**
+     * Find an identical refreshObject task already waiting in GenieACS.
+     * Failed tasks are not active because GenieACS moves them to faults.
+     */
+    public function findPendingRefreshTask(string $deviceId, string $objectName = ''): ?array
+    {
+        $query = rawurlencode(json_encode([
+            'device' => $deviceId,
+            'name' => 'refreshObject',
+        ], JSON_THROW_ON_ERROR));
 
-    $faultQuery = rawurlencode(json_encode([
-        '_id' => $faultId,
-    ], JSON_THROW_ON_ERROR));
+        $tasks = $this->request(
+            'GET',
+            'tasks/?query=' . $query .
+            '&projection=_id,device,name,objectName,timestamp'
+        );
 
-    $faults = $this->request(
-        'GET',
-        'faults/?query=' . $faultQuery . '&projection=_id'
-    );
+        foreach ($tasks as $task) {
+            if (is_array($task) && !empty($task['_id'])
+                && (string) ($task['objectName'] ?? '') === $objectName) {
+                return $task;
+            }
+        }
 
-    return !empty($faults) ? 'fault' : 'done';
+        return null;
     }
-
 
 
 
