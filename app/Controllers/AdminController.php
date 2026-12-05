@@ -158,7 +158,7 @@ class AdminController extends BaseController
             $virtualFlat = $flatten($virtual);
             $deviceTree = is_array($matched['Device'] ?? null) ? $matched['Device'] : [];
             $deviceFlat = $flatten($deviceTree, 'Device');
-            // Satukan path TR-098 dan TR-181 agar vendor mapping dapat memakai keduanya.
+            // Satukan path TR-098 dan TR-181 agar konfigurasi Vendor Profile dapat memakai keduanya.
             $flat = array_replace($flat, $deviceFlat);
 
             // Resolusi profil vendor dan parameter dinamis untuk halaman detail ONT.
@@ -201,93 +201,88 @@ class AdminController extends BaseController
                 $deviceOui
             );
 
+            // Parameter display dibaca dari JSON Vendor Profile. Metadata label/grup
+            // tetap berasal dari acs_parameter_definitions; tabel mapping lama tidak
+            // lagi menjadi sumber konfigurasi runtime.
             $mappedParameters = [];
             $mappingRows = [];
-            if ($vendorProfile) {
-                $mappingRows = $db->table('acs_vendor_parameter_mappings m')
-                    ->select('m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type, m.parameter_definition_id')
-                    ->join('acs_parameter_definitions d', 'd.id = m.parameter_definition_id')
-                    ->where('m.vendor_profile_id', (int) $vendorProfile['id'])
-                    ->where('m.is_active', 1)
-                    ->where('d.is_active', 1)
-                    ->orderBy('d.sort_order', 'ASC')
-                    ->get()->getResultArray();
+            $genericProfile = $db->table('acs_vendor_profiles')
+                ->where('vendor_name', 'Default / Generic')
+                ->where('is_active', 1)->get()->getRowArray();
+            $profilePaths = json_decode((string) ($vendorProfile['parameter_paths'] ?? ''), true);
+            $genericPaths = is_array($genericProfile)
+                ? json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true)
+                : [];
+            $profilePaths = is_array($profilePaths) ? $profilePaths : [];
+            $genericPaths = is_array($genericPaths) ? $genericPaths : [];
 
-                $genericProfile = $db->table('acs_vendor_profiles')
-                    ->where('vendor_name', 'Default / Generic')
-                    ->where('is_active', 1)->get()->getRowArray();
-                if ($genericProfile && (int) $genericProfile['id'] !== (int) $vendorProfile['id']) {
-                    $genericRows = $db->table('acs_vendor_parameter_mappings m')
-                        ->select('m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type, m.parameter_definition_id')
-                        ->join('acs_parameter_definitions d', 'd.id = m.parameter_definition_id')
-                        ->where('m.vendor_profile_id', (int) $genericProfile['id'])
-                        ->where('m.is_active', 1)
-                        ->where('d.is_active', 1)
-                        ->orderBy('d.sort_order', 'ASC')
-                        ->get()->getResultArray();
-                    $byDefinition = [];
-                    foreach ($mappingRows as $row) {
-                        if (trim((string) ($row['parameter_path'] ?? '')) !== '') {
-                            $byDefinition[(int) $row['parameter_definition_id']] = $row;
-                        }
-                    }
-                    foreach ($genericRows as $row) {
-                        $definitionId = (int) $row['parameter_definition_id'];
-                        if (!isset($byDefinition[$definitionId])) $byDefinition[$definitionId] = $row;
-                    }
-                    $mappingRows = array_values($byDefinition);
+            $definitions = $db->table('acs_parameter_definitions')
+                ->where('is_active', 1)
+                ->orderBy('sort_order', 'ASC')
+                ->get()->getResultArray();
+            foreach ($definitions as $definition) {
+                $parameterKey = strtolower(trim((string) ($definition['parameter_key'] ?? '')));
+                if ($parameterKey === '') continue;
+                $parameterPath = trim((string) ($profilePaths[$parameterKey] ?? ''));
+                if ($parameterPath === '') {
+                    $parameterPath = trim((string) ($genericPaths[$parameterKey] ?? ''));
                 }
+                if ($parameterPath === '') continue;
+                $mappingRows[] = [
+                    'parameter_path' => $parameterPath,
+                    'parameter_key' => $parameterKey,
+                    'label' => (string) ($definition['label'] ?? $parameterKey),
+                    'group_key' => (string) ($definition['group_key'] ?? ''),
+                    'data_type' => (string) ($definition['data_type'] ?? 'string'),
+                ];
+            }
 
-                foreach ($mappingRows as $mapping) {
-                    $resolved = null;
-                    foreach (array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path']))) as $parameterPath) {
-                        $candidates = [$parameterPath];
-                        if (!str_starts_with($parameterPath, 'InternetGatewayDevice.')
-                            && !str_starts_with($parameterPath, 'VirtualParameters.')
-                            && !str_starts_with($parameterPath, 'Device.')) {
-                            $candidates[] = 'InternetGatewayDevice.' . $parameterPath;
+            foreach ($mappingRows as $mapping) {
+                $resolved = null;
+                foreach (array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path']))) as $parameterPath) {
+                    $candidates = [$parameterPath];
+                    if (!str_starts_with($parameterPath, 'InternetGatewayDevice.')
+                        && !str_starts_with($parameterPath, 'VirtualParameters.')
+                        && !str_starts_with($parameterPath, 'Device.')) {
+                        $candidates[] = 'InternetGatewayDevice.' . $parameterPath;
+                    }
+                    foreach ($candidates as $candidatePath) {
+                        if (array_key_exists($candidatePath, $flat)) {
+                            $resolved = $flat[$candidatePath];
+                            break 2;
                         }
-                        foreach ($candidates as $candidatePath) {
-                            if (array_key_exists($candidatePath, $flat)) {
-                                $resolved = $flat[$candidatePath];
-                                break 2;
-                            }
-                            $virtualKey = str_starts_with($candidatePath, 'VirtualParameters.')
-                                ? substr($candidatePath, strlen('VirtualParameters.'))
-                                : $candidatePath;
-                            if (array_key_exists($virtualKey, $virtualFlat)) {
-                                $resolved = $virtualFlat[$virtualKey];
-                                break 2;
-                            }
-
-                            // Dukung pola wildcard (*) untuk parameter berindeks,
-                            // misalnya WANConnectionDevice.*.WANPPPConnection.*.Username.
-                            if (str_contains($candidatePath, '*')) {
-                                $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidatePath, '/')) . '$/i';
-                                foreach ($flat as $actualPath => $actualValue) {
-                                    if (preg_match($pattern, (string) $actualPath)) {
-                                        $resolved = $actualValue;
-                                        break 3;
-                                    }
+                        $virtualKey = str_starts_with($candidatePath, 'VirtualParameters.')
+                            ? substr($candidatePath, strlen('VirtualParameters.'))
+                            : $candidatePath;
+                        if (array_key_exists($virtualKey, $virtualFlat)) {
+                            $resolved = $virtualFlat[$virtualKey];
+                            break 2;
+                        }
+                        if (str_contains($candidatePath, '*')) {
+                            $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidatePath, '/')) . '$/i';
+                            foreach ($flat as $actualPath => $actualValue) {
+                                if (preg_match($pattern, (string) $actualPath)) {
+                                    $resolved = $actualValue;
+                                    break 3;
                                 }
-                                foreach ($virtualFlat as $actualPath => $actualValue) {
-                                    if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
-                                        || preg_match($pattern, (string) $actualPath)) {
-                                        $resolved = $actualValue;
-                                        break 3;
-                                    }
+                            }
+                            foreach ($virtualFlat as $actualPath => $actualValue) {
+                                if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
+                                    || preg_match($pattern, (string) $actualPath)) {
+                                    $resolved = $actualValue;
+                                    break 3;
                                 }
                             }
                         }
                     }
-                    $mappedParameters[] = [
-                        'key' => (string) $mapping['parameter_key'],
-                        'label' => (string) $mapping['label'],
-                        'group' => (string) $mapping['group_key'],
-                        'type' => (string) $mapping['data_type'],
-                        'value' => is_scalar($resolved) ? $resolved : null,
-                    ];
                 }
+                $mappedParameters[] = [
+                    'key' => (string) $mapping['parameter_key'],
+                    'label' => (string) $mapping['label'],
+                    'group' => (string) $mapping['group_key'],
+                    'type' => (string) $mapping['data_type'],
+                    'value' => is_scalar($resolved) ? $resolved : null,
+                ];
             }
             $mappedByKey = [];
             foreach ($mappedParameters as $parameter) {
@@ -619,7 +614,7 @@ class AdminController extends BaseController
                     if ($value !== null) $summary[$label] = $value;
                 }
 
-                // Vendor mapping mengoverride field WAN pada instance yang tepat,
+                // Konfigurasi Vendor Profile mengoverride field WAN pada instance yang tepat,
                 // tanpa mengambil nilai dari koneksi WAN lain.
                 $groupName = (string) ($group['name'] ?? '');
                 if (preg_match('/^(\\d+)_WAN(IP|PPP)Connection_(\\d+)$/i', $groupName, $groupParts)) {
