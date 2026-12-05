@@ -448,28 +448,52 @@ final class TelegramWebhookController extends BaseController
                 $this->send($chatId, '❌ Data pemeriksaan task tidak valid. Silakan lakukan SUMMON ulang.');
                 return;
             }
+
+            // Ambil status dari GenieACS secara terpisah dari pengiriman Telegram.
             try {
                 $status = (new GenieAcsClient())->refreshTaskStatus($deviceId, $taskId);
-                if ($status === 'pending') {
-                    $this->send($chatId, '⏳ Task SUMMON masih menunggu atau diproses oleh GenieACS. Perangkat belum menyelesaikan refresh.', [
-                        'inline_keyboard' => [[[
-                            'text' => '🔄 Periksa Status Lagi',
-                            'callback_data' => $this->callbackData('taskstatus:' . base64_encode($deviceId) . ':' . base64_encode($taskId))
-                        ]]]
-                    ]);
-                } elseif ($status === 'fault') {
-                    $this->send($chatId, '❌ Task SUMMON gagal. GenieACS mencatat fault untuk task ini. Periksa Faults pada perangkat di GenieACS.');
-                } elseif ($status === 'done') {
-                    $this->send($chatId, '✅ Task SUMMON sudah tidak ada di antrean dan tidak ditemukan fault terkait. Periksa Last Inform serta parameter perangkat untuk memastikan data terbaru sudah masuk.');
-                } else {
-                    $this->send($chatId, 'ℹ️ Status task tidak dikenali: ' . esc($status));
-                }
             } catch (\Throwable $e) {
-                log_message('error', 'Telegram task status check failed for {device}: {error}', [
+                log_message('error', 'GenieACS task status lookup failed for {device}, task {task}: {error}', [
                     'device' => $deviceId,
+                    'task' => $taskId,
                     'error' => $e->getMessage(),
                 ]);
-                $this->send($chatId, '❌ Gagal memeriksa status task GenieACS: ' . esc($e->getMessage()));
+                try {
+                    $this->send($chatId, '❌ Tidak dapat membaca status task dari GenieACS: ' . esc($e->getMessage()));
+                } catch (\\Throwable $notifyError) {
+                    log_message('error', 'Telegram task status error notification failed: {error}', ['error' => $notifyError->getMessage()]);
+                }
+                return;
+            }
+
+            if ($status === 'pending') {
+                $message = '⏳ Task SUMMON masih menunggu atau diproses oleh GenieACS. Perangkat belum menyelesaikan refresh.';
+                $keyboard = [
+                    'inline_keyboard' => [[[
+                        'text' => '🔄 Periksa Status Lagi',
+                        'callback_data' => $this->callbackData('taskstatus:' . base64_encode($deviceId) . ':' . base64_encode($taskId))
+                    ]]]
+                ];
+            } elseif ($status === 'fault') {
+                $message = '❌ Task SUMMON gagal. GenieACS mencatat fault untuk task ini. Periksa Faults pada perangkat di GenieACS.';
+                $keyboard = null;
+            } elseif ($status === 'done') {
+                $message = '✅ Task SUMMON sudah tidak ada di antrean dan tidak ditemukan fault terkait. Periksa Last Inform serta parameter perangkat untuk memastikan data terbaru sudah masuk.';
+                $keyboard = null;
+            } else {
+                $message = 'ℹ️ Status task tidak dikenali: ' . esc((string) $status);
+                $keyboard = null;
+            }
+
+            try {
+                $this->send($chatId, $message, $keyboard);
+            } catch (\Throwable $e) {
+                // Status GenieACS sudah didapat; jangan salah label sebagai kegagalan GenieACS.
+                log_message('error', 'Telegram task status notification failed for task {task}, GenieACS status {status}: {error}', [
+                    'task' => $taskId,
+                    'status' => $status,
+                    'error' => $e->getMessage(),
+                ]);
             }
             return;
         }
