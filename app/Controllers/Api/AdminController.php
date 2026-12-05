@@ -2489,6 +2489,24 @@ class AdminController extends BaseController
                     }
 
                     $vendorProfile = $matchVendorProfile($device, $vendorProfiles, $readValue);
+                    $genericProfile = null;
+                    foreach ($vendorProfiles as $candidateProfile) {
+                        if (strcasecmp(trim((string) ($candidateProfile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
+                            $genericProfile = $candidateProfile;
+                            break;
+                        }
+                    }
+                    $vendorVirtualPaths = json_decode((string) ($vendorProfile['parameter_paths'] ?? ''), true);
+                    $genericVirtualPaths = json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true);
+                    $vendorVirtualPaths = is_array($vendorVirtualPaths) ? $vendorVirtualPaths : [];
+                    $genericVirtualPaths = is_array($genericVirtualPaths) ? $genericVirtualPaths : [];
+                    $effectiveVirtualPaths = [];
+                    foreach (['pppoe','wanBridge','rxPower','temperature','activeDevices','superAdmin','superPassword','userAdmin','userPassword'] as $virtualKey) {
+                        $vendorPath = trim((string) ($vendorVirtualPaths[$virtualKey] ?? ''));
+                        $genericPath = trim((string) ($genericVirtualPaths[$virtualKey] ?? ''));
+                        $globalPath = trim((string) ($virtualParameters[$virtualKey] ?? ''));
+                        $effectiveVirtualPaths[$virtualKey] = $vendorPath !== '' ? $vendorPath : ($genericPath !== '' ? $genericPath : $globalPath);
+                    }
                     $mappedParameters = [];
                     if ($vendorProfile) {
                         $genericProfile = null;
@@ -2527,7 +2545,7 @@ class AdminController extends BaseController
 
                     // Samakan sumber RX dengan Device Detail: parameter path Vendor Profile aktif
                     // (termasuk alias optical_rx_power/rxpower) mengoverride Virtual Parameter.
-                    $rxPowerRaw = $readConfigured($device, (string) $virtualParameters['rxPower']);
+                    $rxPowerRaw = $readMappedPath($device, (string) $effectiveVirtualPaths['rxPower']);
                     foreach (['rx_power', 'optical_rx_power', 'rxpower'] as $rxKey) {
                         if (($mappedParameters[$rxKey]['value'] ?? null) !== null
                             && $mappedParameters[$rxKey]['value'] !== '') {
@@ -2562,14 +2580,14 @@ class AdminController extends BaseController
                         'ssid' => $mappedParameters['ssid_name']['value'] ?? null,
                         'rxPower' => $rxPower,
                         'status' => $isOnline ? 'online' : 'offline',
-                        'pppoe' => $readConfigured($device, (string) $virtualParameters['pppoe']),
-                        'device' => $readConfigured($device, (string) $virtualParameters['activeDevices']),
-                        'wanBridge' => $readConfigured($device, (string) $virtualParameters['wanBridge']),
-                        'temperature' => $readConfigured($device, (string) $virtualParameters['temperature']),
-                        'superAdmin' => $readConfigured($device, (string) $virtualParameters['superAdmin']),
-                        'superPassword' => $readConfigured($device, (string) $virtualParameters['superPassword']),
-                        'userAdmin' => $readConfigured($device, (string) $virtualParameters['userAdmin']),
-                        'userPassword' => $readConfigured($device, (string) $virtualParameters['userPassword']),
+                        'pppoe' => $readMappedPath($device, (string) $effectiveVirtualPaths['pppoe']),
+                        'device' => $readMappedPath($device, (string) $effectiveVirtualPaths['activeDevices']),
+                        'wanBridge' => $readMappedPath($device, (string) $effectiveVirtualPaths['wanBridge']),
+                        'temperature' => $readMappedPath($device, (string) $effectiveVirtualPaths['temperature']),
+                        'superAdmin' => $readMappedPath($device, (string) $effectiveVirtualPaths['superAdmin']),
+                        'superPassword' => $readMappedPath($device, (string) $effectiveVirtualPaths['superPassword']),
+                        'userAdmin' => $readMappedPath($device, (string) $effectiveVirtualPaths['userAdmin']),
+                        'userPassword' => $readMappedPath($device, (string) $effectiveVirtualPaths['userPassword']),
                         'lastInform' => $lastInform,
                     ];
                 }
@@ -3479,32 +3497,69 @@ class AdminController extends BaseController
             $genieacsAvailable = false;
             try {
                 $store = new ConfigStore();
-                $virtualDefaults = [
-                    'pppoe' => 'VirtualParameters.pppoeUsername2',
-                    'rxPower' => 'VirtualParameters.RXPower',
-                    'temperature' => 'VirtualParameters.gettemp',
-                ];
                 $virtualParameters = json_decode((string) $store->get('genieacs_virtual_parameters', ''), true);
-                $virtualParameters = is_array($virtualParameters) ? array_merge($virtualDefaults, $virtualParameters) : $virtualDefaults;
-                $safePath = static fn ($path, $fallback) => is_string($path) && preg_match('/^[A-Za-z0-9_.-]+$/', $path) ? $path : $fallback;
-                $pppoePath = $safePath($virtualParameters['pppoe'] ?? null, $virtualDefaults['pppoe']);
-                $rxPath = $safePath($virtualParameters['rxPower'] ?? null, $virtualDefaults['rxPower']);
-                $temperaturePath = $safePath($virtualParameters['temperature'] ?? null, $virtualDefaults['temperature']);
-                $readPath = static function (array $source, string $path) {
-                    $value = $source;
-                    foreach (explode('.', $path) as $segment) {
-                        if (!is_array($value) || !array_key_exists($segment, $value)) return null;
-                        $value = $value[$segment];
+                $virtualParameters = is_array($virtualParameters) ? $virtualParameters : [];
+                $vendorProfiles = $db->table('acs_vendor_profiles')->where('is_active', 1)
+                    ->orderBy('match_priority', 'DESC')->orderBy('id', 'ASC')->get()->getResultArray();
+                $profileProjectionPaths = [];
+                foreach ($vendorProfiles as $profileRow) {
+                    $profilePaths = json_decode((string) ($profileRow['parameter_paths'] ?? ''), true);
+                    if (!is_array($profilePaths)) continue;
+                    foreach (['pppoe','rxPower','temperature'] as $key) {
+                        foreach (explode(',', (string) ($profilePaths[$key] ?? '')) as $path) {
+                            $path = trim($path);
+                            if ($path !== '' && preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $path)) {
+                                $profileProjectionPaths[] = str_contains($path, '*') ? rtrim(substr($path, 0, strpos($path, '*')), '.') : $path;
+                            }
+                        }
                     }
-                    if (is_array($value)) $value = $value['_value'] ?? null;
-                    return is_scalar($value) ? (string) $value : null;
+                }
+                $readPath = static function (array $source, string $path) {
+                    $path = trim($path);
+                    if ($path === '') return null;
+                    $candidates = [$path];
+                    if (!str_starts_with($path, 'InternetGatewayDevice.')
+                        && !str_starts_with($path, 'Device.')
+                        && !str_starts_with($path, 'VirtualParameters.')) $candidates[] = 'InternetGatewayDevice.' . $path;
+                    foreach ($candidates as $candidate) {
+                        if (!str_contains($candidate, '*')) {
+                            $value = $source;
+                            foreach (explode('.', $candidate) as $segment) {
+                                if (!is_array($value) || !array_key_exists($segment, $value)) { $value = null; break; }
+                                $value = $value[$segment];
+                            }
+                            if (is_array($value)) $value = $value['_value'] ?? null;
+                            if (is_scalar($value) && (string) $value !== '') return (string) $value;
+                            continue;
+                        }
+                        $flat = [];
+                        $flatten = static function ($node, string $prefix = '') use (&$flatten, &$flat): void {
+                            if (!is_array($node)) return;
+                            foreach ($node as $key => $item) {
+                                if (in_array((string) $key, ['_timestamp','_type','_writable'], true)) continue;
+                                $actual = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+                                if ($key === '_value') { if ($prefix !== '') $flat[$prefix] = $item; }
+                                elseif (is_array($item) && array_key_exists('_value', $item)) $flat[$actual] = $item['_value'];
+                                elseif (is_array($item)) $flatten($item, $actual);
+                                elseif (is_scalar($item)) $flat[$actual] = $item;
+                            }
+                        };
+                        $flatten($source);
+                        $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidate, '/')) . '$/i';
+                        foreach ($flat as $actualPath => $actualValue) {
+                            if (preg_match($pattern, (string) $actualPath) && is_scalar($actualValue) && (string) $actualValue !== '') return (string) $actualValue;
+                        }
+                    }
+                    return null;
                 };
                 $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
                 $onlineThreshold = max(60, (float) (is_array($refreshIntervals) ? ($refreshIntervals['onlineThreshold'] ?? 5) : 5) * 60);
                 $projectionPaths = array_values(array_unique([
                     '_id','_deviceId','_tags','_lastInform','InternetGatewayDevice.DeviceInfo','Device.DeviceInfo',
                     'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username',
-                    'Device.PPP.Interface.1.Username',$pppoePath,$rxPath,$temperaturePath,
+                    'Device.PPP.Interface.1.Username','VirtualParameters.*',
+                    ...$profileProjectionPaths,
+                    ...array_values(array_filter($virtualParameters, static fn ($path) => is_string($path) && $path !== '')),
                 ]));
                 $client = new \App\Libraries\GenieAcsClient();
                 $rawDevices = $client->request('GET', 'devices/?projection=' . implode(',', $projectionPaths));
@@ -3524,17 +3579,43 @@ class AdminController extends BaseController
                             break;
                         }
                     }
+                    $deviceInfoForProfile = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
+                    $vendorProfile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+                        $vendorProfiles,
+                        $read($deviceInfoForProfile['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
+                        $read($deviceInfoForProfile['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
+                        $read($deviceInfoForProfile['ModelName'] ?? $idInfo['_ModelName'] ?? ''),
+                        (string) ($idInfo['_OUI'] ?? $read($deviceInfoForProfile['OUI'] ?? ''))
+                    );
+                    $genericProfile = null;
+                    foreach ($vendorProfiles as $candidateProfile) {
+                        if (strcasecmp(trim((string) ($candidateProfile['vendor_name'] ?? '')), 'Default / Generic') === 0) { $genericProfile = $candidateProfile; break; }
+                    }
+                    $vendorPaths = json_decode((string) ($vendorProfile['parameter_paths'] ?? ''), true);
+                    $genericPaths = json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true);
+                    $vendorPaths = is_array($vendorPaths) ? $vendorPaths : [];
+                    $genericPaths = is_array($genericPaths) ? $genericPaths : [];
+                    $effectivePaths = [];
+                    foreach (['pppoe','rxPower','temperature'] as $key) {
+                        $vp = trim((string) ($vendorPaths[$key] ?? ''));
+                        $gp = trim((string) ($genericPaths[$key] ?? ''));
+                        $global = trim((string) ($virtualParameters[$key] ?? ''));
+                        $effectivePaths[$key] = $vp !== '' ? $vp : ($gp !== '' ? $gp : $global);
+                    }
+                    $pppoeValue = $readPath($device, $effectivePaths['pppoe']);
+                    $rxValue = $readPath($device, $effectivePaths['rxPower']);
+                    $temperatureValue = $readPath($device, $effectivePaths['temperature']);
                     $genieacsDevices[] = [
                         'device_id' => (string) ($device['_id'] ?? ''),
                         'serial_number' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
                         'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         'customer_phone' => $phone,
-                        'pppoe_username' => $readPath($device, $pppoePath) ?: $read($device['InternetGatewayDevice']['WANDevice']['1']['WANConnectionDevice']['1']['WANPPPConnection']['1']['Username'] ?? $device['Device']['PPP']['Interface']['1']['Username'] ?? ''),
+                        'pppoe_username' => $pppoeValue ?? '',
                         'last_inform' => (string) ($device['_lastInform'] ?? ''),
                         'status' => !empty($device['_lastInform']) && strtotime((string) $device['_lastInform']) !== false && (time() - strtotime((string) $device['_lastInform'])) <= $onlineThreshold ? 'Online' : 'Offline',
-                        'rx_power' => $readPath($device, $rxPath) ?? '',
-                        'temperature' => $readPath($device, $temperaturePath) ?? $read($info['Temperature'] ?? ''),
+                        'rx_power' => $rxValue ?? '',
+                        'temperature' => $temperatureValue ?? $read($info['Temperature'] ?? ''),
                     ];
                 }
             } catch (\Throwable $e) {
