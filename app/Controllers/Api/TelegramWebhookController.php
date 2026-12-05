@@ -446,9 +446,9 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, $field === 'ssid_name' ? 'Kirim nama SSID baru (1-32 karakter):' : 'Kirim password WiFi baru (8-63 karakter). Input tidak akan ditampilkan kembali:');
             return;
         }
-        if ($action === 'wifimenu:' || str_starts_with($action, 'wifimenu:')) {
+        if (str_starts_with($action, 'wifimenu:')) {
             $id = base64_decode(substr($action, 9), true);
-            if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id);
+            if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id, true);
             return;
         }
         if ($action === 'wificonfirm') {
@@ -533,7 +533,7 @@ final class TelegramWebhookController extends BaseController
         if ($action === 'cancel') { $this->setState($chatId, null); $this->send($chatId, 'Aksi dibatalkan.'); }
     }
 
-    private function deviceDetail(string $chatId, string $deviceId): void
+    private function deviceDetail(string $chatId, string $deviceId, bool $showWifiMenu = false): void
     {
         $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
         $rows = (new GenieAcsClient())->request('GET', 'devices/?query=' . $query . '&projection=_id,_deviceId,_tags,_lastInform,InternetGatewayDevice.DeviceInfo,InternetGatewayDevice.LANDevice,Device.DeviceInfo,Device.WiFi,VirtualParameters&limit=1');
@@ -598,9 +598,17 @@ final class TelegramWebhookController extends BaseController
         $b = base64_encode($deviceId);
         $keyboard = [
             [['text' => '🏷 Add Tag', 'callback_data' => $this->callbackData('tagadd:' . $b)], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . $b)]],
+            [['text' => '📶 Edit WiFi', 'callback_data' => $this->callbackData('wifimenu:' . $b)]],
             [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
         ];
         $this->send($chatId, $text, ['inline_keyboard' => $keyboard]);
-        if ($ssidButtons) $this->send($chatId, '✏️ <b>Edit WiFi</b> — pilih SSID dan field yang ingin diubah:', ['inline_keyboard' => $ssidButtons]);
+
+        // Keep the device detail view clean. Show WiFi edit choices only after
+        // the user explicitly opens Edit WiFi.
+        if ($showWifiMenu && $ssidButtons) {
+            $this->send($chatId, "✏️ <b>Edit WiFi</b>\n\nSelect an SSID and choose the field you want to change:", ['inline_keyboard' => $ssidButtons]);
+        } elseif ($showWifiMenu) {
+            $this->send($chatId, '📶 No WiFi SSID configuration is available for this device.');
+        }
     }
 }
