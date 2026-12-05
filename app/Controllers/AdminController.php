@@ -449,6 +449,16 @@ class AdminController extends BaseController
                 $mappedSsidClients = $readMappedInstance(['ssid_connected_devices', 'associated_device_count'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidEnabled = $readMappedInstance(['ssid_enable', 'ssid_status', 'wireless_enable'], $ssidPrefixPattern, (string) $index);
                 $mappedSsidChannel = $readMappedInstance(['ssid_channel', 'channel'], $ssidPrefixPattern, (string) $index);
+                // Jangan biarkan mapping kosong menutupi nilai Channel aktual
+                // yang sudah ada pada instance SSID. Nilai numerik 0 tetap valid
+                // (misalnya mode Auto), sedangkan null/string kosong berarti tidak terbaca.
+                $ssidChannelValue = is_scalar($mappedSsidChannel) && trim((string) $mappedSsidChannel) !== ''
+                    ? $mappedSsidChannel
+                    : ($params['Channel'] ?? $params['X_CT-COM_Channel'] ?? null);
+                if (is_string($ssidChannelValue)) {
+                    $ssidChannelValue = trim($ssidChannelValue);
+                    if ($ssidChannelValue === '') $ssidChannelValue = null;
+                }
 
                 // Pada TR-181, mode keamanan berada di AccessPoint.Security,
                 // bukan di objek SSID. Baca berdasarkan nomor instance yang sama.
@@ -504,7 +514,7 @@ class AdminController extends BaseController
                     'network_name' => $mappedSsidName ?? $params['SSID'] ?? $params['Name'] ?? $params['X_CT-COM_SSID'] ?? '',
                     'security' => $mappedSsidSecurity ?? $tr181Security ?? $params['BeaconType'] ?? $params['WPAAuthenticationMode'] ?? $params['IEEE11iAuthenticationMode'] ?? '',
                     'password' => $resolveWifiPassword((string) $index, (string) $ssidFamily),
-                    'channel' => $mappedSsidChannel ?? $params['Channel'] ?? null,
+                    'channel' => $ssidChannelValue,
                     'security_options' => array_values(array_filter(array_map('trim', explode(',', (string) ($wifiSecurityConfig['security_types_mapping'] ?? ''))))),
                     'field_mappings' => [
                         'ssid_enable' => $hasVendorMapping(['ssid_enable', 'ssid_status', 'wireless_enable']),
