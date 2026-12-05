@@ -1328,101 +1328,6 @@ class AdminController extends BaseController
         return $this->json(['success' => true, 'token' => $token]);
     }
 
-    public function vendorParameterMappings($profileId)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-
-        $profileId = (int) $profileId;
-        $db = db_connect();
-        $profile = $db->table('acs_vendor_profiles')->where('id', $profileId)->get()->getRowArray();
-        if (!$profile) {
-            return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
-        }
-
-        $definitions = $db->table('acs_parameter_definitions')
-            ->where('is_active', 1)
-            ->orderBy('group_key', 'ASC')->orderBy('sort_order', 'ASC')
-            ->get()->getResultArray();
-        $mappings = $db->table('acs_vendor_parameter_mappings')
-            ->where('vendor_profile_id', $profileId)
-            ->get()->getResultArray();
-
-        return $this->json([
-            'success' => true,
-            'profile' => $profile,
-            'definitions' => $definitions,
-            'mappings' => $mappings,
-        ]);
-    }
-
-    public function saveVendorParameterMappings($profileId)
-    {
-        if ($r = $this->guard()) {
-            return $r;
-        }
-
-        $profileId = (int) $profileId;
-        $d = $this->request->getJSON(true) ?: $this->request->getPost();
-        $items = is_array($d) ? ($d['mappings'] ?? null) : null;
-        if (!is_array($items) || count($items) > 200) {
-            return $this->json(['success' => false, 'message' => 'Daftar mapping tidak valid (maksimal 200 field).'], 422);
-        }
-
-        $db = db_connect();
-        $profile = $db->table('acs_vendor_profiles')->where('id', $profileId)->get()->getRowArray();
-        if (!$profile) {
-            return $this->json(['success' => false, 'message' => 'Profil vendor tidak ditemukan.'], 404);
-        }
-
-        $clean = [];
-        $seen = [];
-        foreach ($items as $index => $item) {
-            if (!is_array($item)) {
-                return $this->json(['success' => false, 'message' => 'Baris mapping tidak valid pada baris ' . ($index + 1) . '.'], 422);
-            }
-            $definitionId = (int) ($item['parameter_definition_id'] ?? 0);
-            $path = trim((string) ($item['parameter_path'] ?? ''));
-            $active = filter_var($item['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
-            if ($definitionId < 1 || isset($seen[$definitionId]) || mb_strlen($path) > 2000
-                || ($path !== '' && !preg_match('/^[A-Za-z0-9_.*-]+(?:,[A-Za-z0-9_.*-]+)*$/', $path))) {
-                return $this->json(['success' => false, 'message' => 'Parameter GenieACS tidak valid atau ada master parameter ganda pada baris ' . ($index + 1) . '. Gunakan path parameter dipisahkan koma untuk alternatif.'], 422);
-            }
-            $definition = $db->table('acs_parameter_definitions')
-                ->where('id', $definitionId)->where('is_active', 1)->get()->getRowArray();
-            if (!$definition) {
-                return $this->json(['success' => false, 'message' => 'Master parameter tidak ditemukan atau tidak aktif pada baris ' . ($index + 1) . '.'], 422);
-            }
-            $seen[$definitionId] = true;
-            $clean[] = [
-                'vendor_profile_id' => $profileId,
-                'parameter_definition_id' => $definitionId,
-                'parameter_path' => $path,
-                'is_active' => $active ? 1 : 0,
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s'),
-            ];
-        }
-
-        $db->transStart();
-        $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', $profileId)->delete();
-        if ($clean) {
-            $db->table('acs_vendor_parameter_mappings')->insertBatch($clean);
-        }
-        $db->transComplete();
-        if ($db->transStatus() === false) {
-            return $this->json(['success' => false, 'message' => 'Gagal menyimpan mapping parameter vendor.'], 500);
-        }
-
-        $this->audit('acs.vendor_mapping_saved', session('admin.username'), [
-            'profileId' => $profileId,
-            'mappingCount' => count($clean),
-        ]);
-
-        return $this->json(['success' => true, 'message' => 'Mapping parameter vendor berhasil disimpan.', 'count' => count($clean)]);
-    }
-
     public function vendorProfiles()
     {
         if ($r = $this->guard()) {
@@ -1453,6 +1358,27 @@ class AdminController extends BaseController
         $description = trim((string) ($d['description'] ?? ''));
         $priority = (int) ($d['match_priority'] ?? 100);
         $active = filter_var($d['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $parameterPathsInput = $d['parameter_paths'] ?? [];
+        if (is_string($parameterPathsInput)) {
+            $parameterPathsInput = trim($parameterPathsInput) === '' ? [] : json_decode($parameterPathsInput, true);
+        }
+        if (!is_array($parameterPathsInput)) {
+            return $this->json(['success' => false, 'message' => 'Format Parameter Paths harus berupa objek JSON yang valid.'], 422);
+        }
+        $parameterPaths = [];
+        foreach ($parameterPathsInput as $key => $pathValue) {
+            $key = (string) $key;
+            $pathValue = trim((string) $pathValue);
+            if (!preg_match('/^[a-z][a-z0-9_]{0,79}$/', $key) || mb_strlen($pathValue) > 2000
+                || ($pathValue !== '' && !preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*(?:,[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*)*$/', $pathValue))) {
+                return $this->json(['success' => false, 'message' => 'Parameter Paths tidak valid pada field ' . $key . '. Gunakan path GenieACS dipisahkan koma.'], 422);
+            }
+            $parameterPaths[$key] = $pathValue;
+        }
+        $parameterPathsJson = $parameterPaths
+            ? json_encode($parameterPaths, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            : null;
+
         $fields = [
             'parameter_prefix' => 100,
             'manufacturer_patterns' => 2000,
@@ -1489,6 +1415,7 @@ class AdminController extends BaseController
             'product_class' => $productClass, 'model' => $model, 'description' => $description,
             'match_priority' => $priority, 'is_active' => $active ? 1 : 0,
             'updated_at' => date('Y-m-d H:i:s'),
+            'parameter_paths' => $parameterPathsJson,
         ], $extra, [
             'manufacturer_patterns' => $manufacturerPatterns,
             'product_patterns' => $productPatterns,
@@ -1507,42 +1434,6 @@ class AdminController extends BaseController
             $row['created_at'] = date('Y-m-d H:i:s');
             $db->table('acs_vendor_profiles')->insert($row);
             $id = (int) $db->insertID();
-        }
-
-        // Pastikan setiap profil vendor memiliki satu baris mapping untuk setiap master parameter aktif.
-        // Mapping yang sudah diisi tidak pernah ditimpa saat profil diedit atau master parameter bertambah.
-        $definitions = $db->table('acs_parameter_definitions')
-            ->select('id')
-            ->where('is_active', 1)
-            ->get()->getResultArray();
-        if ($definitions) {
-            $existingIds = array_map('intval', array_column(
-                $db->table('acs_vendor_parameter_mappings')
-                    ->select('parameter_definition_id')
-                    ->where('vendor_profile_id', $id)
-                    ->get()->getResultArray(),
-                'parameter_definition_id'
-            ));
-            $existingLookup = array_fill_keys($existingIds, true);
-            $now = date('Y-m-d H:i:s');
-            $missing = [];
-            foreach ($definitions as $definition) {
-                $definitionId = (int) $definition['id'];
-                if (isset($existingLookup[$definitionId])) {
-                    continue;
-                }
-                $missing[] = [
-                    'vendor_profile_id' => $id,
-                    'parameter_definition_id' => $definitionId,
-                    'parameter_path' => '',
-                    'is_active' => 1,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-            }
-            if ($missing) {
-                $db->table('acs_vendor_parameter_mappings')->insertBatch($missing);
-            }
         }
 
         $this->audit('acs.vendor_profile_saved', session('admin.username'), [
@@ -2225,37 +2116,22 @@ class AdminController extends BaseController
             );
             if (!$profile) return $this->json(['success' => false, 'message' => 'Profil vendor aktif untuk perangkat ini tidak ditemukan.'], 422);
 
-            $definitions = $db->table('acs_parameter_definitions')->whereIn('parameter_key', ['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_channel'])->get()->getResultArray();
-            $definitionIds = [];
-            foreach ($definitions as $definition) $definitionIds[$definition['parameter_key']] = (int) $definition['id'];
             $genericProfile = $db->table('acs_vendor_profiles')
                 ->where('vendor_name', 'Default / Generic')
                 ->where('is_active', 1)->get()->getRowArray();
-            $mappingRows = $db->table('acs_vendor_parameter_mappings')
-                ->where('vendor_profile_id', (int) $profile['id'])
-                ->where('is_active', 1)->get()->getResultArray();
-            if ($genericProfile && (int) $genericProfile['id'] !== (int) $profile['id']) {
-                $genericRows = $db->table('acs_vendor_parameter_mappings')
-                    ->where('vendor_profile_id', (int) $genericProfile['id'])
-                    ->where('is_active', 1)->get()->getResultArray();
-                $byDefinition = [];
-                foreach ($mappingRows as $row) {
-                    if (trim((string) ($row['parameter_path'] ?? '')) !== '') {
-                        $byDefinition[(int) $row['parameter_definition_id']] = $row;
-                    }
-                }
-                foreach ($genericRows as $row) {
-                    $definitionId = (int) $row['parameter_definition_id'];
-                    if (!isset($byDefinition[$definitionId])) {
-                        $byDefinition[$definitionId] = $row;
-                    }
-                }
-                $mappingRows = array_values($byDefinition);
-            }
+            $profileParameterPaths = json_decode((string) ($profile['parameter_paths'] ?? ''), true);
+            $genericParameterPaths = is_array($genericProfile)
+                ? json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true)
+                : [];
+            $profileParameterPaths = is_array($profileParameterPaths) ? $profileParameterPaths : [];
+            $genericParameterPaths = is_array($genericParameterPaths) ? $genericParameterPaths : [];
             $mappedPaths = [];
-            foreach ($mappingRows as $mapping) {
-                $key = array_search((int) $mapping['parameter_definition_id'], $definitionIds, true);
-                if ($key !== false) $mappedPaths[$key] = array_values(array_filter(array_map('trim', explode(',', (string) $mapping['parameter_path']))));
+            foreach (['ssid_name', 'ssid_enable', 'ssid_security', 'ssid_channel'] as $parameterKey) {
+                $configured = trim((string) ($profileParameterPaths[$parameterKey] ?? ''));
+                if ($configured === '') $configured = trim((string) ($genericParameterPaths[$parameterKey] ?? ''));
+                if ($configured !== '') {
+                    $mappedPaths[$parameterKey] = array_values(array_filter(array_map('trim', explode(',', $configured))));
+                }
             }
 
             $flatten = static function ($node, string $prefix = '') use (&$flatten): array {
@@ -2375,25 +2251,32 @@ class AdminController extends BaseController
             $rxRanges = is_array($rxRanges) ? array_merge(['excellent' => -25, 'fair' => -26], $rxRanges) : ['excellent' => -25, 'fair' => -26];
             $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
             $refreshIntervals = is_array($refreshIntervals) ? array_merge(['onlineThreshold' => 10], $refreshIntervals) : ['onlineThreshold' => 10];
-            // Ambil mapping vendor aktif agar projection GenieACS hanya meminta
-            // parameter yang memang dikonfigurasi pada profil vendor.
+            // Ambil parameter path langsung dari Vendor Profile. Profil generic
+            // menjadi fallback untuk parameter yang belum dioverride vendor khusus.
             $db = db_connect();
             $vendorProfiles = $db->table('acs_vendor_profiles')
                 ->where('is_active', 1)
                 ->orderBy('match_priority', 'DESC')
                 ->orderBy('id', 'ASC')
                 ->get()->getResultArray();
-            $vendorMappings = [];
-            if ($vendorProfiles) {
-                $mappingRows = $db->table('acs_vendor_parameter_mappings m')
-                    ->select('m.vendor_profile_id, m.parameter_path, d.parameter_key, d.label, d.group_key, d.data_type')
-                    ->join('acs_parameter_definitions d', 'd.id = m.parameter_definition_id')
-                    ->where('m.is_active', 1)
-                    ->where('d.is_active', 1)
-                    ->orderBy('d.sort_order', 'ASC')
-                    ->get()->getResultArray();
-                foreach ($mappingRows as $mappingRow) {
-                    $vendorMappings[(int) $mappingRow['vendor_profile_id']][] = $mappingRow;
+            $vendorProjectionPaths = [];
+            foreach ($vendorProfiles as $vendorProfile) {
+                $configuredPaths = json_decode((string) ($vendorProfile['parameter_paths'] ?? ''), true);
+                if (!is_array($configuredPaths)) continue;
+                foreach ($configuredPaths as $configuredValue) {
+                    foreach (explode(',', (string) $configuredValue) as $candidatePath) {
+                        $candidatePath = trim($candidatePath);
+                        if ($candidatePath === '' || !preg_match('/^[A-Za-z0-9_.*-]+(?:\\.[A-Za-z0-9_.*-]+)*$/', $candidatePath)) {
+                            continue;
+                        }
+                        if (str_contains($candidatePath, '*')) {
+                            $wildcardAt = strpos($candidatePath, '*');
+                            $parentPath = rtrim(substr($candidatePath, 0, $wildcardAt), '.');
+                            if ($parentPath !== '') $vendorProjectionPaths[] = $parentPath;
+                        } else {
+                            $vendorProjectionPaths[] = $candidatePath;
+                        }
+                    }
                 }
             }
 
