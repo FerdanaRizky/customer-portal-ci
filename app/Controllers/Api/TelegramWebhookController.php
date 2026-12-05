@@ -451,14 +451,16 @@ final class TelegramWebhookController extends BaseController
 
             try {
                 $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
-                $result = (new GenieAcsClient())->refreshObject($id, $objectName, true);
+                // Telegram webhook harus cepat: antrekan task tanpa menunggu
+                // connection_request ke ONT yang dapat menggantung hingga timeout.
+                $result = (new GenieAcsClient())->refreshObject($id, $objectName, false);
                 $taskId = trim((string) ($result['taskId'] ?? ''));
                 $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
-                $message = '✅ Permintaan ' . $label . ' berhasil diterima GenieACS.';
+                $message = '✅ Permintaan ' . $label . ' berhasil dimasukkan ke antrean GenieACS.';
                 if ($taskId !== '') {
                     $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
                 }
-                $message .= "\nCatatan: permintaan diterima oleh GenieACS; perangkat perlu terhubung kembali agar proses refresh selesai.";
+                $message .= "\nCatatan: task sudah diantrekan tanpa connection request langsung. GenieACS akan menjalankannya saat perangkat melakukan Inform berikutnya.";
                 $this->send($chatId, $message);
             } catch (\Throwable $e) {
                 log_message('error', 'Telegram {action} failed for device {device}: {error}', [
