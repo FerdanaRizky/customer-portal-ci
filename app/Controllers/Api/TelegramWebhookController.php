@@ -568,7 +568,7 @@ final class TelegramWebhookController extends BaseController
                             [['text' => '⬅️ Back to Device', 'callback_data' => $this->callbackData('device:' . base64_encode($id))]],
                         ]
                     ]);
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     log_message('error', 'Telegram tag menu failed: {error}', ['error' => $e->getMessage()]);
                     $this->send($chatId, '❌ Gagal memuat daftar tag perangkat. Silakan coba lagi.');
                 }
