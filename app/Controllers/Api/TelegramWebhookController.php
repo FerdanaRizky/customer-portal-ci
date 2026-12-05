@@ -288,9 +288,14 @@ final class TelegramWebhookController extends BaseController
             if ($odp !== null && (!$mapped || (int) ($mapped['parent_id'] ?? 0) !== (int) $odp)) continue;
 
             $name = trim((string) ($mapped['name'] ?? ''));
+            $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
+            $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+            $pppoe = trim((string) $this->value($device, $pppoePath, ''));
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
-            $displayName = $name !== '' ? $name : ($sn !== '' ? $sn : $id);
+            // Prefer the assigned Network Map/customer name. If it is not set,
+            // show PPPoE username instead of exposing the device serial as label.
+            $displayName = $name !== '' ? $name : ($pppoe !== '' && $pppoe !== '-' ? $pppoe : ($sn !== '' ? $sn : $id));
             $lines[] = [
                 'text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($displayName, 0, 38) . ($model !== '-' ? ' · ' . mb_substr($model, 0, 14) : ''),
                 'callback_action' => 'device:' . base64_encode($id),
@@ -346,7 +351,7 @@ final class TelegramWebhookController extends BaseController
             $name = (string) ($namesByDevice[$id] ?? '');
             if (stripos($name, $term) !== false || stripos($sn, $term) !== false || stripos($pppoe, $term) !== false) {
                 $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '');
-                $label = $name !== '' ? $name : ($sn !== '' ? $sn : $id);
+                $label = $name !== '' ? $name : ($pppoe !== '' && $pppoe !== '-' ? $pppoe : ($sn !== '' ? $sn : $id));
                 $matches[] = [
                     'text' => mb_substr($label . ($model !== '' ? ' · ' . $model : ''), 0, 60),
                     'callback_data' => $this->callbackData('device:' . base64_encode($id)),
@@ -485,7 +490,16 @@ final class TelegramWebhookController extends BaseController
             foreach ($nodes as $node) {
                 $deviceId = trim((string) ($node['genieacs_device_id'] ?? ''));
                 if ($deviceId === '') continue;
-                $buttons[] = [['text' => '📱 ' . mb_substr((string) ($node['name'] ?: $deviceId), 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
+                $nodeName = trim((string) ($node['name'] ?? ''));
+                if ($nodeName === '') {
+                    $deviceRows = (new GenieAcsClient())->request('GET', 'devices/?query=' . rawurlencode(json_encode(['_id' => $deviceId])) . '&projection=_id,_deviceId,VirtualParameters&limit=1');
+                    $deviceRow = $deviceRows[0] ?? [];
+                    $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
+                    $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+                    $nodeName = trim((string) $this->value($deviceRow, $pppoePath, ''));
+                }
+                if ($nodeName === '') $nodeName = $deviceId;
+                $buttons[] = [['text' => '📱 ' . mb_substr($nodeName, 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
             }
             $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . count($buttons) . '\n\nChoose a device to view details:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
