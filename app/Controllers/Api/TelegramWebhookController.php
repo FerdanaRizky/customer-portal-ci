@@ -488,7 +488,7 @@ final class TelegramWebhookController extends BaseController
             try {
                 $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
                 $result = (new GenieAcsClient())->refreshObject($id, $objectName, false);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
@@ -502,9 +502,9 @@ final class TelegramWebhookController extends BaseController
             $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
             $message = '✅ Permintaan ' . $label . ' berhasil dimasukkan ke antrean GenieACS.';
             if ($taskId !== '') {
-                $message .= "\\nTask ID: <code>" . esc($taskId) . '</code>';
+                $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
             }
-            $message .= "\\nCatatan: task sudah diantrekan tanpa connection request langsung. GenieACS akan menjalankannya saat perangkat melakukan Inform berikutnya.";
+            $message .= "\nCatatan: task sudah diantrekan tanpa connection request langsung. GenieACS akan menjalankannya saat perangkat melakukan Inform berikutnya.";
             $keyboard = $taskId !== '' ? [
                 'inline_keyboard' => [[[
                     'text' => '🔎 Periksa Status SUMMON',
@@ -514,7 +514,7 @@ final class TelegramWebhookController extends BaseController
 
             try {
                 $this->send($chatId, $message, $keyboard);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Telegram SUMMON notification failed after GenieACS accepted task {task}: {error}', [
                     'task' => $taskId !== '' ? $taskId : '(task id unavailable)',
                     'error' => $e->getMessage(),
