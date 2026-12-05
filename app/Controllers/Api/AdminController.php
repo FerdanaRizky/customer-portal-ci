@@ -2667,6 +2667,10 @@ class AdminController extends BaseController
                 'devices' => $pagedDevices,
                 'signalDevices' => $signalDevices,
                 'summary' => $signalSummary,
+                'rxPowerRanges' => [
+                    'excellent' => (float) $rxRanges['excellent'],
+                    'fair' => (float) $rxRanges['fair'],
+                ],
                 'total' => $total,
                 'page' => $page,
                 'perPage' => $perPage,
