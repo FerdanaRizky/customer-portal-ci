@@ -386,7 +386,6 @@ class AdminController extends BaseController
                             }
                         }
                     }
-                }
                 return null;
             };
 
