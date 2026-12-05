@@ -440,159 +440,6 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
         }
-        if (str_starts_with($action, 'taskstatus:')) {
-            $parts = explode(':', substr($action, 11), 2);
-            $deviceId = isset($parts[0]) ? base64_decode($parts[0], true) : false;
-            $taskId = isset($parts[1]) ? base64_decode($parts[1], true) : false;
-            if ($deviceId === false || $taskId === false || trim($deviceId) === '' || trim($taskId) === '') {
-                $this->send($chatId, '❌ Data pemeriksaan task tidak valid. Silakan lakukan SUMMON ulang.');
-                return;
-            }
-
-            // Read GenieACS state independently from Telegram delivery.
-            try {
-                $taskState = (new GenieAcsClient())->refreshTaskStatus($deviceId, $taskId);
-            } catch (\Throwable $e) {
-                log_message('error', 'GenieACS task status lookup failed for {device}, task {task}: {error}', [
-                    'device' => $deviceId,
-                    'task' => $taskId,
-                    'error' => $e->getMessage(),
-                ]);
-                try {
-                    $this->send($chatId, '❌ Tidak dapat membaca status task dari GenieACS: ' . esc($e->getMessage()));
-                } catch (\Throwable $notifyError) {
-                    log_message('error', 'Telegram task status error notification failed: {error}', ['error' => $notifyError->getMessage()]);
-                }
-                return;
-            }
-
-            $status = (string) ($taskState['status'] ?? 'unknown');
-            if ($status === 'pending') {
-                $message = '⏳ Task SUMMON masih menunggu atau diproses oleh GenieACS.';
-                $keyboard = [
-                    'inline_keyboard' => [[[
-                        'text' => '🔄 Periksa Status Lagi',
-                        'callback_data' => $this->callbackData('taskstatus:' . base64_encode($deviceId) . ':' . base64_encode($taskId))
-                    ]]]
-                ];
-            } elseif ($status === 'fault') {
-                $message = '❌ <b>SUMMON gagal</b>' .
-                    "\nKode: <code>" . esc((string) ($taskState['code'] ?? 'unknown')) . '</code>' .
-                    "\nPesan: " . esc((string) ($taskState['message'] ?? 'Task gagal pada sesi TR-069.')) .
-                    "\nPercobaan: " . (int) ($taskState['retries'] ?? 0);
-                $keyboard = null;
-            } elseif ($status === 'done') {
-                $message = '✅ Task SUMMON selesai diproses GenieACS. Periksa Last Inform serta parameter perangkat untuk memastikan data terbaru sudah masuk.';
-                $keyboard = null;
-            } else {
-                $message = 'ℹ️ Status task tidak dikenali: ' . esc($status);
-                $keyboard = null;
-            }
-
-            try {
-                $this->send($chatId, $message, $keyboard);
-            } catch (\Throwable $e) {
-                // Status GenieACS sudah didapat; jangan salah label sebagai kegagalan GenieACS.
-                log_message('error', 'Telegram task status notification failed for task {task}, GenieACS status {status}: {error}', [
-                    'task' => $taskId,
-                    'status' => $status,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-            return;
-        }
-
-        if (str_starts_with($action, 'summon_wifi:') || str_starts_with($action, 'summon:')) {
-            $isWifi = str_starts_with($action, 'summon_wifi:');
-            $encodedId = substr($action, $isWifi ? 12 : 7);
-            $id = base64_decode($encodedId, true);
-            if ($id === false || trim($id) === '') {
-                $this->send($chatId, '❌ Perintah refresh gagal: identitas perangkat tidak valid. Buka ulang detail ONT lalu coba lagi.');
-                return;
-            }
-
-            $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
-            $lockKey = 'telegram_refresh_lock_' . hash('sha256', $id . '|' . $objectName);
-            $db = db_connect();
-            $lockToken = bin2hex(random_bytes(12));
-            $lockValue = json_encode([
-                'token' => $lockToken,
-                'expires' => time() + 30,
-            ], JSON_UNESCAPED_SLASHES);
-            $lockAcquired = false;
-
-            // Insert on the unique setting_key index; this is atomic across
-            // PHP workers and avoids relying on a read-then-write lock.
-            try {
-                $db->table('settings')->insert([
-                    'setting_key' => $lockKey,
-                    'setting_value' => $lockValue,
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-                $lockAcquired = true;
-            } catch (\Throwable $lockError) {
-                $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
-                return;
-            }
-
-            try {
-                $acs = new GenieAcsClient();
-                $existingTask = $acs->findPendingRefreshTask($id, $objectName);
-                if ($existingTask !== null) {
-                    $taskId = (string) $existingTask['_id'];
-                    $message = '⏳ Permintaan refresh untuk ONT ini sudah ada di antrean GenieACS.' .
-                        ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '');
-                    $keyboard = $taskId !== '' ? [
-                        'inline_keyboard' => [[[
-                            'text' => '🔎 Periksa Status SUMMON',
-                            'callback_data' => $this->callbackData('taskstatus:' . base64_encode($id) . ':' . base64_encode($taskId))
-                        ]]]
-                    ] : null;
-                    $this->send($chatId, $message, $keyboard);
-                    return;
-                }
-
-                $result = $acs->refreshObject($id, $objectName, true);
-            } catch (\Throwable $e) {
-                log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
-                    'action' => $isWifi ? 'Summon WiFi' : 'Summon',
-                    'device' => $id,
-                    'error' => $e->getMessage(),
-                ]);
-                $this->send($chatId, '❌ GenieACS gagal menerima permintaan ' . ($isWifi ? 'refresh WiFi' : 'SUMMON') . ': ' . esc($e->getMessage()));
-                return;
-            } finally {
-                if ($lockAcquired) {
-                    $db->table('settings')
-                        ->where('setting_key', $lockKey)
-                        ->where('setting_value', $lockValue)
-                        ->delete();
-                }
-            }
-            $taskId = trim((string) ($result['taskId'] ?? ''));
-            $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
-            $message = '✅ Permintaan ' . $label . ' berhasil dimasukkan ke antrean GenieACS.';
-            if ($taskId !== '') {
-                $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
-            }
-            $message .= "\nGenieACS diminta menghubungi ONT melalui Connection Request agar refresh dapat segera dijalankan. Jika ONT tidak dapat dijangkau, task tetap menunggu Inform berikutnya.";
-            $keyboard = $taskId !== '' ? [
-                'inline_keyboard' => [[[
-                    'text' => '🔎 Periksa Status SUMMON',
-                    'callback_data' => $this->callbackData('taskstatus:' . base64_encode($id) . ':' . base64_encode($taskId))
-                ]]]
-            ] : null;
-
-            try {
-                $this->send($chatId, $message, $keyboard);
-            } catch (\Throwable $e) {
-                log_message('error', 'Telegram SUMMON notification failed after GenieACS accepted task {task}: {error}', [
-                    'task' => $taskId !== '' ? $taskId : '(task id unavailable)',
-                    'error' => $e->getMessage(),
-                ]);
-            }
-            return;
-        }
         if (str_starts_with($action, 'reboot:')) {
             $id = base64_decode(substr($action, 7), true);
             if ($id) $this->send($chatId, '⚠️ <b>Konfirmasi Reboot</b>\nPerangkat akan restart dan terputus sementara.', ['inline_keyboard' => [[['text' => 'Ya, Reboot', 'callback_data' => $this->callbackData('reboot_yes:' . base64_encode($id))], ['text' => 'Batal', 'callback_data' => $this->callbackData('cancel')]]]]);
@@ -678,12 +525,10 @@ final class TelegramWebhookController extends BaseController
                 'callback_data' => $this->callbackData('wififield:' . $b . ':wifi:' . $ssidIndex . ':ssid_password')
             ]];
         }
-        $ssidText = $ssidLines ? "\n\n📶 <b>WiFi / SSID</b>\n" . implode("\n", $ssidLines) : "\n\n📶 Data SSID belum tersedia. Lakukan Summon WiFi terlebih dahulu.";
+        $ssidText = $ssidLines ? "\n\n📶 <b>WiFi / SSID</b>\n" . implode("\n", $ssidLines) : "\n\n📶 Data SSID belum tersedia.";
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $keyboard = [
-            [['text' => '🔄 SUMMON', 'callback_data' => $this->callbackData('summon:' . $b)]],
-            [['text' => '📶 Summon WiFi', 'callback_data' => $this->callbackData('summon_wifi:' . $b)]],
             [['text' => '🏷 Add Tag', 'callback_data' => $this->callbackData('tagadd:' . $b)], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . $b)]],
             [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
         ];
