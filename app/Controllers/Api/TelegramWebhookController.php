@@ -402,7 +402,7 @@ final class TelegramWebhookController extends BaseController
                 $this->send($chatId, 'Konfirmasi tidak valid atau sudah kedaluwarsa.'); return;
             }
             try {
-                $taskId = (new \\App\\Libraries\\AcsWifiWriteService())->update(
+                $taskId = (new \App\Libraries\AcsWifiWriteService())->update(
                     (string) $pending['deviceId'], (string) $pending['family'], (string) $pending['index'],
                     (string) $pending['field'], (string) $pending['pendingValue']
                 );
@@ -478,7 +478,7 @@ final class TelegramWebhookController extends BaseController
             }
             return;
         }
-        if ($action === 'cancel') $this->send($chatId, 'Aksi dibatalkan.');
+        if ($action === 'cancel') { $this->setState($chatId, null); $this->send($chatId, 'Aksi dibatalkan.'); }
     }
 
     private function deviceDetail(string $chatId, string $deviceId): void
