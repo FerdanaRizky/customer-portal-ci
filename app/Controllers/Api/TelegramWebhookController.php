@@ -452,7 +452,7 @@ final class TelegramWebhookController extends BaseController
             // Read GenieACS state independently from Telegram delivery.
             try {
                 $taskState = (new GenieAcsClient())->refreshTaskStatus($deviceId, $taskId);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'GenieACS task status lookup failed for {device}, task {task}: {error}', [
                     'device' => $deviceId,
                     'task' => $taskId,
@@ -460,7 +460,7 @@ final class TelegramWebhookController extends BaseController
                 ]);
                 try {
                     $this->send($chatId, '❌ Tidak dapat membaca status task dari GenieACS: ' . esc($e->getMessage()));
-                } catch (\\Throwable $notifyError) {
+                } catch (\Throwable $notifyError) {
                     log_message('error', 'Telegram task status error notification failed: {error}', ['error' => $notifyError->getMessage()]);
                 }
                 return;
@@ -477,9 +477,9 @@ final class TelegramWebhookController extends BaseController
                 ];
             } elseif ($status === 'fault') {
                 $message = '❌ <b>SUMMON gagal</b>' .
-                    "\\nKode: <code>" . esc((string) ($taskState['code'] ?? 'unknown')) . '</code>' .
-                    "\\nPesan: " . esc((string) ($taskState['message'] ?? 'Task gagal pada sesi TR-069.')) .
-                    "\\nPercobaan: " . (int) ($taskState['retries'] ?? 0);
+                    "\nKode: <code>" . esc((string) ($taskState['code'] ?? 'unknown')) . '</code>' .
+                    "\nPesan: " . esc((string) ($taskState['message'] ?? 'Task gagal pada sesi TR-069.')) .
+                    "\nPercobaan: " . (int) ($taskState['retries'] ?? 0);
                 $keyboard = null;
             } elseif ($status === 'done') {
                 $message = '✅ Task SUMMON selesai diproses GenieACS. Periksa Last Inform serta parameter perangkat untuk memastikan data terbaru sudah masuk.';
@@ -533,7 +533,7 @@ final class TelegramWebhookController extends BaseController
                 if ($existingTask !== null) {
                     $taskId = (string) $existingTask['_id'];
                     $message = '⏳ Permintaan refresh untuk ONT ini sudah ada di antrean GenieACS.' .
-                        ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '');
+                        ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '');
                     $keyboard = $taskId !== '' ? [
                         'inline_keyboard' => [[[
                             'text' => '🔎 Periksa Status SUMMON',
@@ -545,7 +545,7 @@ final class TelegramWebhookController extends BaseController
                 }
 
                 $result = $acs->refreshObject($id, $objectName, true);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
@@ -564,9 +564,9 @@ final class TelegramWebhookController extends BaseController
             $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
             $message = '✅ Permintaan ' . $label . ' berhasil dimasukkan ke antrean GenieACS.';
             if ($taskId !== '') {
-                $message .= "\\nTask ID: <code>" . esc($taskId) . '</code>';
+                $message .= "\nTask ID: <code>" . esc($taskId) . '</code>';
             }
-            $message .= "\\nGenieACS diminta menghubungi ONT melalui Connection Request agar refresh dapat segera dijalankan. Jika ONT tidak dapat dijangkau, task tetap menunggu Inform berikutnya.";
+            $message .= "\nGenieACS diminta menghubungi ONT melalui Connection Request agar refresh dapat segera dijalankan. Jika ONT tidak dapat dijangkau, task tetap menunggu Inform berikutnya.";
             $keyboard = $taskId !== '' ? [
                 'inline_keyboard' => [[[
                     'text' => '🔎 Periksa Status SUMMON',
@@ -576,7 +576,7 @@ final class TelegramWebhookController extends BaseController
 
             try {
                 $this->send($chatId, $message, $keyboard);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Telegram SUMMON notification failed after GenieACS accepted task {task}: {error}', [
                     'task' => $taskId !== '' ? $taskId : '(task id unavailable)',
                     'error' => $e->getMessage(),
