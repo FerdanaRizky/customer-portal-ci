@@ -551,15 +551,27 @@ final class TelegramWebhookController extends BaseController
         if (str_starts_with($action, 'tagmenu:')) {
             $id = base64_decode(substr($action, 8), true);
             if ($id !== false && $id !== '') {
-                $rows = (new GenieAcsClient())->request('GET', 'devices/' . rawurlencode($id) . '/tags');
-                $tagNames = array_values(array_filter(array_map('strval', is_array($rows) ? $rows : [])));
-                $this->send($chatId, "🏷 <b>Device Tags Management</b>\n\nDevice ID: <code>" . esc($id) . "</code>\nCurrent Tags: " . esc($tagNames ? implode(', ', $tagNames) : '-') . "\n\nSelect an action:", [
-                    'inline_keyboard' => [
-                        [['text' => '✏️ Edit Tag', 'callback_data' => $this->callbackData('tagedit:' . base64_encode($id))]],
-                        [['text' => '➕ Add Tag', 'callback_data' => $this->callbackData('tagadd:' . base64_encode($id))], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . base64_encode($id))]],
-                        [['text' => '⬅️ Back to Device', 'callback_data' => $this->callbackData('device:' . base64_encode($id))]],
-                    ]
-                ]);
+                try {
+                    // GenieACS exposes device tags through the device document's
+                    // _tags field; /devices/{id}/tags is not a GET endpoint.
+                    $query = rawurlencode(json_encode(['_id' => $id], JSON_THROW_ON_ERROR));
+                    $rows = (new GenieAcsClient())->request(
+                        'GET',
+                        'devices/?query=' . $query . '&projection=_id,_tags&limit=1'
+                    );
+                    $device = $rows[0] ?? [];
+                    $tagNames = array_values(array_filter(array_map('strval', $device['_tags'] ?? [])));
+                    $this->send($chatId, "🏷 <b>Device Tags Management</b>\n\nDevice ID: <code>" . esc($id) . "</code>\nCurrent Tags: " . esc($tagNames ? implode(', ', $tagNames) : '-') . "\n\nSelect an action:", [
+                        'inline_keyboard' => [
+                            [['text' => '✏️ Edit Tag', 'callback_data' => $this->callbackData('tagedit:' . base64_encode($id))]],
+                            [['text' => '➕ Add Tag', 'callback_data' => $this->callbackData('tagadd:' . base64_encode($id))], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . base64_encode($id))]],
+                            [['text' => '⬅️ Back to Device', 'callback_data' => $this->callbackData('device:' . base64_encode($id))]],
+                        ]
+                    ]);
+                } catch (\\Throwable $e) {
+                    log_message('error', 'Telegram tag menu failed: {error}', ['error' => $e->getMessage()]);
+                    $this->send($chatId, '❌ Gagal memuat daftar tag perangkat. Silakan coba lagi.');
+                }
             }
             return;
         }
