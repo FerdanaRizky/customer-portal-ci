@@ -502,10 +502,16 @@ class AdminController extends BaseController
             // Hanya field ringkasan yang ditampilkan; parameter lain tetap ada di GenieACS.
             $wanItems = [];
             $wanConnectionGroups = [];
+            $wanConnectionDeviceFields = [];
             foreach ($flat as $path => $value) {
+                // Parameter VLAN pada sejumlah vendor berada di level WANConnectionDevice,
+                // bukan di dalam WANIPConnection/WANPPPConnection.
+                if (preg_match('/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(\\d+)\\.([^.]*)$/i', (string) $path, $parentMatch)) {
+                    $wanConnectionDeviceFields[$parentMatch[1] . ':' . $parentMatch[2]][$parentMatch[3]] = $value;
+                }
                 if (!preg_match(
                     '/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(WAN(?:IP|PPP)Connection)\\.(\\d+)\\.(.+)$/i',
-                    $path,
+                    (string) $path,
                     $match
                 )) {
                     continue;
@@ -514,6 +520,8 @@ class AdminController extends BaseController
                 $connectionType = strtoupper($match[2]) === 'WANPPPCONNECTION' ? 'PPP' : 'IP';
                 $instanceKey = $connectionType . ':' . $match[1] . ':' . $match[3];
                 $wanConnectionGroups[$instanceKey]['kind'] = $connectionType;
+                $wanConnectionGroups[$instanceKey]['wan_device_index'] = $match[1];
+                $wanConnectionGroups[$instanceKey]['connection_device_index'] = $match[2];
                 $wanConnectionGroups[$instanceKey]['name'] = $match[1] . '_' . $match[2] . '_' . $match[3];
                 $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
             }
@@ -558,6 +566,19 @@ class AdminController extends BaseController
                     if ($configured === '') $configured = trim((string) ($genericProfile['vlan_id_path'] ?? ''));
                 }
 
+                // Parameter standar TR-098 tetap dapat dibaca tanpa mengunci nomor instance.
+                // Path vendor-spesifik tetap harus berasal dari Vendor Profile.
+                $standardAliases = [
+                    'name' => 'Name',
+                    'ipAddress' => 'ExternalIPAddress',
+                    'username' => 'Username',
+                    'type' => 'ConnectionType',
+                    'nat' => 'NATEnabled',
+                    'status' => 'ConnectionStatus',
+                ];
+                if ($configured === '' && isset($standardAliases[$key])) {
+                    $configured = $standardAliases[$key];
+                }
                 $paths = array_values(array_filter(array_map('trim', explode(',', $configured))));
                 $aliases = [];
                 foreach ($paths as $path) {
@@ -619,11 +640,34 @@ class AdminController extends BaseController
                 'nat' => 'NAT',
             ];
             foreach ($wanConnectionGroups as $group) {
-                $source = $group['fields'] ?? [];
+                // Gabungkan parameter milik koneksi dan parent WANConnectionDevice agar VLAN
+                // vendor seperti X_CT-COM_WANEponLinkConfig.VLANIDMark ikut dapat dibaca.
+                $parentKey = (string) ($group['wan_device_index'] ?? '') . ':' .
+                    (string) ($group['connection_device_index'] ?? '');
+                $source = array_merge(
+                    $wanConnectionDeviceFields[$parentKey] ?? [],
+                    $group['fields'] ?? []
+                );
                 $summary = [];
+                unset($wanIndexPattern, $groupParts);
                 foreach ($wanFieldMap as $key => $label) {
                     $value = $readWanParameter($source, $wanAliases($key));
                     if ($value !== null) $summary[$label] = $value;
+                }
+
+                // Service fallback dari Name hanya jika vendor tidak menyediakan field service.
+                // Contoh Name: 2_INTERNET_R_VID_ dan 3_IPTV_B_VID_105.
+                if (empty($summary['Service'])) {
+                    $connectionNameForService = (string) ($group['fields']['Name'] ?? '');
+                    if (preg_match('/(?:^|_)(TR069|INTERNET|IPTV)(?:_|$)/i', $connectionNameForService, $serviceMatch)) {
+                        $summary['Service'] = strtoupper($serviceMatch[1]);
+                    }
+                }
+                if (empty($summary['VLAN'])) {
+                    $connectionNameForVlan = (string) ($group['fields']['Name'] ?? '');
+                    if (preg_match('/(?:^|_)VID_(\\d+)(?:_|$)/i', $connectionNameForVlan, $vlanMatch)) {
+                        $summary['VLAN'] = $vlanMatch[1];
+                    }
                 }
 
                 // Konfigurasi Vendor Profile mengoverride field WAN pada instance yang tepat,
