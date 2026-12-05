@@ -250,7 +250,7 @@ final class TelegramWebhookController extends BaseController
             $id = (string) $device['_id'];
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', '-'));
             $model = (string) $this->value($device, 'InternetGatewayDevice.DeviceInfo.ProductClass', '-');
-            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_data' => 'device:' . base64_encode($id)];
+            $lines[] = ['text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($sn, 0, 30) . ' · ' . mb_substr($model, 0, 18), 'callback_data' => $this->callbackData('device:' . base64_encode($id))];
         }
         if (!$lines) {
             $this->send($chatId, $offline ? 'Tidak ada ONT offline.' : 'Belum ada perangkat ONT.');
@@ -262,8 +262,8 @@ final class TelegramWebhookController extends BaseController
         $page = max(1, min($pages, $page));
         $buttons = array_chunk(array_slice($lines, ($page - 1) * $perPage, $perPage), 1);
         $nav = [];
-        if ($page > 1) $nav[] = ['text' => '‹ Sebelumnya', 'callback_data' => 'page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1)];
-        if ($page < $pages) $nav[] = ['text' => 'Berikutnya ›', 'callback_data' => 'page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1)];
+        if ($page > 1) $nav[] = ['text' => '‹ Sebelumnya', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1))];
+        if ($page < $pages) $nav[] = ['text' => 'Berikutnya ›', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1))];
         if ($nav) $buttons[] = $nav;
         $this->send($chatId, ($offline ? '🔴 <b>ONT Offline</b>' : '📱 <b>Daftar ONT</b>') . "\nTotal: " . $total . "\nHalaman " . $page . ' dari ' . $pages . "\nPilih perangkat untuk melihat detail:", [
             'inline_keyboard' => $buttons
@@ -282,7 +282,7 @@ final class TelegramWebhookController extends BaseController
             $sn = (string) ($device['_deviceId']['_SerialNumber'] ?? $this->value($device, 'InternetGatewayDevice.DeviceInfo.SerialNumber', ''));
             $pppoe = (string) $this->value($device, $pppoePath, '');
             if (stripos($sn, $term) !== false || stripos($pppoe, $term) !== false) {
-                $matches[] = ['text' => mb_substr($sn . ' · ' . $pppoe, 0, 60), 'callback_data' => 'device:' . base64_encode((string) $device['_id'])];
+                $matches[] = ['text' => mb_substr($sn . ' · ' . $pppoe, 0, 60), 'callback_data' => $this->callbackData('device:' . base64_encode((string) $device['_id']))];
             }
             if (count($matches) >= 30) break;
         }
@@ -301,12 +301,53 @@ final class TelegramWebhookController extends BaseController
             return;
         }
         $buttons = [];
-        foreach ($rows as $row) $buttons[] = [['text' => '📦 ' . mb_substr((string) $row['name'], 0, 50), 'callback_data' => 'odp:' . (int) $row['id']]];
+        foreach ($rows as $row) $buttons[] = [['text' => '📦 ' . mb_substr((string) $row['name'], 0, 50), 'callback_data' => $this->callbackData('odp:' . (int) $row['id'])]];
         $this->send($chatId, '🔎 <b>Pilih ODP untuk filter ONT</b>', ['inline_keyboard' => $buttons]);
+    }
+
+
+    /**
+     * Telegram limits callback_data to 64 bytes. Store the real action server-side
+     * and send only a short opaque reference to Telegram.
+     */
+    private function callbackData(string $action): string
+    {
+        $token = bin2hex(random_bytes(9));
+        (new ConfigStore())->set(
+            'telegram_callback_' . $token,
+            json_encode(['action' => $action, 'expires' => time() + 86400], JSON_UNESCAPED_SLASHES)
+        );
+
+        return 'cb:' . $token;
+    }
+
+    private function resolveCallback(string $callbackData): ?string
+    {
+        if (!preg_match('/^cb:([a-f0-9]{18})$/', $callbackData, $matches)) {
+            return $callbackData;
+        }
+
+        $store = new ConfigStore();
+        $key = 'telegram_callback_' . $matches[1];
+        $raw = $store->get($key, '');
+        $entry = json_decode((string) $raw, true);
+
+        if (!is_array($entry) || !is_string($entry['action'] ?? null)
+            || (int) ($entry['expires'] ?? 0) < time()) {
+            return null;
+        }
+
+        return $entry['action'];
     }
 
     private function handleAction(string $chatId, string $action): void
     {
+        $resolvedAction = $this->resolveCallback($action);
+        if ($resolvedAction === null) {
+            $this->send($chatId, 'Tombol sudah kedaluwarsa. Silakan buka /start kembali.');
+            return;
+        }
+        $action = $resolvedAction;
         if (str_starts_with($action, 'page:')) {
             $parts = explode(':', $action);
             $this->listDevices($chatId, ($parts[1] ?? '') === 'offline', null, (int) ($parts[2] ?? 1));
@@ -326,7 +367,7 @@ final class TelegramWebhookController extends BaseController
             foreach ($nodes as $node) {
                 $deviceId = trim((string) ($node['genieacs_device_id'] ?? ''));
                 if ($deviceId === '') continue;
-                $buttons[] = [['text' => '📱 ' . mb_substr((string) ($node['name'] ?: $deviceId), 0, 45), 'callback_data' => 'device:' . base64_encode($deviceId)]];
+                $buttons[] = [['text' => '📱 ' . mb_substr((string) ($node['name'] ?: $deviceId), 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
             }
             $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
@@ -349,7 +390,7 @@ final class TelegramWebhookController extends BaseController
         }
         if (str_starts_with($action, 'reboot:')) {
             $id = base64_decode(substr($action, 7), true);
-            if ($id) $this->send($chatId, '⚠️ <b>Konfirmasi Reboot</b>\nPerangkat akan restart dan terputus sementara.', ['inline_keyboard' => [[['text' => 'Ya, Reboot', 'callback_data' => 'reboot_yes:' . base64_encode($id)], ['text' => 'Batal', 'callback_data' => 'cancel']]]]);
+            if ($id) $this->send($chatId, '⚠️ <b>Konfirmasi Reboot</b>\nPerangkat akan restart dan terputus sementara.', ['inline_keyboard' => [[['text' => 'Ya, Reboot', 'callback_data' => $this->callbackData('reboot_yes:' . base64_encode($id))], ['text' => 'Batal', 'callback_data' => $this->callbackData('cancel')]]]]);
             return;
         }
         if (str_starts_with($action, 'reboot_yes:')) {
@@ -412,10 +453,10 @@ final class TelegramWebhookController extends BaseController
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $this->send($chatId, $text, ['inline_keyboard' => [
-            [['text' => '🔄 SUMMON', 'callback_data' => 'summon:' . $b]],
-            [['text' => '📶 Summon WiFi', 'callback_data' => 'summon_wifi:' . $b]],
-            [['text' => '🏷 Add Tag', 'callback_data' => 'tagadd:' . $b], ['text' => '➖ Remove Tag', 'callback_data' => 'tagremove:' . $b]],
-            [['text' => '🔁 REBOOT', 'callback_data' => 'reboot:' . $b]]
+            [['text' => '🔄 SUMMON', 'callback_data' => $this->callbackData('summon:' . $b)]],
+            [['text' => '📶 Summon WiFi', 'callback_data' => $this->callbackData('summon_wifi:' . $b)]],
+            [['text' => '🏷 Add Tag', 'callback_data' => $this->callbackData('tagadd:' . $b)], ['text' => '➖ Remove Tag', 'callback_data' => $this->callbackData('tagremove:' . $b)]],
+            [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
         ]]);
     }
 }
