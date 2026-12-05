@@ -625,8 +625,19 @@ class AdminController extends BaseController
                     if (!is_scalar($token)) continue;
                     $token = trim((string) $token);
                     if ($token === '' || in_array(strtolower($token), ['0', 'false', 'none', 'null', 'off'], true)) continue;
-                    if (preg_match('/^\\d+$/', $token)) $token = $prefix . $token;
-                    elseif (preg_match('/^(?:LAN|SSID)\\s*\\d+$/i', $token)) {
+
+                    // Sejumlah ONT mengirim binding sebagai full TR-069 object path,
+                    // bukan angka port. Ubah path WLANConfiguration menjadi SSIDn
+                    // dan LANEthernetInterfaceConfig menjadi LANn untuk UI.
+                    if (preg_match('/(?:^|\\.)WLANConfiguration\\.(\\d+)(?:\\.|$)/i', $token, $pathMatch)
+                        || preg_match('/(?:^|\\.)SSID\\.(\\d+)(?:\\.|$)/i', $token, $pathMatch)) {
+                        $token = 'SSID' . $pathMatch[1];
+                    } elseif (preg_match('/(?:^|\\.)LANEthernetInterfaceConfig\\.(\\d+)(?:\\.|$)/i', $token, $pathMatch)
+                        || preg_match('/(?:^|\\.)Ethernet\\.Interface\\.(\\d+)(?:\\.|$)/i', $token, $pathMatch)) {
+                        $token = 'LAN' . $pathMatch[1];
+                    } elseif (preg_match('/^\\d+$/', $token)) {
+                        $token = $prefix . $token;
+                    } elseif (preg_match('/^(?:LAN|SSID)\\s*\\d+$/i', $token)) {
                         $token = strtoupper(preg_replace('/\\s+/', '', $token));
                     }
                     $result[] = $token;
