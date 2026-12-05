@@ -56,6 +56,13 @@ final class AcsVendorProfileResolver
                 continue;
             }
 
+            // Default / Generic is a fallback profile, never a vendor matcher.
+            // Its form may contain legacy/example patterns; those must not cause
+            // it to capture devices that should match a specific vendor profile.
+            if (strcasecmp(trim((string) ($profile['vendor_name'] ?? '')), 'Default / Generic') === 0) {
+                continue;
+            }
+
             $manufacturerPatterns = array_values(array_filter(array_map(
                 'trim',
                 explode(',', (string) (($profile['manufacturer_patterns'] ?? '') ?: ($profile['manufacturer'] ?? '')))
