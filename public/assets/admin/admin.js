@@ -1109,7 +1109,16 @@ $('saveAcsVendorProfile')?.addEventListener('click',async()=>{
   match_priority:Number($('acsVendorPriority').value)||0,description:$('acsVendorDescription').value.trim(),
   is_active:$('acsVendorActive').value==='1'
  };
- if(!payload.vendor_name||!payload.manufacturer_patterns||!payload.product_patterns){$('acsVendorProfileMsg').textContent='Vendor Name, Manufacturer Patterns, dan Product Patterns wajib diisi.';button.disabled=false;return;}
+ const isGenericProfile=payload.vendor_name.toLowerCase()==='default / generic';
+ if(!payload.vendor_name||(!isGenericProfile&&(!payload.manufacturer_patterns||!payload.product_patterns))){$('acsVendorProfileMsg').textContent=isGenericProfile?'Vendor Name wajib diisi. Manufacturer Patterns dan Product Patterns boleh dikosongkan untuk profil Default / Generic.':'Vendor Name, Manufacturer Patterns, dan Product Patterns wajib diisi.';button.disabled=false;return;}
+ if(isGenericProfile){
+  payload.manufacturer_patterns='';
+  payload.product_patterns='';
+  payload.manufacturer='';
+  payload.product_class='';
+  payload.model='';
+  payload.oui='';
+ }
  try{const result=await api('/api/admin/acs/vendors',{method:'POST',body:JSON.stringify(payload)});$('acsVendorProfileMsg').textContent=result.message||'Kelompok vendor berhasil disimpan.';resetAcsVendorProfileForm();$('acsVendorProfileModal').hidden=true;$('acsVendorProfileModalTitle').textContent='Add New Vendor';$('saveAcsVendorProfile').textContent='Create Vendor';await loadAcsVendorProfiles();showAdminToast('Kelompok vendor berhasil disimpan.','success');}
  catch(error){$('acsVendorProfileMsg').textContent=error.message;showAdminToast('Gagal menyimpan kelompok vendor: '+error.message,'error');}
  finally{button.disabled=false;}
