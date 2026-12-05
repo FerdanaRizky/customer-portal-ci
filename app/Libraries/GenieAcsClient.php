@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Libraries;
+namespace App\\Libraries;
 
 class GenieAcsClient
 {
@@ -39,7 +39,7 @@ class GenieAcsClient
         ?int &$httpStatus = null
     ): array {
         if ($this->baseUrl === '') {
-            throw new \RuntimeException('URL GenieACS belum dikonfigurasi.');
+            throw new \\RuntimeException('URL GenieACS belum dikonfigurasi.');
         }
 
         $base = parse_url($this->baseUrl);
@@ -50,19 +50,19 @@ class GenieAcsClient
             isset($base['user']) ||
             isset($base['pass'])
         ) {
-            throw new \RuntimeException('URL GenieACS tidak valid. Gunakan alamat HTTP atau HTTPS yang benar.');
+            throw new \\RuntimeException('URL GenieACS tidak valid. Gunakan alamat HTTP atau HTTPS yang benar.');
         }
 
         $method = strtoupper($method);
         if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
-            throw new \InvalidArgumentException('Metode request GenieACS tidak didukung.');
+            throw new \\InvalidArgumentException('Metode request GenieACS tidak didukung.');
         }
 
         $url = $this->baseUrl . '/' . ltrim($path, '/');
         $ch = curl_init($url);
 
         if ($ch === false) {
-            throw new \RuntimeException('Tidak dapat memulai koneksi ke GenieACS.');
+            throw new \\RuntimeException('Tidak dapat memulai koneksi ke GenieACS.');
         }
 
         $headers = ['Accept: application/json'];
@@ -98,7 +98,7 @@ class GenieAcsClient
         curl_close($ch);
 
         if ($body === false) {
-            throw new \RuntimeException(
+            throw new \\RuntimeException(
                 'Koneksi ke GenieACS gagal (cURL ' . $curlErrno . '): ' .
                 ($curlError !== '' ? $curlError : 'kesalahan jaringan atau timeout.')
             );
@@ -107,7 +107,7 @@ class GenieAcsClient
         if ($status < 200 || $status >= 300) {
             // Jangan masukkan response body ke exception/log karena dapat
             // berisi detail internal atau data perangkat.
-            throw new \RuntimeException(
+            throw new \\RuntimeException(
                 'GenieACS mengembalikan HTTP ' . $status . '.'
             );
         }
@@ -118,8 +118,8 @@ class GenieAcsClient
 
         try {
             $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            throw new \RuntimeException(
+        } catch (\\JsonException $e) {
+            throw new \\RuntimeException(
                 'GenieACS mengembalikan respons JSON yang tidak valid.',
                 0,
                 $e
@@ -127,7 +127,7 @@ class GenieAcsClient
         }
 
         if (!is_array($decoded)) {
-            throw new \RuntimeException(
+            throw new \\RuntimeException(
                 'Format respons GenieACS tidak sesuai.'
             );
         }
@@ -185,7 +185,7 @@ class GenieAcsClient
         ));
 
         if (count($matches) > 1) {
-            throw new \RuntimeException(
+            throw new \\RuntimeException(
                 'Nomor WhatsApp memiliki lebih dari satu pemetaan perangkat di GenieACS.'
             );
         }
@@ -194,25 +194,11 @@ class GenieAcsClient
     }
 
     /**
-     * Return the actual GenieACS task state. Faults are terminal and include
-     * their code/message so Telegram can report the real failure reason.
+     * Faults are terminal and take precedence over a task document that may
+     * still remain in the GenieACS tasks collection after the failure.
      */
     public function refreshTaskStatus(string $deviceId, string $taskId): array
     {
-        $taskQuery = rawurlencode(json_encode([
-            '_id' => $taskId,
-            'device' => $deviceId,
-        ], JSON_THROW_ON_ERROR));
-
-        $tasks = $this->request(
-            'GET',
-            'tasks/?query=' . $taskQuery . '&projection=_id,device'
-        );
-
-        if (!empty($tasks)) {
-            return ['status' => 'pending'];
-        }
-
         $faultId = $deviceId . ':task_' . $taskId;
         $faultQuery = rawurlencode(json_encode([
             '_id' => $faultId,
@@ -235,12 +221,27 @@ class GenieAcsClient
             ];
         }
 
+        $taskQuery = rawurlencode(json_encode([
+            '_id' => $taskId,
+            'device' => $deviceId,
+        ], JSON_THROW_ON_ERROR));
+
+        $tasks = $this->request(
+            'GET',
+            'tasks/?query=' . $taskQuery . '&projection=_id,device'
+        );
+
+        if (!empty($tasks)) {
+            return ['status' => 'pending'];
+        }
+
         return ['status' => 'done'];
     }
 
     /**
-     * Find an identical refreshObject task already waiting in GenieACS.
-     * Failed tasks are not active because GenieACS moves them to faults.
+     * Find an identical refreshObject task that has not already faulted.
+     * GenieACS may retain a task document after recording its terminal fault,
+     * so exclude task IDs that have a matching fault for this device.
      */
     public function findPendingRefreshTask(string $deviceId, string $objectName = ''): ?array
     {
@@ -255,16 +256,45 @@ class GenieAcsClient
             '&projection=_id,device,name,objectName,timestamp'
         );
 
-        foreach ($tasks as $task) {
-            if (is_array($task) && !empty($task['_id'])
-                && (string) ($task['objectName'] ?? '') === $objectName) {
-                return $task;
+        if (empty($tasks)) {
+            return null;
+        }
+
+        $faultQuery = rawurlencode(json_encode([
+            'device' => $deviceId,
+        ], JSON_THROW_ON_ERROR));
+
+        $faults = $this->request(
+            'GET',
+            'faults/?query=' . $faultQuery . '&projection=_id'
+        );
+
+        $faultIds = [];
+        foreach ($faults as $fault) {
+            if (is_array($fault) && !empty($fault['_id'])) {
+                $faultIds[(string) $fault['_id']] = true;
             }
+        }
+
+        foreach ($tasks as $task) {
+            if (!is_array($task) || empty($task['_id'])) {
+                continue;
+            }
+
+            if ((string) ($task['objectName'] ?? '') !== $objectName) {
+                continue;
+            }
+
+            $faultId = $deviceId . ':task_' . (string) $task['_id'];
+            if (isset($faultIds[$faultId])) {
+                continue;
+            }
+
+            return $task;
         }
 
         return null;
     }
-
 
 
     /**
