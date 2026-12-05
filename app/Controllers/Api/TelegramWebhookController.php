@@ -440,19 +440,33 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\nPerangkat ONT terhubung: ' . count($buttons) . '\nPilih perangkat:', $buttons ? ['inline_keyboard' => $buttons] : null);
             return;
         }
-        if (str_starts_with($action, 'summon_wifi:')) {
-            $id = base64_decode(substr($action, 12), true);
-            if ($id) {
-                (new GenieAcsClient())->refreshObject($id, 'InternetGatewayDevice.LANDevice.1', true);
-                $this->send($chatId, '📶 Permintaan refresh WiFi berhasil dikirim ke GenieACS.');
+        if (str_starts_with($action, 'summon_wifi:') || str_starts_with($action, 'summon:')) {
+            $isWifi = str_starts_with($action, 'summon_wifi:');
+            $encodedId = substr($action, $isWifi ? 12 : 7);
+            $id = base64_decode($encodedId, true);
+            if ($id === false || trim($id) === '') {
+                $this->send($chatId, '❌ Perintah refresh gagal: identitas perangkat tidak valid. Buka ulang detail ONT lalu coba lagi.');
+                return;
             }
-            return;
-        }
-        if (str_starts_with($action, 'summon:')) {
-            $id = base64_decode(substr($action, 7), true);
-            if ($id) {
-                (new GenieAcsClient())->refreshObject($id, '', true);
-                $this->send($chatId, '🔄 Permintaan SUMMON berhasil dikirim ke GenieACS.');
+
+            try {
+                $objectName = $isWifi ? 'InternetGatewayDevice.LANDevice.1' : '';
+                $result = (new GenieAcsClient())->refreshObject($id, $objectName, true);
+                $taskId = trim((string) ($result['taskId'] ?? ''));
+                $label = $isWifi ? 'refresh WiFi' : 'SUMMON seluruh parameter';
+                $message = '✅ Permintaan ' . $label . ' berhasil diterima GenieACS.';
+                if ($taskId !== '') {
+                    $message .= "\\nTask ID: <code>" . esc($taskId) . '</code>';
+                }
+                $message .= "\\nCatatan: permintaan diterima oleh GenieACS; perangkat perlu terhubung kembali agar proses refresh selesai.";
+                $this->send($chatId, $message);
+            } catch (\\Throwable $e) {
+                log_message('error', 'Telegram {action} failed for device {device}: {error}', [
+                    'action' => $isWifi ? 'Summon WiFi' : 'Summon',
+                    'device' => $id,
+                    'error' => $e->getMessage(),
+                ]);
+                $this->send($chatId, '❌ Gagal mengirim ' . ($isWifi ? 'refresh WiFi' : 'SUMMON') . ' ke GenieACS: ' . esc($e->getMessage()));
             }
             return;
         }
