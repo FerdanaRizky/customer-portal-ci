@@ -804,7 +804,13 @@ class AdminController extends BaseController
                 ?? $getConfiguredVirtual('temperature');
             $wanBridge = $getConfiguredVirtual('wanBridge');
             if ($wanBridge !== null && $wanBridge !== '') {
-                $wanItems[] = ['label' => 'WAN Bridge', 'value' => $wanBridge];
+                // WAN Bridge adalah Virtual Parameter ringkasan, bukan instance koneksi WAN.
+                // Simpan pada tab System agar tidak dirender sebagai kartu IP Connection kosong.
+                $systemItems[] = [
+                    'key' => 'wan_bridge',
+                    'label' => 'WAN Bridge',
+                    'value' => (string) $wanBridge,
+                ];
             }
 
             // Kredensial admin ONT mengikuti Vendor Profile yang dipilih untuk perangkat.
