@@ -554,7 +554,7 @@ final class TelegramWebhookController extends BaseController
 
                 $db->transCommit();
                 $lockAcquired = true;
-            } catch (\\Throwable $lockError) {
+            } catch (\Throwable $lockError) {
                 $db->transRollback();
                 throw $lockError;
             }
@@ -565,7 +565,7 @@ final class TelegramWebhookController extends BaseController
                 if ($existingTask !== null) {
                     $taskId = (string) $existingTask['_id'];
                     $message = '⏳ Permintaan refresh untuk ONT ini sudah ada di antrean GenieACS.' .
-                        ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '');
+                        ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '');
                     $keyboard = $taskId !== '' ? [
                         'inline_keyboard' => [[[
                             'text' => '🔎 Periksa Status SUMMON',
@@ -577,7 +577,7 @@ final class TelegramWebhookController extends BaseController
                 }
 
                 $result = $acs->refreshObject($id, $objectName, true);
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
