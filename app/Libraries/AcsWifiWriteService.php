@@ -47,20 +47,19 @@ final class AcsWifiWriteService
             $config = AcsWifiSecurityConfigResolver::resolve($configs, (int) $profile['id'], $productClass);
             $paths = array_filter(array_map('trim', explode(',', (string) ($config['password_parameter_path'] ?? ''))));
         } else {
-            $definition = $db->table('acs_parameter_definitions')->where('parameter_key', 'ssid_name')->get()->getRowArray();
-            if ($definition) {
-                $profileRows = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $profile['id'])
-                    ->where('parameter_definition_id', (int) $definition['id'])->where('is_active', 1)->get()->getResultArray();
-                $generic = $db->table('acs_vendor_profiles')->where('vendor_name', 'Default / Generic')->where('is_active', 1)->get()->getRowArray();
-                if ($generic && (int) $generic['id'] !== (int) $profile['id']) {
-                    $fallback = $db->table('acs_vendor_parameter_mappings')->where('vendor_profile_id', (int) $generic['id'])
-                        ->where('parameter_definition_id', (int) $definition['id'])->where('is_active', 1)->get()->getResultArray();
-                    if (!$profileRows || trim((string) ($profileRows[0]['parameter_path'] ?? '')) === '') $profileRows = $fallback;
-                }
-                foreach ($profileRows as $row) {
-                    foreach (explode(',', (string) ($row['parameter_path'] ?? '')) as $path) if (trim($path) !== '') $paths[] = trim($path);
-                }
+            $profilePaths = json_decode((string) ($profile['parameter_paths'] ?? ''), true);
+            $profilePaths = is_array($profilePaths) ? $profilePaths : [];
+            $configured = trim((string) ($profilePaths['ssid_name'] ?? ''));
+            if ($configured === '') {
+                $generic = $db->table('acs_vendor_profiles')
+                    ->where('vendor_name', 'Default / Generic')->where('is_active', 1)->get()->getRowArray();
+                $genericPaths = is_array($generic)
+                    ? json_decode((string) ($generic['parameter_paths'] ?? ''), true)
+                    : [];
+                $configured = is_array($genericPaths) ? trim((string) ($genericPaths['ssid_name'] ?? '')) : '';
             }
+            $paths = $configured === '' ? [] : array_values(array_filter(array_map('trim', explode(',', $configured))));
+
         }
         $paths = array_values(array_unique($paths));
         if (!$paths) throw new \RuntimeException('Parameter ' . $field . ' belum dikonfigurasi pada Vendor Profile / WiFi Security Config.');
