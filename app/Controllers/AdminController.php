@@ -506,8 +506,11 @@ class AdminController extends BaseController
             foreach ($flat as $path => $value) {
                 // Parameter VLAN pada sejumlah vendor berada di level WANConnectionDevice,
                 // bukan di dalam WANIPConnection/WANPPPConnection.
-                if (preg_match('/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(\\d+)\\.([^.]*)$/i', (string) $path, $parentMatch)) {
-                    $wanConnectionDeviceFields[$parentMatch[1] . ':' . $parentMatch[2]][$parentMatch[3]] = $value;
+                if (preg_match('/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(.+)$/i', (string) $path, $parentMatch)
+                    && !preg_match('/^WAN(?:IP|PPP)Connection\\./i', $parentMatch[2])) {
+                    $parentSegments = explode('.', $parentMatch[2]);
+                    $parentLeaf = (string) end($parentSegments);
+                    $wanConnectionDeviceFields[$parentMatch[1]][$parentLeaf] = $value;
                 }
                 if (!preg_match(
                     '/(?:^|\\.)WANConnectionDevice\\.(\\d+)\\.(WAN(?:IP|PPP)Connection)\\.(\\d+)\\.(.+)$/i',
@@ -521,7 +524,7 @@ class AdminController extends BaseController
                 $instanceKey = $connectionType . ':' . $match[1] . ':' . $match[3];
                 $wanConnectionGroups[$instanceKey]['kind'] = $connectionType;
                 $wanConnectionGroups[$instanceKey]['wan_device_index'] = $match[1];
-                $wanConnectionGroups[$instanceKey]['connection_device_index'] = $match[2];
+                $wanConnectionGroups[$instanceKey]['connection_device_index'] = $match[1];
                 $wanConnectionGroups[$instanceKey]['name'] = $match[1] . '_' . $match[2] . '_' . $match[3];
                 $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
             }
@@ -642,8 +645,7 @@ class AdminController extends BaseController
             foreach ($wanConnectionGroups as $group) {
                 // Gabungkan parameter milik koneksi dan parent WANConnectionDevice agar VLAN
                 // vendor seperti X_CT-COM_WANEponLinkConfig.VLANIDMark ikut dapat dibaca.
-                $parentKey = (string) ($group['wan_device_index'] ?? '') . ':' .
-                    (string) ($group['connection_device_index'] ?? '');
+                $parentKey = (string) ($group['connection_device_index'] ?? '');
                 $source = array_merge(
                     $wanConnectionDeviceFields[$parentKey] ?? [],
                     $group['fields'] ?? []
