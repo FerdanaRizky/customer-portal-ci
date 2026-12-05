@@ -283,7 +283,7 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
    </div>
    <div class="dd-card-head" id="deviceTabHeading" hidden><h2 id="deviceTabTitle">SSID Configuration</h2><button class="dd-btn summon" type="button" data-device-action="refresh">▣ Summon</button></div>
    <div class="dd-tab-panel" data-device-panel="wan" hidden>
-    <div class="dd-section-heading"><h3>WAN Connections</h3><div class="dd-inline-actions"><button class="dd-btn add-wan" type="button" aria-disabled="true">＋ Add WAN</button><button class="dd-btn summon" type="button" aria-disabled="true">⟳ Summon</button></div></div>
+    <div class="dd-section-heading"><h3>WAN Connections</h3><div class="dd-inline-actions"><button class="dd-btn summon" type="button" aria-disabled="true">⟳ Summon</button></div></div>
     <?php
       $wanIpItems = array_values(array_filter($wanItems, static fn($item) => strtoupper((string) ($item['kind'] ?? 'IP')) === 'IP'));
       $wanPppItems = array_values(array_filter($wanItems, static fn($item) => strtoupper((string) ($item['kind'] ?? '')) === 'PPP'));
@@ -337,10 +337,6 @@ $activeCount = isset($device['active_device_count']) && is_numeric($device['acti
           echo '</div>';
           if (!empty($entry['management'])) {
             echo '<div class="dd-notice">ⓘ TR-069 Management Interface<br><span>This connection is reserved for device management and cannot be modified or assigned to interfaces.</span></div>';
-          } elseif ($kind === 'PPP') {
-            // Interface Bindings disembunyikan dari Device Detail karena data binding
-            // belum konsisten tersedia pada seluruh vendor/firmware ONT.
-            echo '<div class="dd-wan-footer"><div class="dd-inline-actions"><button class="dd-btn danger" type="button" aria-disabled="true">▣ Delete</button><button class="dd-btn" type="button" aria-disabled="true">✎ Edit Configuration</button></div></div>';
           }
           echo '</article>';
         }
