@@ -439,14 +439,24 @@ const request=async(path,method='GET',body=null)=>{
 const number=(v,d=5)=>Number(v||0).toFixed(d);
 const getOntRxPower=node=>{
  const device=dev(node);
- const raw=device?.rx_power??node.genieacs_rx_power??node.rx_power??'';
- const match=String(raw).replace(',','.').match(/-?\d+(?:\.\d+)?/);
- if(!match)return null;
- let value=Number(match[0]);
- if(value>0&&value<=50)value=-value;
- return Number.isFinite(value)?value:null;
+ // Nilai dari device overlay bisa berupa string kosong; jangan biarkan nilai
+ // kosong menghentikan fallback ke GenieACS overlay atau data node tersimpan.
+ const candidates=[device?.rx_power,node.genieacs_rx_power,node.rx_power];
+ for(const raw of candidates){
+  if(raw===null||raw===undefined||String(raw).trim()==='')continue;
+  const match=String(raw).replace(',','.').match(/-?\\d+(?:\\.\\d+)?/);
+  if(!match)continue;
+  let value=Number(match[0]);
+  if(value>0&&value<=50)value=-value;
+  if(Number.isFinite(value))return value;
+ }
+ return null;
 };
-const getRxPowerRanges=()=>({excellent:Number(data.rx_power_ranges?.excellent??-25),fair:Number(data.rx_power_ranges?.fair??-26)});
+const getRxPowerRanges=()=>{
+ const excellent=Number(data.rx_power_ranges?.excellent??-25);
+ const fair=Number(data.rx_power_ranges?.fair??-26);
+ return {excellent:Number.isFinite(excellent)?excellent:-25,fair:Number.isFinite(fair)?fair:-26};
+};
 const getOntRxColor=node=>{
  const rx=getOntRxPower(node),ranges=getRxPowerRanges();
  if(rx===null||!Number.isFinite(rx))return '#64748b';
