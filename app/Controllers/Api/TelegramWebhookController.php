@@ -475,7 +475,7 @@ final class TelegramWebhookController extends BaseController
         }
         if (str_starts_with($action, 'wifimenu:')) {
             $id = base64_decode(substr($action, 9), true);
-            if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id, true);
+            if ($id !== false && $id !== '') $this->showWifiMenu($chatId, $id);
             return;
         }
         if ($action === 'wificonfirm') {
@@ -659,12 +659,66 @@ final class TelegramWebhookController extends BaseController
         ];
         $this->send($chatId, $text, ['inline_keyboard' => $keyboard]);
 
-        // Keep the device detail view clean. Show WiFi edit choices only after
-        // the user explicitly opens Edit WiFi.
-        if ($showWifiMenu && $ssidButtons) {
-            $this->send($chatId, "✏️ <b>Edit WiFi</b>\n\nSelect an SSID and choose the field you want to change:", ['inline_keyboard' => $ssidButtons]);
-        } elseif ($showWifiMenu) {
-            $this->send($chatId, '📶 No WiFi SSID configuration is available for this device.');
+    }
+
+    /**
+     * Send only the WiFi edit menu. Do not resend Device Detail when the
+     * user taps Edit WiFi; this keeps the Telegram conversation concise.
+     */
+    private function showWifiMenu(string $chatId, string $deviceId): void
+    {
+        $query = rawurlencode(json_encode(['_id' => $deviceId], JSON_THROW_ON_ERROR));
+        $rows = (new GenieAcsClient())->request(
+            'GET',
+            'devices/?query=' . $query . '&projection=_id,InternetGatewayDevice.LANDevice,Device.WiFi&limit=1'
+        );
+        $device = $rows[0] ?? null;
+        if (!$device) {
+            $this->send($chatId, '❌ Device not found in GenieACS.');
+            return;
         }
+
+        $buttons = [];
+        $legacy = $device['InternetGatewayDevice']['LANDevice'] ?? [];
+        foreach ($legacy as $lanData) {
+            foreach (($lanData['WLANConfiguration'] ?? []) as $index => $ssidData) {
+                if (!is_array($ssidData) || !is_numeric($index)) continue;
+                $name = trim((string) $this->value($ssidData, 'SSID', ''));
+                if ($name === '') continue;
+                $buttons[] = [[
+                    'text' => '✏️ ' . mb_substr($name, 0, 24) . ' (SSID ' . $index . ')',
+                    'callback_data' => $this->callbackData('wififield:' . base64_encode($deviceId) . ':wlan:' . $index . ':ssid_name')
+                ]];
+                $buttons[] = [[
+                    'text' => '🔐 Password SSID ' . $index,
+                    'callback_data' => $this->callbackData('wififield:' . base64_encode($deviceId) . ':wlan:' . $index . ':ssid_password')
+                ]];
+            }
+        }
+
+        foreach (($device['Device']['WiFi']['SSID'] ?? []) as $index => $ssidData) {
+            if (!is_array($ssidData) || !is_numeric($index)) continue;
+            $name = trim((string) $this->value($ssidData, 'SSID', ''));
+            if ($name === '') continue;
+            $buttons[] = [[
+                'text' => '✏️ ' . mb_substr($name, 0, 24) . ' (TR-181 ' . $index . ')',
+                'callback_data' => $this->callbackData('wififield:' . base64_encode($deviceId) . ':wifi:' . $index . ':ssid_name')
+            ]];
+            $buttons[] = [[
+                'text' => '🔐 Password TR-181 ' . $index,
+                'callback_data' => $this->callbackData('wififield:' . base64_encode($deviceId) . ':wifi:' . $index . ':ssid_password')
+            ]];
+        }
+
+        if (!$buttons) {
+            $this->send($chatId, '📶 No WiFi SSID configuration is available for this device.');
+            return;
+        }
+
+        $this->send(
+            $chatId,
+            "✏️ <b>Edit WiFi</b>\n\nSelect an SSID and choose the field you want to change:",
+            ['inline_keyboard' => $buttons]
+        );
     }
 }
