@@ -803,7 +803,15 @@ class AdminController extends BaseController
                 'userPassword' => 'VirtualParameters.userPassword',
             ];
             $configuredVirtual = json_decode((string) $configStore->get('genieacs_virtual_parameters', ''), true);
-            $configuredVirtual = is_array($configuredVirtual) ? array_merge($virtualDefaults, $configuredVirtual) : $virtualDefaults;
+            $configuredVirtual = is_array($configuredVirtual) ? $configuredVirtual : [];
+            // Vendor Profile overrides Default / Generic; explicitly saved ACS Virtual Parameters
+            // remain the final compatibility fallback for profiles without a configured path.
+            foreach (['pppoe','wanBridge','rxPower','temperature','activeDevices','superAdmin','superPassword','userAdmin','userPassword'] as $virtualKey) {
+                $vendorPath = trim((string) ($profilePaths[$virtualKey] ?? ''));
+                $genericPath = trim((string) ($genericPaths[$virtualKey] ?? ''));
+                $globalPath = trim((string) ($configuredVirtual[$virtualKey] ?? ''));
+                $configuredVirtual[$virtualKey] = $vendorPath !== '' ? $vendorPath : ($genericPath !== '' ? $genericPath : $globalPath);
+            }
             $getConfiguredVirtual = static function (string $key) use ($flat, $virtualFlat, $configuredVirtual) {
                 $path = trim((string) ($configuredVirtual[$key] ?? ''));
                 if ($path === '') return null;
