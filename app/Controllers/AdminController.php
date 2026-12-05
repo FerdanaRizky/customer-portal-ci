@@ -518,42 +518,54 @@ class AdminController extends BaseController
                 $wanConnectionGroups[$instanceKey]['fields'][$match[4]] = $value;
             }
 
-            $wanConfigStore = new \App\Libraries\ConfigStore();
-            $wanParameterDefaults = [
-                'name' => 'Name',
-                'vlan' => 'X_CT-COM_VLANID,X_HW_VLAN,VLANID,VLANIdentifier',
-                'ipAddress' => 'ExternalIPAddress',
-                'username' => 'Username',
-                'service' => 'X_CT-COM_ServiceList,X_HW_SERVICELIST,X_CT-COM_ServiceName',
-                'type' => 'ConnectionType',
-                'nat' => 'NATEnabled',
-                'status' => 'ConnectionStatus',
-                'lanBindings' => 'X_CT-COM_LANBIND,X_HW_LANBIND,X_CT-COM_LANInterface,X_CT-COM_LANBinding',
-                'wifiBindings' => 'X_CT-COM_WLANBIND,X_HW_WLANBIND,X_CT-COM_WLANInterface,X_CT-COM_WLANBinding',
+            // Seluruh path WAN mengikuti Vendor Profile yang cocok dengan perangkat.
+            // Jika path vendor kosong, gunakan path pada Default / Generic.
+            // Tidak ada alias parameter vendor/TR-069 yang ditanam sebagai fallback PHP.
+            $wanPathKeys = [
+                'name' => 'wan_name',
+                'vlan' => 'wan_vlan',
+                'ipAddress' => 'wan_ip_address',
+                'username' => 'wan_username',
+                'service' => 'wan_service',
+                'type' => 'wan_connection_type',
+                'nat' => 'wan_nat',
+                'status' => 'wan_status',
+                'lanBindings' => 'wan_lan_bindings',
+                'wifiBindings' => 'wan_wifi_bindings',
             ];
-            $wanParameterConfig = json_decode(
-                (string) $wanConfigStore->get('genieacs_wan_parameters', ''),
-                true
-            );
-            $wanParameterConfig = is_array($wanParameterConfig)
-                ? array_merge($wanParameterDefaults, $wanParameterConfig)
-                : $wanParameterDefaults;
+            $wanAliases = static function (string $key) use (
+                $wanPathKeys,
+                $profilePaths,
+                $genericPaths,
+                $vendorProfile,
+                $genericProfile
+            ): array {
+                $pathKey = $wanPathKeys[$key] ?? '';
+                $configured = trim((string) ($profilePaths[$pathKey] ?? ''));
+                if ($configured === '') {
+                    $configured = trim((string) ($genericPaths[$pathKey] ?? ''));
+                }
 
-            // Konfigurasi khusus profil vendor mengoverride alias WAN global ACS.
-            if ($vendorProfile) {
-                if (!empty($vendorProfile['service_list_path'])) {
-                    $wanParameterConfig['service'] = $vendorProfile['service_list_path'];
+                // Pertahankan tiga field WAN yang sudah tersedia pada form Vendor Profile.
+                if ($configured === '' && $key === 'service') {
+                    $configured = trim((string) ($vendorProfile['service_list_path'] ?? ''));
+                    if ($configured === '') $configured = trim((string) ($genericProfile['service_list_path'] ?? ''));
+                } elseif ($configured === '' && $key === 'lanBindings') {
+                    $configured = trim((string) ($vendorProfile['lan_binding_path'] ?? ''));
+                    if ($configured === '') $configured = trim((string) ($genericProfile['lan_binding_path'] ?? ''));
+                } elseif ($configured === '' && $key === 'vlan') {
+                    $configured = trim((string) ($vendorProfile['vlan_id_path'] ?? ''));
+                    if ($configured === '') $configured = trim((string) ($genericProfile['vlan_id_path'] ?? ''));
                 }
-                if (!empty($vendorProfile['lan_binding_path'])) {
-                    $wanParameterConfig['lanBindings'] = $vendorProfile['lan_binding_path'];
+
+                $paths = array_values(array_filter(array_map('trim', explode(',', $configured))));
+                $aliases = [];
+                foreach ($paths as $path) {
+                    $segments = explode('.', trim($path, '.'));
+                    $leaf = trim((string) end($segments));
+                    if ($leaf !== '' && $leaf !== '*') $aliases[] = $leaf;
                 }
-                if (!empty($vendorProfile['vlan_id_path'])) {
-                    $wanParameterConfig['vlan'] = $vendorProfile['vlan_id_path'];
-                }
-            }
-            $wanAliases = static function (string $key) use ($wanParameterConfig): array {
-                $raw = (string) ($wanParameterConfig[$key] ?? '');
-                return array_values(array_filter(array_map('trim', explode(',', $raw))));
+                return array_values(array_unique($aliases));
             };
             $readWanParameter = static function (array $source, array $aliases) {
                 foreach ($aliases as $alias) {
