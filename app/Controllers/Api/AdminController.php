@@ -3580,7 +3580,7 @@ class AdminController extends BaseController
                         }
                     }
                     $deviceInfoForProfile = $device['InternetGatewayDevice']['DeviceInfo'] ?? $device['Device']['DeviceInfo'] ?? [];
-                    $vendorProfile = \\App\\Libraries\\AcsVendorProfileResolver::resolve(
+                    $vendorProfile = \App\Libraries\AcsVendorProfileResolver::resolve(
                         $vendorProfiles,
                         $read($deviceInfoForProfile['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         $read($deviceInfoForProfile['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
