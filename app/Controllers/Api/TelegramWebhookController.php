@@ -464,7 +464,7 @@ final class TelegramWebhookController extends BaseController
                 } else {
                     $this->send($chatId, 'ℹ️ Status task tidak dikenali: ' . esc($status));
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Telegram task status check failed for {device}: {error}', [
                     'device' => $deviceId,
                     'error' => $e->getMessage(),
