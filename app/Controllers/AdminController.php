@@ -709,7 +709,12 @@ class AdminController extends BaseController
                 // Hindari kartu kosong untuk instance WAN yang tidak mempunyai data ringkasan.
                 $hasConnectionData = count(array_filter(
                     $summary,
-                    static fn($value) => $value !== null && trim((string) $value) !== ''
+                    static function ($value): bool {
+                        if ($value === null || !is_scalar($value)) return false;
+                        $normalized = strtolower(trim((string) $value));
+                        return $normalized !== ''
+                            && !in_array($normalized, ['n/a', 'na', 'null', 'none', 'unknown', '-', '--'], true);
+                    }
                 )) > 0;
                 if (!$hasConnectionData && !$lanBindings && !$wifiBindings) continue;
 
