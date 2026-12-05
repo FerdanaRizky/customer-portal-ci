@@ -521,42 +521,47 @@ final class TelegramWebhookController extends BaseController
             ], JSON_UNESCAPED_SLASHES);
             $lockAcquired = false;
 
-            // Atomic insert on unique settings.setting_key; duplicate callbacks
-            // cannot both pass this gate, even across separate PHP workers.
-            try {
-                $db->table('settings')->insert([
-                    'setting_key' => $lockKey,
-                    'setting_value' => $lockValue,
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-                $lockAcquired = true;
-            } catch (\Throwable $lockError) {
-                $existingLock = $db->table('settings')
-                    ->select('setting_value')
-                    ->where('setting_key', $lockKey)
-                    ->get()
-                    ->getRowArray();
-                $lock = json_decode((string) ($existingLock['setting_value'] ?? ''), true);
-                if (is_array($lock) && (int) ($lock['expires'] ?? 0) <= time()) {
-                    $db->table('settings')
-                        ->where('setting_key', $lockKey)
-                        ->where('setting_value', (string) ($existingLock['setting_value'] ?? ''))
-                        ->delete();
-                    try {
-                        $db->table('settings')->insert([
-                            'setting_key' => $lockKey,
-                            'setting_value' => $lockValue,
-                            'updated_at' => date('Y-m-d H:i:s'),
-                        ]);
-                        $lockAcquired = true;
-                    } catch (\Throwable $retryError) {
-                        $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
-                        return;
-                    }
-                } else {
+            // Atomically claim the per-device request slot using the unique
+            // setting_key index. This works across concurrent PHP workers.
+            $existingLock = $db->table('settings')
+                ->select('setting_value')
+                ->where('setting_key', $lockKey)
+                ->get()
+                ->getRowArray();
+
+            if ($existingLock) {
+                $oldLock = json_decode((string) ($existingLock['setting_value'] ?? ''), true);
+                if (is_array($oldLock) && (int) ($oldLock['expires'] ?? 0) > time()) {
                     $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
                     return;
                 }
+
+                $updated = $db->table('settings')
+                    ->where('setting_key', $lockKey)
+                    ->where('setting_value', (string) ($existingLock['setting_value'] ?? ''))
+                    ->update([
+                        'setting_value' => $lockValue,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                $lockAcquired = $updated && $db->affectedRows() > 0;
+            } else {
+                try {
+                    $db->table('settings')->insert([
+                        'setting_key' => $lockKey,
+                        'setting_value' => $lockValue,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]);
+                    $lockAcquired = true;
+                } catch (\\Throwable $lockError) {
+                    // A concurrent request may have inserted the unique key.
+                    $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
+                    return;
+                }
+            }
+
+            if (!$lockAcquired) {
+                $this->send($chatId, '⏳ Permintaan refresh untuk ONT ini sedang diproses. Tunggu sebentar sebelum mencoba lagi.');
+                return;
             }
 
             try {
@@ -565,7 +570,7 @@ final class TelegramWebhookController extends BaseController
                 if ($existingTask !== null) {
                     $taskId = (string) $existingTask['_id'];
                     $message = '⏳ Permintaan refresh untuk ONT ini sudah ada di antrean GenieACS.' .
-                        ($taskId !== '' ? "\nTask ID: <code>" . esc($taskId) . '</code>' : '');
+                        ($taskId !== '' ? "\\nTask ID: <code>" . esc($taskId) . '</code>' : '');
                     $keyboard = $taskId !== '' ? [
                         'inline_keyboard' => [[[
                             'text' => '🔎 Periksa Status SUMMON',
@@ -577,7 +582,7 @@ final class TelegramWebhookController extends BaseController
                 }
 
                 $result = $acs->refreshObject($id, $objectName, true);
-            } catch (\Throwable $e) {
+            } catch (\\Throwable $e) {
                 log_message('error', 'GenieACS {action} request failed for device {device}: {error}', [
                     'action' => $isWifi ? 'Summon WiFi' : 'Summon',
                     'device' => $id,
