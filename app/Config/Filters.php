@@ -22,6 +22,9 @@ class Filters extends BaseFilters
         // API responses must remain pure JSON. The Debug Toolbar appends HTML
         // to responses and breaks JSON parsing for fetch() clients.
         'after'  => [
+            // Tambahkan header keamanan ke seluruh respons, termasuk API JSON.
+            'secureheaders',
+            // Toolbar appends HTML; exclude JSON API responses.
             'toolbar' => ['except' => ['api/*']],
         ],
     ];

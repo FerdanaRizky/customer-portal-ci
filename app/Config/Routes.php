@@ -56,6 +56,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->post('admin/management', 'Api\\AdminController::adminManagementCreate');
     $routes->put('admin/management/(:num)', 'Api\\AdminController::adminManagementUpdate/$1');
     $routes->get('admin/health', 'Api\\AdminController::health');
+    $routes->get('admin/genieacs/test', 'Api\\AdminController::testGenieacsConnection');
     $routes->get('admin/monitoring/metrics', 'Api\\AdminController::monitoringMetrics');
     $routes->get('admin/monitoring/application-logs', 'Api\\AdminController::applicationLogs');
     $routes->get('admin/settings', 'Api\\AdminController::settings');

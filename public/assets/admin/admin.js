@@ -1472,7 +1472,7 @@ async function checkGenieacsConnection(){
  if(button)button.disabled=true;
  setSettingsConnectionBadge('genieacsConnectionStatus','is-checking','Memeriksa...');
  try{
-  const health=await api('/api/admin/health');
+  const health=await api('/api/admin/genieacs/test');
   const connected=health.checks?.genieacs?.status==='healthy';
   setSettingsConnectionBadge('genieacsConnectionStatus',connected?'is-connected':'is-disconnected',connected?'Terhubung':'Terputus');
  }catch(error){

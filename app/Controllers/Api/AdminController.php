@@ -3093,6 +3093,48 @@ class AdminController extends BaseController
      * Hanya mengembalikan status dan durasi; tidak pernah mengirim kredensial
      * atau data perangkat ke browser.
      */
+    /**
+     * Tes koneksi GenieACS secara terpisah dari pemeriksaan seluruh sistem.
+     * Endpoint ini dipakai halaman Pengaturan agar tes GenieACS tidak ikut
+     * menunggu layanan GOWA.
+     */
+    public function testGenieacsConnection()
+    {
+        if ($r = $this->guard()) {
+            return $r;
+        }
+
+        // Lepaskan session sebelum request jaringan agar worker lain tidak tertahan.
+        session()->close();
+
+        $started = hrtime(true);
+
+        try {
+            (new GenieAcsClient())->request(
+                'GET',
+                'devices/?query=%7B%7D&projection=_id&limit=1'
+            );
+
+            $status = 'healthy';
+            $message = 'API GenieACS merespons.';
+        } catch (\\Throwable $e) {
+            log_message('error', 'Tes koneksi GenieACS gagal.');
+            $status = 'down';
+            $message = 'API GenieACS tidak dapat diakses atau belum dikonfigurasi.';
+        }
+
+        return $this->json([
+            'success' => true,
+            'checks' => [
+                'genieacs' => [
+                    'status' => $status,
+                    'message' => $message,
+                    'durationMs' => (int) round((hrtime(true) - $started) / 1e6),
+                ],
+            ],
+        ]);
+    }
+
     public function health()
     {
         if ($r = $this->guard()) {
