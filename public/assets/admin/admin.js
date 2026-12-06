@@ -2818,14 +2818,14 @@ async function loadDashboardOntDistribution() {
         });
         const overall = {name:'Seluruh perangkat GenieACS',online:0,offline:0};
         const odpGroups = new Map();
-        const vendorGroups = new Map();
+        const productClassGroups = new Map();
         devices.forEach(device => {
             const isOnline = String(device.status).toLowerCase() === 'online';
             if (isOnline) overall.online++; else overall.offline++;
-            const vendor = String(device.vendor_name || device.manufacturer || 'Belum teridentifikasi').trim() || 'Belum teridentifikasi';
-            if (!vendorGroups.has(vendor)) vendorGroups.set(vendor,{name:vendor,online:0,offline:0});
-            const vendorGroup = vendorGroups.get(vendor);
-            if (isOnline) vendorGroup.online++; else vendorGroup.offline++;
+            const productClass = String(device.product_class || 'Belum teridentifikasi').trim() || 'Belum teridentifikasi';
+            if (!productClassGroups.has(productClass)) productClassGroups.set(productClass,{name:productClass,online:0,offline:0});
+            const productClassGroup = productClassGroups.get(productClass);
+            if (isOnline) productClassGroup.online++; else productClassGroup.offline++;
             const mapNode = nodeByDevice.get(String(device.device_id || ''));
             let odpName = 'Belum terhubung ke ODP';
             if (mapNode && mapNode.parent_id) {
@@ -2836,7 +2836,7 @@ async function loadDashboardOntDistribution() {
                 odpName = 'ONT tanpa ODP';
             }
             device._dashboardOdp = odpName;
-            device._dashboardVendor = vendor;
+            device._dashboardProductClass = productClass;
             if (!odpGroups.has(odpName)) odpGroups.set(odpName,{name:odpName,online:0,offline:0});
             const odpGroup = odpGroups.get(odpName);
             if (isOnline) odpGroup.online++; else odpGroup.offline++;
@@ -2844,13 +2844,13 @@ async function loadDashboardOntDistribution() {
         dashboardOntDistributionDevices = devices;
         dashboardOntRenderBars('dashboardOntGenieacs', [overall], 'all');
         dashboardOntRenderBars('dashboardOntByOdp', [...odpGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)), 'odp');
-        dashboardOntRenderBars('dashboardOntByVendor', [...vendorGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)), 'vendor');
+        dashboardOntRenderBars('dashboardOntByProductClass', [...productClassGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)), 'productClass');
         const linkedCount = devices.filter(device => nodeByDevice.has(String(device.device_id || ''))).length;
         $('dashboardOntSource').textContent = 'Sumber: GenieACS · ' + devices.length + ' perangkat · ' + linkedCount + ' terhubung ke node ONT Mapping Area · ' + (devices.length-linkedCount) + ' belum terhubung';
         if (message) message.textContent = 'Data berhasil diperbarui · ' + new Date().toLocaleString('id-ID');
     } catch (error) {
         $('dashboardOntSource').textContent = 'Data GenieACS belum dapat dibaca.';
-        ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByVendor'].forEach(id => {
+        ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByProductClass'].forEach(id => {
             const target = $(id);
             if (target) target.replaceChildren();
         });
@@ -2866,11 +2866,11 @@ const dashboardOntDistributionElement = document.getElementById('dashboardOntDis
 function openDashboardOntModal(groupType, groupName) {
     const filtered = dashboardOntDistributionDevices.filter(device => {
         if (groupType === 'odp') return device._dashboardOdp === groupName;
-        if (groupType === 'vendor') return device._dashboardVendor === groupName;
+        if (groupType === 'productClass') return device._dashboardProductClass === groupName;
         return true;
     });
     const title = groupType === 'odp' ? 'ODP: ' + groupName
-        : groupType === 'vendor' ? 'Vendor: ' + groupName
+        : groupType === 'productClass' ? 'Product Class: ' + groupName
         : 'Seluruh ONT GenieACS';
     $('dashboardOntModalTitle').textContent = title;
     $('dashboardOntModalSubtitle').textContent = 'Daftar perangkat sesuai kelompok diagram';
@@ -2928,7 +2928,7 @@ if (dashboardOntDistributionElement && dashboardOntModalElement) {
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !dashboardOntModalElement.hidden) closeDashboardOntModal();
     });
-    ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByVendor'].forEach(id => {
+    ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByProductClass'].forEach(id => {
         const target = $(id);
         target.addEventListener('click', event => {
             const row = event.target.closest('[data-ont-group-type]');
