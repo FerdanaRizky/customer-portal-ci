@@ -74,7 +74,7 @@ COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
 if [[ -z "$COMPOSER_BIN" && -x /www/server/php/84/bin/composer ]]; then COMPOSER_BIN="/www/server/php/84/bin/composer"; fi
 [[ -n "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer lalu jalankan ulang: bash install.sh"
 "$COMPOSER_BIN" --version >/dev/null 2>&1 || die "Composer tidak dapat dijalankan."
-COMPOSER_RUNTIME_VERSION="$("$COMPOSER_BIN" -vvv about 2>&1 | sed -nE 's/.*with PHP ([0-9]+\\.[0-9]+\\.[0-9]+).*/\\1/p' | head -n 1 || true)"
+COMPOSER_RUNTIME_VERSION="$("$COMPOSER_BIN" -vvv about 2>&1 | sed -nE 's/.*with PHP ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)"
 if [[ -n "$COMPOSER_RUNTIME_VERSION" ]]; then
   "$PHP_BIN" -r 'exit(version_compare($argv[1], "8.3.0", ">=") ? 0 : 1);' "$COMPOSER_RUNTIME_VERSION" || die "Composer berjalan menggunakan PHP $COMPOSER_RUNTIME_VERSION. Gunakan Composer dengan PHP 8.3+ yang sama dengan PHP_BIN."
 fi
@@ -157,10 +157,10 @@ $data = is_string($body) ? json_decode($body, true) : null;
 $status = is_array($data) && is_array($data["results"] ?? null) ? $data["results"] : $data;
 $loggedIn = is_array($status) && filter_var($status["is_logged_in"] ?? false, FILTER_VALIDATE_BOOLEAN);
 if (!is_string($body) || $http < 200 || $http >= 300 || !is_array($data) || !$loggedIn) {
-    fwrite(STDERR, "GOWA tidak dapat diverifikasi atau device belum login (HTTP " . $http . "). Pastikan URL, Basic Auth, dan device ID benar serta sesi WhatsApp sudah login.\\n");
+    fwrite(STDERR, "GOWA tidak dapat diverifikasi atau device belum login (HTTP " . $http . "). Pastikan URL, Basic Auth, dan device ID benar serta sesi WhatsApp sudah login.\n");
     exit(1);
 }
-echo "GOWA device aktif dan sudah login.\\n";
+echo "GOWA device aktif dan sudah login.\n";
 ' || die "GOWA wajib aktif sebelum login superadmin pertama. Perbaiki konfigurasi GOWA lalu jalankan ulang installer."
 
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
