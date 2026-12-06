@@ -24,5 +24,5 @@ class Migrations extends BaseConfig
     /**
      * Prevent concurrent migration processes.
      */
-    public bool $lock = false;
+    public bool $lock = true;
 }
