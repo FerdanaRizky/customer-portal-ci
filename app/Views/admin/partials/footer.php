@@ -1,5 +1,5 @@
 </main>
-<script src="<?= base_url('assets/admin/admin.js') . '?v=20261206-network-map-fiber-mobile-v2' ?>"></script>
+<script src="<?= base_url('assets/admin/admin.js') . '?v=20261206-network-map-fiber-svg-v5' ?>"></script>
 <script>
 (function(){
  const sidebar=document.getElementById('adminSidebar');
