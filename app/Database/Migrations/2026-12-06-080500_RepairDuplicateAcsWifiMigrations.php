@@ -25,10 +25,6 @@ class RepairDuplicateAcsWifiMigrations extends Migration
                 'vlan_id_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
                 'http_wan_enable_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
                 'firewall_level_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
-                'super_admin_username_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
-                'super_admin_password_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
-                'user_admin_username_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
-                'user_admin_password_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
                 'parameter_paths' => ['type' => 'LONGTEXT', 'null' => true],
             ];
 
