@@ -43,7 +43,7 @@ class WhatsappGateway
 
             'deviceId' => $store->get(
                 'gowa_device_id',
-                $this->envValue('gowa.deviceId', '')
+                $this->envValue('gowa.deviceId', 'billing')
             ),
         ];
     }
