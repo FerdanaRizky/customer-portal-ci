@@ -387,7 +387,7 @@ final class TelegramWebhookController extends BaseController
             // show PPPoE username instead of exposing the device serial as label.
             $displayName = $name !== '' ? $name : ($pppoe !== '' && $pppoe !== '-' ? $pppoe : ($sn !== '' ? $sn : $id));
             $lines[] = [
-                'text' => ($isOffline ? '🔴 ' : '🟢 ') . mb_substr($displayName, 0, 38) . ($model !== '-' ? ' · ' . mb_substr($model, 0, 14) : ''),
+                'text' => ($isOffline ? '🔴 ' : '🟢 ') . '📱 ' . mb_substr($displayName, 0, 35) . ($model !== '-' ? ' · ' . mb_substr($model, 0, 14) : ''),
                 'callback_action' => 'device:' . base64_encode($id),
             ];
         }
@@ -412,7 +412,7 @@ final class TelegramWebhookController extends BaseController
         $buttons[] = [['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]];
 
         $title = $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>' : '📱 <b>ALL ONT DEVICES</b>';
-        $message = $title . "\n\n📊 " . ($offline ? 'Total Offline: ' : 'Total: ') . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\nSelect an ONT to view device details:";
+        $message = $title . "\n\n📊 " . ($offline ? 'Total Offline: ' : 'Total: ') . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\n🟢 Online  🔴 Offline\n\nSelect an ONT to view device details:";
         $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
     }
 
@@ -648,20 +648,27 @@ final class TelegramWebhookController extends BaseController
             }
             $vp = json_decode((string) (new ConfigStore())->get('genieacs_virtual_parameters', ''), true) ?: [];
             $pppoePath = (string) ($vp['pppoe'] ?? 'VirtualParameters.pppoeUsername2');
+            $thresholdConfig = json_decode((string) (new ConfigStore())->get('ont_refresh_intervals', ''), true) ?: [];
+            $onlineThreshold = max(60, (float) ($thresholdConfig['onlineThreshold'] ?? 10) * 60);
+            $deviceCount = 0;
             $buttons = [];
             foreach ($nodes as $node) {
                 $deviceId = trim((string) ($node['genieacs_device_id'] ?? ''));
                 if ($deviceId === '') continue;
+                $deviceCount++;
+                $deviceRow = $devicesById[$deviceId] ?? [];
                 $nodeName = trim((string) ($node['name'] ?? ''));
                 if ($nodeName === '') {
-                    $deviceRow = $devicesById[$deviceId] ?? [];
                     $nodeName = trim((string) $this->value($deviceRow, $pppoePath, ''));
                 }
                 if ($nodeName === '') $nodeName = $deviceId;
-                $buttons[] = [['text' => '📱 ' . mb_substr($nodeName, 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
+                $lastInform = strtotime((string) ($deviceRow['_lastInform'] ?? '')) ?: 0;
+                $isOffline = $lastInform === 0 || (time() - $lastInform) > $onlineThreshold;
+                $statusIcon = $isOffline ? '🔴' : '🟢';
+                $buttons[] = [['text' => $statusIcon . ' 📱 ' . mb_substr($nodeName, 0, 40), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
             }
             $buttons[] = [['text' => '⬅️ Back to ODP List', 'callback_data' => $this->callbackData('odp_list')]];
-            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . count($nodes) . '\n\nChoose a device to view details:', ['inline_keyboard' => $buttons]);
+            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . $deviceCount . '\n\n🟢 Online  🔴 Offline\n\nChoose a device to view details:', ['inline_keyboard' => $buttons]);
             return;
         }
         if (str_starts_with($action, 'reboot:')) {
