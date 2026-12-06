@@ -17,7 +17,7 @@ class HiosoClient
         $this->baseUrl = rtrim(
             trim((string) $store->get(
                 'hioso_url',
-                'http://pesonawifi.my.id:45126'
+                ''
             )),
             '/'
         );
