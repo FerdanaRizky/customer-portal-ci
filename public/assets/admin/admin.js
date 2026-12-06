@@ -2750,8 +2750,9 @@ async function loadDashboardOverview(){
 
 /* DASHBOARD ONT DISTRIBUTION: GenieACS + Network Map ODP + Vendor Profile */
 let dashboardOntDistributionLoading = false;
+let dashboardOntDistributionDevices = [];
 
-function dashboardOntRenderBars(targetId, groups) {
+function dashboardOntRenderBars(targetId, groups, groupType) {
     const target = $(targetId);
     if (!target) return;
     target.replaceChildren();
@@ -2764,7 +2765,12 @@ function dashboardOntRenderBars(targetId, groups) {
     }
     groups.forEach(item => {
         const row = document.createElement('div');
-        row.className = 'dashboard-ont-bar-row';
+        row.className = 'dashboard-ont-bar-row dashboard-ont-bar-clickable';
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.setAttribute('aria-label', 'Lihat daftar ONT: ' + item.name);
+        row.dataset.ontGroupType = groupType;
+        row.dataset.ontGroupName = groupType === 'all' ? '' : item.name;
         const heading = document.createElement('div');
         heading.className = 'dashboard-ont-bar-heading';
         const name = document.createElement('span');
@@ -2829,13 +2835,16 @@ async function loadDashboardOntDistribution() {
             } else if (mapNode) {
                 odpName = 'ONT tanpa ODP';
             }
+            device._dashboardOdp = odpName;
+            device._dashboardVendor = vendor;
             if (!odpGroups.has(odpName)) odpGroups.set(odpName,{name:odpName,online:0,offline:0});
             const odpGroup = odpGroups.get(odpName);
             if (isOnline) odpGroup.online++; else odpGroup.offline++;
         });
-        dashboardOntRenderBars('dashboardOntGenieacs', [overall]);
-        dashboardOntRenderBars('dashboardOntByOdp', [...odpGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)));
-        dashboardOntRenderBars('dashboardOntByVendor', [...vendorGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)));
+        dashboardOntDistributionDevices = devices;
+        dashboardOntRenderBars('dashboardOntGenieacs', [overall], 'all');
+        dashboardOntRenderBars('dashboardOntByOdp', [...odpGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)), 'odp');
+        dashboardOntRenderBars('dashboardOntByVendor', [...vendorGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)), 'vendor');
         const linkedCount = devices.filter(device => nodeByDevice.has(String(device.device_id || ''))).length;
         $('dashboardOntSource').textContent = 'Sumber: GenieACS · ' + devices.length + ' perangkat · ' + linkedCount + ' terhubung ke node ONT Mapping Area · ' + (devices.length-linkedCount) + ' belum terhubung';
         if (message) message.textContent = 'Data berhasil diperbarui · ' + new Date().toLocaleString('id-ID');
@@ -2853,6 +2862,87 @@ async function loadDashboardOntDistribution() {
 }
 
 const dashboardOntDistributionElement = document.getElementById('dashboardOntDistribution');
+
+function openDashboardOntModal(groupType, groupName) {
+    const filtered = dashboardOntDistributionDevices.filter(device => {
+        if (groupType === 'odp') return device._dashboardOdp === groupName;
+        if (groupType === 'vendor') return device._dashboardVendor === groupName;
+        return true;
+    });
+    const title = groupType === 'odp' ? 'ODP: ' + groupName
+        : groupType === 'vendor' ? 'Vendor: ' + groupName
+        : 'Seluruh ONT GenieACS';
+    $('dashboardOntModalTitle').textContent = title;
+    $('dashboardOntModalSubtitle').textContent = 'Daftar perangkat sesuai kelompok diagram';
+    const tbody = $('dashboardOntModalRows');
+    tbody.replaceChildren();
+    if (!filtered.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'otp-empty';
+        td.textContent = 'Tidak ada perangkat pada kelompok ini.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    } else {
+        filtered.forEach(device => {
+            const tr = document.createElement('tr');
+            const values = [
+                device.serial_number,
+                device.product_class,
+                device._dashboardVendor,
+                device._dashboardOdp,
+                device.status,
+                device.rx_power ? String(device.rx_power) + ' dBm' : '-',
+                device.last_inform ? new Date(device.last_inform).toLocaleString('id-ID') : '-'
+            ];
+            values.forEach((value, index) => {
+                const td = document.createElement('td');
+                if (index === 4) {
+                    const badge = document.createElement('span');
+                    badge.className = 'otp-status ' + (String(value).toLowerCase() === 'online' ? 'ok' : 'fail');
+                    badge.textContent = String(value || '-');
+                    td.appendChild(badge);
+                } else td.textContent = value === null || value === undefined || value === '' ? '-' : String(value);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+    }
+    $('dashboardOntModalCount').textContent = filtered.length + ' perangkat ONT';
+    $('dashboardOntModal').hidden = false;
+    document.body.classList.add('dashboard-ont-modal-open');
+    $('dashboardOntModalClose').focus();
+}
+function closeDashboardOntModal() {
+    $('dashboardOntModal').hidden = true;
+    document.body.classList.remove('dashboard-ont-modal-open');
+}
+const dashboardOntModalElement = document.getElementById('dashboardOntModal');
+if (dashboardOntModalElement && dashboardOntModalElement.parentElement !== document.body) {
+    document.body.appendChild(dashboardOntModalElement);
+}
+if (dashboardOntDistributionElement && dashboardOntModalElement) {
+    $('dashboardOntModalClose').addEventListener('click', closeDashboardOntModal);
+    dashboardOntModalElement.querySelectorAll('[data-close-ont-modal]').forEach(el => el.addEventListener('click', closeDashboardOntModal));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !dashboardOntModalElement.hidden) closeDashboardOntModal();
+    });
+    ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByVendor'].forEach(id => {
+        const target = $(id);
+        target.addEventListener('click', event => {
+            const row = event.target.closest('[data-ont-group-type]');
+            if (row) openDashboardOntModal(row.dataset.ontGroupType, row.dataset.ontGroupName || '');
+        });
+        target.addEventListener('keydown', event => {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-ont-group-type]')) {
+                event.preventDefault();
+                openDashboardOntModal(event.target.dataset.ontGroupType, event.target.dataset.ontGroupName || '');
+            }
+        });
+    });
+}
+
 if (dashboardOntDistributionElement) {
     $('dashboardOntDistributionRefresh').addEventListener('click', loadDashboardOntDistribution);
     loadDashboardOntDistribution();
