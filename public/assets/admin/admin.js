@@ -1905,6 +1905,7 @@ function updateLastInformLabels(){
  });
 }
 
+let customerSelectedIds=new Set();
 function renderCustomers(){
  const result=$('customerResult');
  const query=$('customerSearch').value.trim();
@@ -1932,7 +1933,9 @@ function renderCustomers(){
    const tag=item.phone
     ? '<span class="customer-tag">'+escapeOtpHtml(item.phone)+'</span>'
     : '<span class="customer-na">N/A</span>';
+   const checked=customerSelectedIds.has(String(item.id||''))?' checked':'';
    return '<tr>'+
+    '<td class="customer-select-cell"><input type="checkbox" class="customer-row-select" data-device-id="'+escapeOtpHtml(item.id||'')+'" aria-label="Pilih ONT" '+(!item.id?'disabled':'')+checked+'></td>'+
     '<td>'+tag+'</td>'+
     '<td><strong>'+escapeOtpHtml(item.model||'-')+'</strong></td>'+
     '<td>'+escapeOtpHtml(item.odp||'-')+'</td>'+
@@ -1955,9 +1958,10 @@ function renderCustomers(){
    '</tr>';
   }).join('');
   result.innerHTML='<div class="customer-table-wrap"><table class="customer-table customer-ont-table">'+
-   '<thead><tr><th>Tags</th><th>ProductClass</th><th>ODP</th><th>RxPower</th><th>Status</th><th>PPPoE</th><th>SSID</th><th>Device</th><th>WanBridge</th><th>Last Inform</th><th>Actions ⚙</th></tr></thead>'+
+   '<thead><tr><th class="customer-select-cell"><input type="checkbox" id="customerSelectAll" aria-label="Pilih semua ONT pada halaman ini"></th><th>Tags</th><th>ProductClass</th><th>ODP</th><th>RxPower</th><th>Status</th><th>PPPoE</th><th>SSID</th><th>Device</th><th>WanBridge</th><th>Last Inform</th><th>Actions ⚙</th></tr></thead>'+
    '<tbody>'+rows+'</tbody></table></div>';
  }
+ updateCustomerBulkActions();
  $('customerPrev').disabled=customerPage<=1;
  $('customerNext').disabled=!customerHasMore;
  $('customerPageInfo').textContent=String(customerPage);
@@ -2094,6 +2098,57 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!$('ontDeleteConfirmModal')?.hidden)closeOntDeleteConfirm(false);
 });
 
+function updateCustomerBulkActions(){
+ const ids=customerCache.map(item=>String(item.id||'')).filter(Boolean);
+ const selected=ids.filter(id=>customerSelectedIds.has(id));
+ if($('customerBulkActions'))$('customerBulkActions').hidden=selected.length===0;
+ if($('customerSelectedCount'))$('customerSelectedCount').textContent=String(selected.length);
+ const all=$('customerSelectAll');
+ if(all){all.checked=ids.length>0&&selected.length===ids.length;all.indeterminate=selected.length>0&&selected.length<ids.length;}
+}
+$('customerResult').addEventListener('change',event=>{
+ const checkbox=event.target.closest('input.customer-row-select');
+ if(checkbox){
+  const id=String(checkbox.dataset.deviceId||'');
+  if(id){if(checkbox.checked)customerSelectedIds.add(id);else customerSelectedIds.delete(id);}
+  updateCustomerBulkActions();return;
+ }
+ if(event.target.id==='customerSelectAll'){
+  customerCache.forEach(item=>{const id=String(item.id||'');if(id){if(event.target.checked)customerSelectedIds.add(id);else customerSelectedIds.delete(id);}});
+  renderCustomers();
+ }
+});
+async function runCustomerBulkAction(action){
+ const ids=customerCache.map(item=>String(item.id||'')).filter(id=>customerSelectedIds.has(id));
+ if(!ids.length)return;
+ if(action==='delete'&&!await confirmOntDelete(ids.length+' perangkat ONT terpilih'))return;
+ const summon=$('customerBulkSummon'),remove=$('customerBulkDelete');
+ summon.disabled=true;remove.disabled=true;
+ let success=0;const failed=[];
+ try{
+  for(const deviceId of ids){
+   try{
+    if(action==='summon'){
+     try{await api('/api/admin/genieacs/device/summon',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});}
+     catch(error){if(error.status!==404)throw error;await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});}
+    }else{
+     await api('/api/admin/genieacs/device/delete',{method:'POST',body:JSON.stringify({deviceId})});
+     customerSelectedIds.delete(deviceId);
+    }
+    success++;
+   }catch(error){failed.push(deviceId+': '+error.message);}
+  }
+  showAdminToast(action==='summon'
+   ? success+' dari '+ids.length+' ONT berhasil dikirim untuk Summon'+(failed.length?'; '+failed.length+' gagal':'')
+   : success+' dari '+ids.length+' ONT berhasil dihapus'+(failed.length?'; '+failed.length+' gagal':''),
+   failed.length?'error':'success');
+  if(action==='delete')await loadCustomers(customerPage);
+ }finally{
+  summon.disabled=false;remove.disabled=false;updateCustomerBulkActions();
+ }
+}
+$('customerBulkSummon')?.addEventListener('click',()=>runCustomerBulkAction('summon'));
+$('customerBulkDelete')?.addEventListener('click',()=>runCustomerBulkAction('delete'));
 $('customerResult').addEventListener('click',async event=>{
  const remove=event.target.closest('button.customer-action.delete');
  if(remove){
