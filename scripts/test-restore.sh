@@ -17,6 +17,16 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
+safe_archive_entries() {
+  local archive="$1" entry
+  while IFS= read -r entry; do
+    [[ "$entry" != /* ]] || return 1
+    [[ "$entry" != ".." && "$entry" != "../"* && "$entry" != *"/../"* && "$entry" != *"/.." ]] || return 1
+  done < <(tar -tzf "$archive")
+  return 0
+}
+
+
 [[ -f "$ROOT_DIR/.env" ]] || fail ".env tidak ditemukan."
 command -v mysql >/dev/null 2>&1 || fail "mysql client tidak ditemukan."
 command -v tar >/dev/null 2>&1 || fail "tar tidak ditemukan."
@@ -41,6 +51,8 @@ DB_PORT="${DB_PORT:-3306}"
 [[ -n "$DB_HOST" ]] || fail "Host database tidak ditemukan di .env."
 [[ "$TEST_DB" =~ ^[A-Za-z0-9_]+$ && "$TEST_USER" =~ ^[A-Za-z0-9_]+$ ]] || fail "Nama database/user uji tidak valid."
 
+mkdir -p "$BACKUP_DIR"
+
 ARCHIVE="${1:-}"
 if [[ -z "$ARCHIVE" ]]; then
   echo "Backup tersedia:"
@@ -53,7 +65,7 @@ case "$ARCHIVE" in "$BACKUP_DIR"/*) ;; *) fail "Arsip harus berada di folder bac
 [[ "$(basename "$ARCHIVE")" == customer-portal-*.tar.gz ]] || fail "Nama arsip tidak valid."
 
 TMP_DIR="$(mktemp -d)"
-tar -tzf "$ARCHIVE" >/dev/null || fail "Arsip rusak."
+safe_archive_entries "$ARCHIVE" || fail "Arsip berisi path yang tidak aman atau rusak."
 tar -xzf "$ARCHIVE" -C "$TMP_DIR"
 [[ -s "$TMP_DIR/database.sql" ]] || fail "database.sql tidak ada atau kosong."
 [[ -f "$TMP_DIR/.env" ]] || fail "File .env tidak ada di arsip."
