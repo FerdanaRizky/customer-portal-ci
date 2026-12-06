@@ -148,17 +148,20 @@ final class TelegramWebhookController extends BaseController
         }
         if ($text === '📱 ONT Device') {
             $this->setState($chatId, null);
-            $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nManage and monitor your ONT devices:\n\n• All ONT: View all devices with pagination\n• Filter By ODP: Search devices by Optical Distribution Point\n• ONT Offline: Show only offline devices\n\nSelect an option below:", [
-                'keyboard' => [[['text' => '📱 All ONT']], [['text' => '🔎 Filter By ODP']], [['text' => '🔴 ONT Offline']], [['text' => '« Back']]],
-                'resize_keyboard' => true
+            $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nManage and monitor your ONT devices:\n\nSelect an option below:", [
+                'inline_keyboard' => [
+                    [['text' => '📱 All Device', 'callback_data' => $this->callbackData('all:1')]],
+                    [['text' => '🔎 Filter By ODP', 'callback_data' => $this->callbackData('odplist')]],
+                    [['text' => '🔴 ONT Offline', 'callback_data' => $this->callbackData('offline:1')]],
+                    [['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]],
+                ]
             ]);
             return;
         }
         if ($text === '🔎 Search ONT') {
             $this->setState($chatId, 'search');
-            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nChoose how you want to search for devices:\n• Name: Search by ONT / customer name\n• PPPoE: Search by PPPoE username\n• SN: Search by Serial Number\n\nMinimum 3 characters required.", [
-                'keyboard' => [[['text' => '« Menu Utama']]],
-                'resize_keyboard' => true
+            $this->send($chatId, "🔎 <b>Search ONT</b>\n\nSend ONT/customer name, PPPoE username, or Serial Number (minimum 3 characters).", [
+                'inline_keyboard' => [[['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]]]
             ]);
             return;
         }
@@ -254,12 +257,16 @@ final class TelegramWebhookController extends BaseController
 
     private function mainKeyboard(): array
     {
-        return ['inline_keyboard' => [
-            [['text' => '📱 All Device', 'callback_data' => $this->callbackData('all:1')]],
-            [['text' => '🔎 Filter By ODP', 'callback_data' => $this->callbackData('odplist')]],
-            [['text' => '🔴 ONT Offline', 'callback_data' => $this->callbackData('offline:1')]],
-            [['text' => '🔎 Search ONT', 'callback_data' => $this->callbackData('searchmenu')]],
-        ]];
+        // Keep the persistent Telegram reply keyboard at the bottom of the chat.
+        // Navigation inside the bot itself uses inline buttons and edits one message.
+        return [
+            'keyboard' => [
+                [['text' => '📱 ONT Device']],
+                [['text' => '🔎 Search ONT']],
+            ],
+            'resize_keyboard' => true,
+            'is_persistent' => true,
+        ];
     }
 
     private function send(string $chatId, string $text, ?array $keyboard = null): void
