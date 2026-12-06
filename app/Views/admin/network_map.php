@@ -386,7 +386,11 @@ const toast=(message,error=false)=>{
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>el.classList.remove('show','error'),4000);
 };
-const map=L.map('nmMap',{zoomControl:true,preferCanvas:true}).setView([-7.4572112,112.646278],18);
+const map=L.map('nmMap',{zoomControl:true,preferCanvas:false}).setView([-7.4572112,112.646278],18);
+// Dedicated SVG pane keeps Fiber Line vectors above satellite tiles and below node markers.
+map.createPane('fiberLinesPane');
+map.getPane('fiberLinesPane').style.zIndex='450';
+const fiberRenderer=L.svg({pane:'fiberLinesPane',padding:0.5});
 const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'&copy; OpenStreetMap contributors'});
 const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:22,attribution:'&copy; Google Maps'});
 satellite.addTo(map);
@@ -527,7 +531,7 @@ const parseFiberCoordinates=value=>{
  for(let attempt=0;attempt<2&&typeof parsed==='string';attempt++){
   try{parsed=JSON.parse(parsed);}catch(e){return [];}
  }
- // Accept the common API/import wrappers as well as a direct coordinate array.
+ // Accept API/import wrappers, GeoJSON, and coordinate pairs in either order.
  let isGeoJson=false;
  if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){
   if(parsed.type==='Feature'&&parsed.geometry)parsed=parsed.geometry;
@@ -538,11 +542,14 @@ const parseFiberCoordinates=value=>{
   else if(Array.isArray(parsed.path))parsed=parsed.path;
  }
  if(!Array.isArray(parsed))return [];
+ const pairs=parsed.filter(point=>Array.isArray(point)&&point.length>=2);
+ // In Indonesia, longitude is commonly > 90 while latitude remains within ±90.
+ // Detect [longitude, latitude] even when imported data lacks a GeoJSON wrapper.
+ const longitudeFirst=isGeoJson||(!isGeoJson&&pairs.length>0&&pairs.filter(point=>Math.abs(Number(point[0]))>90&&Math.abs(Number(point[1]))<=90).length>pairs.length/2);
  return parsed.map(point=>{
   let lat,lng;
   if(Array.isArray(point)&&point.length>=2){
-   // GeoJSON uses [longitude, latitude]; app-native points use [latitude, longitude].
-   if(isGeoJson){lng=point[0];lat=point[1];}
+   if(longitudeFirst){lng=point[0];lat=point[1];}
    else{lat=point[0];lng=point[1];}
   }else if(point&&typeof point==='object'){
    lat=point.lat??point.latitude??point.la??point.y;
@@ -595,10 +602,10 @@ const renderMap=()=>{
   }
   renderedSavedLines++;
   const lineColor=line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed');
-  const shadow=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#0f172a',weight:14,opacity:.55,lineCap:'round',lineJoin:'round',interactive:false});
-  const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false});
-  const poly=L.polyline(latlngs,{className:'nm-fiber-line',color:lineColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round'});
-  const flow=L.polyline(latlngs,{className:'nm-fiber-flow',color:'#ffffff',weight:3,opacity:.95,dashArray:'2 18',dashOffset:'0',lineCap:'round',lineJoin:'round',interactive:false});
+  const shadow=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#0f172a',weight:14,opacity:.55,lineCap:'round',lineJoin:'round',interactive:false,renderer:fiberRenderer});
+  const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false,renderer:fiberRenderer});
+  const poly=L.polyline(latlngs,{className:'nm-fiber-line',color:lineColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round',renderer:fiberRenderer});
+  const flow=L.polyline(latlngs,{className:'nm-fiber-flow',color:'#ffffff',weight:3,opacity:.95,dashArray:'2 18',dashOffset:'0',lineCap:'round',lineJoin:'round',interactive:false,renderer:fiberRenderer});
   const pathTypeLabels={feeder:'Feeder',distribution:'Distribution',drop:'Drop',fiber:'Fiber'};
   const pathTypeLabel=pathTypeLabels[String(line.path_type||'').toLowerCase()]||String(line.path_type||'Fiber').replace(/_/g,' ');
   const rawDistance=Number(line.distance_m);
@@ -627,7 +634,7 @@ const renderMap=()=>{
   const points=[[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]];
   if(points.some(point=>!Number.isFinite(point[0])||!Number.isFinite(point[1])||Math.abs(point[0])>90||Math.abs(point[1])>180))return;
   const color=target.node_type==='ont'?'#16a34a':target.node_type==='odp'?'#06b6d4':'#7c3aed';
-  const line=L.polyline(points,{className:'nm-fiber-topology-line',color,weight:4,opacity:.95,dashArray:'9 7',lineCap:'round',lineJoin:'round'});
+  const line=L.polyline(points,{className:'nm-fiber-topology-line',color,weight:4,opacity:.95,dashArray:'9 7',lineCap:'round',lineJoin:'round',renderer:fiberRenderer});
   line.bindTooltip('Koneksi topologi: '+esc(source.name)+' → '+esc(target.name)+' (garis langsung)',{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
   line.addTo(layers.lines);lineLayers.push(line);
  });
