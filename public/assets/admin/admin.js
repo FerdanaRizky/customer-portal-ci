@@ -1013,6 +1013,18 @@ $('saveGenieacsSettings').onclick=async()=>{
  }
 };
 
+// Popup konfigurasi WhatsApp.
+const waSettingsModal=$('waSettingsModal');
+$('openWaSettings').onclick=()=>{
+ if(waSettingsModal){waSettingsModal.hidden=false;document.body.style.overflow='hidden';}
+};
+document.querySelectorAll('[data-wa-settings-close]').forEach(button=>button.addEventListener('click',()=>{
+ if(waSettingsModal){waSettingsModal.hidden=true;document.body.style.overflow='';}
+}));
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&waSettingsModal&&!waSettingsModal.hidden){waSettingsModal.hidden=true;document.body.style.overflow='';}
+});
+
 // Pengaturan WhatsApp saja. Device ID tidak dikirim.
 $('saveGowaSettings').onclick=async()=>{
  const button=$('saveGowaSettings');
