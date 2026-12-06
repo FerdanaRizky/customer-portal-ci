@@ -2042,7 +2042,7 @@ html[data-theme="light"] .wa-pair-warning{
 /* Jangan jadikan shell sebagai stacking context: sidebar mobile harus bisa
    tampil di atas header global, sementara posisi panel tetap di bawah header. */
 .admin-shell{position:relative;z-index:auto}
-.admin-sidebar{top:104px;z-index:20}
+.admin-sidebar{top:calc(var(--admin-header-height, 82px) + 22px);z-index:20}
 @media(max-width:760px){
     .admin-global-header{
         min-height:62px;
