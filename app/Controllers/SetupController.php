@@ -4,6 +4,16 @@ namespace App\Controllers;
 
 class SetupController extends BaseController
 {
+    private function adminLoginUrl(): string
+    {
+        $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
+        if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $path)) {
+            $path = 'admin/login';
+        }
+
+        return site_url($path);
+    }
+
     private function setupIsAvailable(): bool
     {
         $db = db_connect();
@@ -19,7 +29,7 @@ class SetupController extends BaseController
     {
         try {
             if (!$this->setupIsAvailable()) {
-                return redirect()->to(site_url('admin/login'));
+                return redirect()->to($this->adminLoginUrl());
             }
         } catch (\Throwable $e) {
             log_message('error', 'Initial setup availability check failed: {error}', [
@@ -90,7 +100,7 @@ class SetupController extends BaseController
         try {
             // Periksa ulang setelah memperoleh lock agar hanya satu akun pertama yang dibuat.
             if ($db->table('admins')->countAllResults() > 0) {
-                return redirect()->to(site_url('admin/login'));
+                return redirect()->to($this->adminLoginUrl());
             }
 
             $db->table('admins')->insert([
@@ -116,7 +126,7 @@ class SetupController extends BaseController
             $db->query('SELECT RELEASE_LOCK(?)', [$lockName]);
         }
 
-        return redirect()->to(site_url('admin/login'))
+        return redirect()->to($this->adminLoginUrl())
             ->with('success', 'Superadmin berhasil dibuat. Silakan login menggunakan username dan password Anda; OTP akan dikirim ke WhatsApp yang didaftarkan.');
     }
 }
