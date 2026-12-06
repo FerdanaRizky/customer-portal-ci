@@ -75,7 +75,7 @@ jobs:
           DB_PASS: portal_test_password
         run: |
           cat > .env <<EOF
-          CI_ENVIRONMENT = testing
+          CI_ENVIRONMENT = development
           app.baseURL = 'http://localhost/'
           encryption.key = '0123456789abcdef0123456789abcdef'
           database.default.hostname = '$DB_HOST'
