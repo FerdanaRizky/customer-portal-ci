@@ -276,7 +276,7 @@ final class TelegramWebhookController extends BaseController
                 unset($editPayload['disable_web_page_preview']);
                 $this->botRequest('editMessageText', $editPayload);
                 return;
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 // If Telegram cannot edit this message (for example, it is too old),
                 // fall back to a new navigation message and remember its ID.
                 log_message('debug', 'Telegram navigation edit fallback: {error}', ['error' => $e->getMessage()]);
