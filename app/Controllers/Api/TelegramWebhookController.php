@@ -313,7 +313,7 @@ final class TelegramWebhookController extends BaseController
         $current = $this->getState($chatId);
         $navigation = isset($current['nav_message_id']) ? ['nav_message_id' => (int) $current['nav_message_id']] : [];
         $next = ['mode' => $mode, ...$navigation, ...$extra];
-        (new ConfigStore())->set('telegram_state_' . $chatId, $mode === null ? null : json_encode($next));
+        (new ConfigStore())->set('telegram_state_' . $chatId, json_encode($next));
     }
 
     private function value(array $source, string $path, $default = '-')
@@ -394,6 +394,7 @@ final class TelegramWebhookController extends BaseController
         if ($page > 1) $nav[] = ['text' => '‹ Previous', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page - 1))];
         if ($page < $pages) $nav[] = ['text' => 'Next ›', 'callback_data' => $this->callbackData('page:' . ($offline ? 'offline' : 'all') . ':' . ($page + 1))];
         if ($nav) $buttons[] = $nav;
+        $buttons[] = [['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]];
 
         $title = $offline ? '🔴 <b>OFFLINE ONT DEVICES</b>' : '📱 <b>ALL ONT DEVICES</b>';
         $message = $title . "\n\n📊 " . ($offline ? 'Total Offline: ' : 'Total: ') . $total . " devices\n📄 Page " . $page . " of " . $pages . "\n\nSelect an ONT to view device details:";
@@ -457,6 +458,7 @@ final class TelegramWebhookController extends BaseController
         }
         $keyboard = [];
         foreach (array_chunk($buttons, 2) as $pair) $keyboard[] = $pair;
+        $keyboard[] = [['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]];
         $this->send(
             $chatId,
             "🔎 <b>Select ODP to filter devices</b>\n\nODP (Optical Distribution Point) is where multiple ONT devices are connected.\n\nChoose an ODP below to view all devices connected to it:\n\n📊 <b>Total ODPs available: " . count($rows) . "</b>",
@@ -762,7 +764,9 @@ final class TelegramWebhookController extends BaseController
         $keyboard = [
             [['text' => '🏷 Tags', 'callback_data' => $this->callbackData('tagmenu:' . $b)]],
             [['text' => '📶 Edit WiFi', 'callback_data' => $this->callbackData('wifimenu:' . $b)]],
-            [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]]
+            [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]],
+            [['text' => '⬅️ Back to All Device', 'callback_data' => $this->callbackData('all:1')]],
+            [['text' => '🏠 Main Menu', 'callback_data' => $this->callbackData('home')]]
         ];
         $this->send($chatId, $text, ['inline_keyboard' => $keyboard]);
 
