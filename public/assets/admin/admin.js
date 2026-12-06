@@ -1398,19 +1398,36 @@ $('importAcsWifiConfig')?.addEventListener('click',()=>$('importAcsWifiConfigFil
 $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
  const file=event.target.files?.[0];if(!file)return;
  try{
-  const parsed=JSON.parse(await file.text());
-  const items=Array.isArray(parsed)?parsed:(parsed.configs||parsed.wifi_security_configs||[]);
+  // Accept current exports and legacy JSON field names (including spaced/PascalCase keys).
+  const raw=(await file.text()).replace(/^\\uFEFF/,'').trim();
+  const parsed=JSON.parse(raw);
+  const pick=(object,aliases)=>{
+   if(!object||typeof object!=='object'||Array.isArray(object))return '';
+   const wanted=new Set(aliases.map(key=>String(key).toLowerCase().replace(/[^a-z0-9]/g,'')));
+   for(const [key,value] of Object.entries(object)){
+    if(wanted.has(String(key).toLowerCase().replace(/[^a-z0-9]/g,''))&&value!==null&&value!==undefined&&typeof value!=='object')return String(value).trim();
+   }
+   return '';
+  };
+  const items=Array.isArray(parsed)?parsed:
+   (Array.isArray(parsed?.configs)?parsed.configs:
+    (Array.isArray(parsed?.wifi_security_configs)?parsed.wifi_security_configs:
+     (Array.isArray(parsed?.wifiSecurityConfigs)?parsed.wifiSecurityConfigs:[])));
   if(!Array.isArray(items)||!items.length)throw new Error('Format file tidak memiliki daftar konfigurasi WiFi.');
   const current=await api('/api/admin/acs/wifi-security');
   const normalize=value=>String(value||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean).sort().join(',');
   const existing=new Map((current.configs||[]).map(row=>[String(Number(row.vendor_profile_id)||0)+'|'+normalize(row.product_classes),row]));
   let created=0,updated=0;
-  for(const item of items){
-   const classes=String(item.product_classes??item.product_class??'').trim();
-   const path=String(item.password_parameter_path??item.password_param_path??'').trim();
-   const security=String(item.security_types_mapping??item.security_types??'').trim();
-   if(!classes||!path)throw new Error('Setiap konfigurasi harus memiliki Product Class dan Password Parameter Path.');
-   const vendorProfileId=Number(item.vendor_profile_id)||0;
+  for(let index=0;index<items.length;index++){
+   const item=items[index];
+   const classes=pick(item,['product_classes','product_class','productClasses','productClass','Product Class','ProductClass','product_class_name']);
+   const path=pick(item,['password_parameter_path','password_param_path','passwordParameterPath','passwordParamPath','Password Parameter Path','PasswordParameterPath','password_path']);
+   const security=pick(item,['security_types_mapping','security_types','securityTypesMapping','securityTypes','Security Types','SecurityTypes']);
+   if(!classes||!path){
+    const missing=[!classes?'Product Class':'',!path?'Password Parameter Path':''].filter(Boolean).join(' dan ');
+    throw new Error('Konfigurasi ke-'+(index+1)+' tidak memiliki '+missing+'. Periksa nama kolom pada file JSON.');
+   }
+   const vendorProfileId=Number(pick(item,['vendor_profile_id','vendorProfileId','Vendor Profile ID']))||0;
    const prior=existing.get(String(vendorProfileId)+'|'+normalize(classes));
    const payload={vendor_profile_id:vendorProfileId,product_classes:classes,password_parameter_path:path,security_types_mapping:security};
    if(prior){payload.id=Number(prior.id);updated++;}else{created++;}
