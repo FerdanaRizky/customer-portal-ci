@@ -1,4 +1,8 @@
 /vendor/
+/public/.user.ini
+/public/.user.ini.bak.*
+/public/uploads/*
+!/public/uploads/index.html
 /.env
 /writable/cache/*
 !/writable/cache/.gitkeep
