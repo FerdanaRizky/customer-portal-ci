@@ -894,21 +894,40 @@ class AdminController extends BaseController
 
             // Kredensial admin ONT mengikuti Vendor Profile yang dipilih untuk perangkat.
             // Konfigurasi Virtual Parameters lama tetap menjadi fallback kompatibilitas.
-            $readVendorCredentialPath = static function (string $path) use ($flat, $virtualFlat) {
-                $path = trim($path);
-                if ($path === '') return null;
-                $candidates = [$path];
-                if (!str_starts_with($path, 'InternetGatewayDevice.')
-                    && !str_starts_with($path, 'Device.')
-                    && !str_starts_with($path, 'VirtualParameters.')) {
-                    $candidates[] = 'InternetGatewayDevice.' . $path;
-                    $candidates[] = 'Device.' . $path;
-                }
-                foreach ($candidates as $candidate) {
-                    if (array_key_exists($candidate, $flat)) return $flat[$candidate];
-                    if (str_starts_with($candidate, 'VirtualParameters.')) {
-                        $key = substr($candidate, strlen('VirtualParameters.'));
-                        if (array_key_exists($key, $virtualFlat)) return $virtualFlat[$key];
+            $readVendorCredentialPath = static function (string $configuredPath) use ($flat, $virtualFlat) {
+                // Credential paths support comma-separated alternatives and wildcard
+                // instances, matching the same syntax used by Vendor Profile paths.
+                foreach (array_filter(array_map('trim', explode(',', $configuredPath))) as $path) {
+                    if ($path === '') continue;
+                    $candidates = [$path];
+                    if (!str_starts_with($path, 'InternetGatewayDevice.')
+                        && !str_starts_with($path, 'Device.')
+                        && !str_starts_with($path, 'VirtualParameters.')) {
+                        $candidates[] = 'InternetGatewayDevice.' . $path;
+                        $candidates[] = 'Device.' . $path;
+                        $candidates[] = 'VirtualParameters.' . $path;
+                    }
+                    foreach ($candidates as $candidate) {
+                        if (!str_contains($candidate, '*')) {
+                            if (array_key_exists($candidate, $flat)) return $flat[$candidate];
+                            if (str_starts_with($candidate, 'VirtualParameters.')) {
+                                $key = substr($candidate, strlen('VirtualParameters.'));
+                                if (array_key_exists($key, $virtualFlat)) return $virtualFlat[$key];
+                            }
+                            continue;
+                        }
+                        $pattern = '/^' . str_replace('\\*', '[^.]+', preg_quote($candidate, '/')) . '$/i';
+                        if (str_starts_with($candidate, 'VirtualParameters.')) {
+                            foreach ($virtualFlat as $actualPath => $value) {
+                                if (preg_match($pattern, 'VirtualParameters.' . (string) $actualPath)
+                                    && $value !== null && $value !== '') return $value;
+                            }
+                        } else {
+                            foreach ($flat as $actualPath => $value) {
+                                if (preg_match($pattern, (string) $actualPath)
+                                    && $value !== null && $value !== '') return $value;
+                            }
+                        }
                     }
                 }
                 return null;
