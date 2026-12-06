@@ -124,6 +124,18 @@ echo "Koneksi database berhasil melalui PHP CLI.\n";
 done
 [[ "$DB_OK" -eq 1 ]] || die "Koneksi database belum berhasil setelah 3 percobaan. Perbaiki kredensial/hak akses, lalu jalankan ulang installer."
 
+echo
+info "Konfigurasi WhatsApp GOWA diperlukan untuk OTP login superadmin pertama."
+GOWA_BASE_URL="$(ask "URL GOWA (contoh https://wa.domainanda.com)")"
+GOWA_BASE_URL="${GOWA_BASE_URL%/}"
+GOWA_USERNAME="$(ask "Username Basic Auth GOWA")"
+ask_secret "Password Basic Auth GOWA"; GOWA_PASSWORD="$REPLY"
+GOWA_DEVICE_ID="$(ask "ID device GOWA yang sudah login")"
+[[ -n "$GOWA_BASE_URL" && -n "$GOWA_USERNAME" && -n "$GOWA_PASSWORD" && -n "$GOWA_DEVICE_ID" ]] || die "URL, username, password, dan device ID GOWA wajib diisi agar OTP admin dapat dikirim."
+[[ "$GOWA_USERNAME" != *:* ]] || die "Username GOWA tidak boleh mengandung tanda titik dua."
+[[ "$GOWA_DEVICE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "Format ID device GOWA tidak valid."
+"$PHP_BIN" -r '$u=parse_url($argv[1]); exit(is_array($u) && in_array(strtolower($u["scheme"] ?? ""), ["http", "https"], true) && !empty($u["host"]) ? 0 : 1);' "$GOWA_BASE_URL" || die "URL GOWA harus menggunakan HTTP/HTTPS dan memiliki hostname yang valid."
+
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
 {
   echo "CI_ENVIRONMENT = production"
@@ -136,6 +148,10 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.password = $(env_quote "$DB_PASS")"
   echo "database.default.DBDriver = MySQLi"
   echo "database.default.port = $DB_PORT"
+  echo "gowa.baseURL = $(env_quote "$GOWA_BASE_URL")"
+  echo "gowa.username = $(env_quote "$GOWA_USERNAME")"
+  echo "gowa.password = $(env_quote "$GOWA_PASSWORD")"
+  echo "gowa.deviceId = $(env_quote "$GOWA_DEVICE_ID")"
 } > .env
 # PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
 # dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
