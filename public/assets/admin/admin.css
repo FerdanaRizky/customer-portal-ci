@@ -3090,3 +3090,40 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
 .device-detail-page table td:last-child:has(a){
   text-align:center!important;
 }
+
+/* Dashboard ONT detail table: keep each heading directly aligned with its column values */
+.dashboard-ont-modal-table-wrap{
+  width:100%;
+  min-width:0;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.dashboard-ont-modal-table-wrap table.data-table{
+  width:100%;
+  min-width:1050px;
+  table-layout:fixed;
+  border-collapse:collapse;
+}
+.dashboard-ont-modal-table-wrap table.data-table th,
+.dashboard-ont-modal-table-wrap table.data-table td{
+  text-align:center!important;
+  vertical-align:middle!important;
+  padding:11px 10px!important;
+  white-space:nowrap;
+}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(1),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(1){width:19%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(2),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(2){width:14%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(3),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(3){width:10%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(4),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(4){width:14%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(5),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(5){width:10%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(6),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(6){width:13%}
+.dashboard-ont-modal-table-wrap table.data-table th:nth-child(7),
+.dashboard-ont-modal-table-wrap table.data-table td:nth-child(7){width:20%}
+.dashboard-ont-modal-table-wrap table.data-table td .customer-status,
+.dashboard-ont-modal-table-wrap table.data-table td .customer-device-status{margin-inline:auto}
