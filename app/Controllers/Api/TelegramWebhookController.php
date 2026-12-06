@@ -778,15 +778,15 @@ final class TelegramWebhookController extends BaseController
             ]];
         }
 
-        $buttons[] = [[
-            'text' => '⬅️ Back to Device',
-            'callback_data' => $this->callbackData('device:' . $deviceKey)
-        ]];
-
         if (!$buttons) {
             $this->send($chatId, '📶 No active WiFi SSID is available for this device.');
             return;
         }
+
+        $buttons[] = [[
+            'text' => '⬅️ Back to Device',
+            'callback_data' => $this->callbackData('device:' . $deviceKey)
+        ]];
 
         $message = "📶 <b>WiFi / SSID Information</b>\n\n"
             . implode("\n\n", $infoLines)
