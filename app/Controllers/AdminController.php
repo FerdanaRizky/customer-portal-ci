@@ -4,6 +4,16 @@ namespace App\Controllers;
 
 class AdminController extends BaseController
 {
+    private function adminLoginUrl(): string
+    {
+        $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
+        if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $path)) {
+            $path = 'admin/login';
+        }
+
+        return site_url($path);
+    }
+
     public function index()
     {
         return redirect()->to(site_url(
@@ -39,7 +49,7 @@ class AdminController extends BaseController
     {
         $sessionAdmin = $this->requireAdmin();
         if (!$sessionAdmin || empty($sessionAdmin['id'])) {
-            return redirect()->to(site_url('admin/login'));
+            return redirect()->to($this->adminLoginUrl());
         }
 
         $admin = db_connect()->table('admins')
@@ -47,7 +57,7 @@ class AdminController extends BaseController
             ->get()->getRowArray();
         if (!$admin || !(int) $admin['is_active']) {
             session()->remove('admin');
-            return redirect()->to(site_url('admin/login'));
+            return redirect()->to($this->adminLoginUrl());
         }
 
         try {
@@ -1219,7 +1229,7 @@ public function whatsappCancelPairing()
         $sessionAdmin = $this->requireAdmin();
 
         if (!$sessionAdmin || empty($sessionAdmin['id'])) {
-            return redirect()->to(site_url('admin/login'));
+            return redirect()->to($this->adminLoginUrl());
         }
 
         $admin = db_connect()->table('admins')
@@ -1229,7 +1239,7 @@ public function whatsappCancelPairing()
 
         if (!$admin || !(int) $admin['is_active']) {
             session()->remove('admin');
-            return redirect()->to(site_url('admin/login'));
+            return redirect()->to($this->adminLoginUrl());
         }
 
         if (($admin['role'] ?? '') !== 'superadmin') {
@@ -1256,7 +1266,7 @@ public function whatsappCancelPairing()
     $sessionAdmin = $this->requireAdmin();
 
     if (!$sessionAdmin || empty($sessionAdmin['id'])) {
-        return redirect()->to(site_url('admin/login'));
+        return redirect()->to($this->adminLoginUrl());
     }
 
     $admin = db_connect()->table('admins')
@@ -1266,7 +1276,7 @@ public function whatsappCancelPairing()
 
     if (!$admin || !(int) $admin['is_active']) {
         session()->remove('admin');
-        return redirect()->to(site_url('admin/login'));
+        return redirect()->to($this->adminLoginUrl());
     }
 
     // Sinkronkan informasi akun terbaru ke session.
