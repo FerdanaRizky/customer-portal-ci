@@ -1399,20 +1399,36 @@ $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
  const file=event.target.files?.[0];if(!file)return;
  try{
   // Accept current exports and legacy JSON field names (including spaced/PascalCase keys).
-  const raw=(await file.text()).replace(/^\\uFEFF/,'').trim();
+  // Remove UTF-8 BOM correctly before parsing JSON (legacy exports may include it).
+  const raw=(await file.text()).replace(/^\uFEFF/,'').trim();
   const parsed=JSON.parse(raw);
   const pick=(object,aliases)=>{
    if(!object||typeof object!=='object'||Array.isArray(object))return '';
-   const wanted=new Set(aliases.map(key=>String(key).toLowerCase().replace(/[^a-z0-9]/g,'')));
+   const normalizeKey=key=>String(key).normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
+   const wanted=new Set(aliases.map(normalizeKey));
    for(const [key,value] of Object.entries(object)){
-    if(wanted.has(String(key).toLowerCase().replace(/[^a-z0-9]/g,''))&&value!==null&&value!==undefined&&typeof value!=='object')return String(value).trim();
+    if(wanted.has(normalizeKey(key))&&value!==null&&value!==undefined&&typeof value!=='object')return String(value).trim();
    }
    return '';
   };
-  const items=Array.isArray(parsed)?parsed:
-   (Array.isArray(parsed?.configs)?parsed.configs:
-    (Array.isArray(parsed?.wifi_security_configs)?parsed.wifi_security_configs:
-     (Array.isArray(parsed?.wifiSecurityConfigs)?parsed.wifiSecurityConfigs:[])));
+  // Support current exports, legacy exports, and common wrapper names.
+  const findItems=(value,depth=0)=>{
+   if(depth>3||value==null)return [];
+   if(Array.isArray(value))return value;
+   if(typeof value!=='object')return [];
+   const keys=['configs','wifi_security_configs','wifiSecurityConfigs','wifi_configs','wifiConfigs','items','records','data'];
+   for(const key of keys){
+    if(Object.prototype.hasOwnProperty.call(value,key)){
+     const found=findItems(value[key],depth+1);
+     if(found.length)return found;
+    }
+   }
+   // A single configuration object is also accepted.
+   const hasProduct=['product_classes','product_class','productClasses','productClass','Product Class','ProductClass'].some(key=>Object.prototype.hasOwnProperty.call(value,key));
+   const hasPath=['password_parameter_path','password_param_path','passwordParameterPath','passwordParamPath','Password Parameter Path','PasswordParameterPath','password_path'].some(key=>Object.prototype.hasOwnProperty.call(value,key));
+   return hasProduct&&hasPath?[value]:[];
+  };
+  const items=findItems(parsed);
   if(!Array.isArray(items)||!items.length)throw new Error('Format file tidak memiliki daftar konfigurasi WiFi.');
   const current=await api('/api/admin/acs/wifi-security');
   const normalize=value=>String(value||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean).sort().join(',');
