@@ -522,6 +522,36 @@ const filteredNodes=()=>{
  const q=$('nmSearch').value.trim().toLowerCase(),type=$('nmTypeFilter').value;
  return data.nodes.filter(n=>(!type||n.node_type===type)&&(!q||[n.name,n.code,n.address,n.notes].some(v=>String(v||'').toLowerCase().includes(q))));
 };
+const parseFiberCoordinates=value=>{
+ let parsed=value;
+ for(let attempt=0;attempt<2&&typeof parsed==='string';attempt++){
+  try{parsed=JSON.parse(parsed);}catch(e){return [];}
+ }
+ // Accept the common API/import wrappers as well as a direct coordinate array.
+ let isGeoJson=false;
+ if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){
+  if(parsed.type==='Feature'&&parsed.geometry)parsed=parsed.geometry;
+  if(parsed.type==='LineString'&&Array.isArray(parsed.coordinates)){isGeoJson=true;parsed=parsed.coordinates;}
+  else if(parsed.geometry&&Array.isArray(parsed.geometry.coordinates)){isGeoJson=true;parsed=parsed.geometry.coordinates;}
+  else if(Array.isArray(parsed.coordinates))parsed=parsed.coordinates;
+  else if(Array.isArray(parsed.points))parsed=parsed.points;
+  else if(Array.isArray(parsed.path))parsed=parsed.path;
+ }
+ if(!Array.isArray(parsed))return [];
+ return parsed.map(point=>{
+  let lat,lng;
+  if(Array.isArray(point)&&point.length>=2){
+   // GeoJSON uses [longitude, latitude]; app-native points use [latitude, longitude].
+   if(isGeoJson){lng=point[0];lat=point[1];}
+   else{lat=point[0];lng=point[1];}
+  }else if(point&&typeof point==='object'){
+   lat=point.lat??point.latitude??point.la??point.y;
+   lng=point.lng??point.longitude??point.lon??point.lo??point.x;
+  }
+  lat=Number(lat);lng=Number(lng);
+  return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180?[lat,lng]:null;
+ }).filter(Boolean);
+};
 const renderMap=()=>{
  Object.values(layers).forEach(layer=>layer.clearLayers());markers=[];lineLayers=[];
  const visible=filteredNodes();
@@ -543,10 +573,11 @@ const renderMap=()=>{
   marker.addTo(layer);markers.push(marker);
  });
  data.lines.forEach(line=>{
-  let coords=[];try{coords=JSON.parse(line.coordinates||'[]');}catch(e){}
-  if(!Array.isArray(coords)||coords.length<2)return;
-  const latlngs=coords.map(p=>[Number(p.lat??p.latitude??p.la),Number(p.lng??p.longitude??p.lon??p.lo)]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
-  if(latlngs.length<2)return;
+  const latlngs=parseFiberCoordinates(line.coordinates);
+  if(latlngs.length<2){
+   console.warn('[Network Map] Fiber Line dilewati karena koordinat tidak valid:',line.id,line.name);
+   return;
+  }
   const lineColor=line.color||({feeder:'#f97316',distribution:'#7c3aed',drop:'#16a34a'}[line.path_type]||'#7c3aed');
   const shadow=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#0f172a',weight:14,opacity:.55,lineCap:'round',lineJoin:'round',interactive:false});
   const casing=L.polyline(latlngs,{className:'nm-fiber-casing',color:'#ffffff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false});
