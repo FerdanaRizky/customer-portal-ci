@@ -59,9 +59,13 @@ if [[ -z "$ARCHIVE" ]]; then
   find "$BACKUP_DIR" -maxdepth 1 -type f -name 'customer-portal-*.tar.gz' -printf '%f\n' | sort -r
   read -r -p "Nama arsip yang akan diuji: " NAME
   ARCHIVE="$BACKUP_DIR/$NAME"
+elif [[ "$ARCHIVE" != /* && ! -f "$ARCHIVE" ]]; then
+  ARCHIVE="$BACKUP_DIR/$ARCHIVE"
 fi
 [[ -f "$ARCHIVE" ]] || fail "Arsip tidak ditemukan."
-case "$ARCHIVE" in "$BACKUP_DIR"/*) ;; *) fail "Arsip harus berada di folder backup privat."; esac
+ARCHIVE="$(realpath -e -- "$ARCHIVE")" || fail "Path arsip tidak valid."
+BACKUP_DIR_REAL="$(realpath -e -- "$BACKUP_DIR")"
+case "$ARCHIVE" in "$BACKUP_DIR_REAL"/*) ;; *) fail "Arsip harus berada di folder backup privat.";; esac
 [[ "$(basename "$ARCHIVE")" == customer-portal-*.tar.gz ]] || fail "Nama arsip tidak valid."
 
 TMP_DIR="$(mktemp -d)"
