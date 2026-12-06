@@ -9,14 +9,14 @@
 </section>
 <section class="dashboard-ont-distribution" id="dashboardOntDistribution">
   <div class="dashboard-section-heading">
-    <div><h2>Distribusi ONT · GenieACS, ODP &amp; Vendor</h2><p class="muted">Status online/offline dibaca dari Last Inform GenieACS, lalu dikelompokkan berdasarkan relasi ODP dan Vendor Profile.</p></div>
+    <div><h2>Distribusi ONT · GenieACS, ODP &amp; Product Class</h2><p class="muted">Status online/offline dibaca dari Last Inform GenieACS, lalu dikelompokkan berdasarkan relasi ODP dan Vendor Profile.</p></div>
     <button type="button" class="secondary" id="dashboardOntDistributionRefresh">↻ Perbarui</button>
   </div>
   <div class="dashboard-ont-source" id="dashboardOntSource">Menunggu data GenieACS...</div>
   <div class="dashboard-ont-groups">
     <section class="dashboard-ont-group"><h3>Status GenieACS</h3><div id="dashboardOntGenieacs" class="dashboard-ont-bars"></div></section>
     <section class="dashboard-ont-group"><h3>Status berdasarkan ODP</h3><div id="dashboardOntByOdp" class="dashboard-ont-bars"></div></section>
-    <section class="dashboard-ont-group"><h3>Status berdasarkan Vendor</h3><div id="dashboardOntByVendor" class="dashboard-ont-bars"></div></section>
+    <section class="dashboard-ont-group"><h3>Status berdasarkan Product Class</h3><div id="dashboardOntByProductClass" class="dashboard-ont-bars"></div></section>
   </div>
   <p class="message" id="dashboardOntDistributionMessage" aria-live="polite">Mengambil data dari GenieACS dan Mapping Area...</p>
 </section>
