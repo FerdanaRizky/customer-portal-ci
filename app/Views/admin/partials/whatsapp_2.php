@@ -11,20 +11,6 @@
         <option value="">Memuat daftar device...</option>
     </select>
 
-    <div class="wa-active-device-bar">
-        <div class="wa-active-device-label">
-            <span class="wa-active-device-icon" aria-hidden="true">▣</span>
-            <div>
-                <strong>Perangkat Aktif: <span id="waActiveDeviceId">-</span></strong>
-                <span id="waActiveDeviceLabel">Memuat perangkat...</span>
-            </div>
-        </div>
-        <div class="wa-active-device-actions">
-            <button id="createWaDevice" type="button" class="wa-gradient-action" title="Masuk dengan QR"><span aria-hidden="true">▦</span> Masuk QR</button>
-            <button id="waPairByPhone" type="button" class="wa-gradient-action" title="Masuk dengan kode"><span aria-hidden="true">▣</span> Kode Masuk</button>
-        </div>
-    </div>
-
     <div class="wa-device-create">
         <strong><span aria-hidden="true">⊕</span> Buat Perangkat Baru</strong>
         <div class="wa-create-device-controls">
