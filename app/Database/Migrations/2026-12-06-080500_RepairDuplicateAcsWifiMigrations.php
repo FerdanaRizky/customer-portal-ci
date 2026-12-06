@@ -15,7 +15,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
 {
     public function up()
     {
-        if ($this->db->tableExists('acs_vendor_profiles')) {
+        if ($this->hasTable('acs_vendor_profiles')) {
             $profileFields = [
                 'parameter_prefix' => ['type' => 'VARCHAR', 'constraint' => 100, 'default' => ''],
                 'manufacturer_patterns' => ['type' => 'TEXT', 'null' => true],
@@ -56,7 +56,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
             }
         }
 
-        if ($this->db->tableExists('acs_parameter_definitions')) {
+        if ($this->hasTable('acs_parameter_definitions')) {
             $definitions = [
                 ['parameter_key' => 'ssid_name', 'group_key' => 'ssid', 'label' => 'SSID Network Name', 'data_type' => 'string', 'sort_order' => 10],
                 ['parameter_key' => 'ssid_security', 'group_key' => 'ssid', 'label' => 'SSID Security Mode', 'data_type' => 'string', 'sort_order' => 20],
@@ -88,7 +88,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
 
         // The old 000009 timestamp was shared by the definitions and WiFi
         // security table migrations. Ensure the table exists in either case.
-        if (!$this->db->tableExists('acs_vendor_wifi_security_configs')) {
+        if (!$this->hasTable('acs_vendor_wifi_security_configs')) {
             $this->forge->addField([
                 'id' => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
                 'vendor_profile_id' => ['type' => 'BIGINT', 'unsigned' => true, 'null' => true],
@@ -110,7 +110,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
             );
         }
 
-        if ($this->db->tableExists('acs_vendor_wifi_security_configs')
+        if ($this->hasTable('acs_vendor_wifi_security_configs')
             && $this->db->fieldExists('vendor_profile_id', 'acs_vendor_wifi_security_configs')) {
             $shared = $this->db->table('acs_vendor_wifi_security_configs')
                 ->where('vendor_profile_id', null)
@@ -136,6 +136,18 @@ class RepairDuplicateAcsWifiMigrations extends Migration
         }
     }
 
+
+
+    private function hasTable(string $table): bool
+    {
+        return $this->db->query(
+            'SELECT 1 FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = ?
+             LIMIT 1',
+            [$table]
+        )->getNumRows() > 0;
+    }
 
     private function hasColumn(string $table, string $column): bool
     {
