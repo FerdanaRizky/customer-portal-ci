@@ -39,7 +39,7 @@ Jangan menaruh repository lain di direktori aplikasi ini. Jalankan installer dar
 bash install.sh
 ```
 
-Installer akan meminta domain, host dan port database, nama database, username, serta password. Installer juga meminta URL, username/password Basic Auth, dan ID device GOWA yang sudah login. Konfigurasi GOWA diperlukan karena OTP WhatsApp wajib untuk login superadmin pertama. Password tidak ditampilkan saat diketik. Installer menguji koneksi database sebelum membuat `.env`, membuat kunci enkripsi baru, memasang dependency Composer, menyiapkan permission writable/upload, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, lalu menjalankan migrasi.
+Installer akan meminta domain, host dan port database, nama database, username, serta password. Installer juga meminta URL, username/password Basic Auth, dan ID device GOWA yang sudah login. Installer memeriksa endpoint status device; proses instalasi dihentikan jika device tidak dapat diverifikasi atau belum login. Konfigurasi GOWA diperlukan karena OTP WhatsApp wajib untuk login superadmin pertama. Password tidak ditampilkan saat diketik. Installer menguji koneksi database sebelum membuat `.env`, membuat kunci enkripsi baru, memasang dependency Composer, menyiapkan permission writable/upload, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, lalu menjalankan migrasi.
 
 Jika proses berhenti setelah `.env` dibuat, jangan menghapus atau membuat ulang kunci enkripsi secara sembarangan. Cadangkan `.env` dan periksa pesan error sebelum melanjutkan.
 
