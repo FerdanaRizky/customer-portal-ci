@@ -12,8 +12,15 @@ $routes->get('setup', 'SetupController::index');
 $routes->post('setup', 'SetupController::create');
 $routes->get('auth', 'Api\\AuthController::showLoginWithToken');
 $routes->post('auth', 'Api\\AuthController::loginWithToken');
-$routes->get('admin/login', 'AdminController::login');
-$routes->get('admin', 'AdminController::index');
+// URL login admin dibuat unik saat instalasi dan disimpan di .env.
+$adminLoginPath = trim((string) env('admin.loginPath', 'admin/login'), '/');
+if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $adminLoginPath)) {
+    $adminLoginPath = 'admin/login';
+}
+$routes->get($adminLoginPath, 'AdminController::login');
+// Nonaktifkan alamat login standar agar tidak menjadi pintu masuk alternatif.
+$routes->get('admin/login', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
+$routes->get('admin', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
 $routes->get('admin/dashboard', 'AdminController::dashboard');
 $routes->get('admin/network-map', 'AdminController::networkMap');
 $routes->get('admin/onu', 'AdminController::onu');
