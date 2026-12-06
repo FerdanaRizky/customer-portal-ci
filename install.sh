@@ -58,12 +58,12 @@ if [[ -z "$PHP_BIN" ]]; then
   done
 fi
 PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
-[[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || die "PHP CLI tidak ditemukan. Install PHP 8.1+ di aaPanel atau set PHP_BIN=/path/ke/php."
+[[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || die "PHP CLI tidak ditemukan. Install PHP 8.3+ di aaPanel atau set PHP_BIN=/path/ke/php."
 PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
-"$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.1.0", ">=") ? 0 : 1);' || die "PHP minimal 8.1 diperlukan. PHP terdeteksi: $PHP_VERSION"
+"$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || die "PHP minimal 8.3 diperlukan. PHP terdeteksi: $PHP_VERSION"
 info "PHP CLI: $PHP_BIN ($PHP_VERSION)"
 
-for ext in curl fileinfo intl json mbstring mysqli openssl; do
+for ext in ctype curl fileinfo intl json mbstring mysqli openssl; do
   "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" || die "Ekstensi PHP '$ext' belum aktif pada PHP CLI $PHP_BIN."
 done
 
@@ -83,19 +83,21 @@ DOMAIN="${DOMAIN,,}"
 BASE_URL="https://$DOMAIN/"
 
 DB_HOST="$(ask "Database host" "localhost")"
+DB_PORT="$(ask "Database port" "3306")"
 DB_NAME="$(ask "Nama database")"
 DB_USER="$(ask "Username database")"
 ask_secret "Password database"; DB_PASS="$REPLY"
+[[ "$DB_PORT" =~ ^[0-9]{1,5}$ ]] && (( DB_PORT >= 1 && DB_PORT <= 65535 )) || die "Port database harus berupa angka antara 1 dan 65535."
 [[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Host, nama database, username, dan password wajib diisi."
 
 # Validasi kredensial memakai mysqli dari PHP yang sama dengan migrasi.
 # Jangan membuat .env sebelum validasi berhasil, agar instalasi gagal dapat diulang dengan aman.
 DB_OK=0
 for attempt in 1 2 3; do
-  if DB_CHECK_HOST="$DB_HOST" DB_CHECK_NAME="$DB_NAME" DB_CHECK_USER="$DB_USER" DB_CHECK_PASS="$DB_PASS" "$PHP_BIN" -r '
+  if DB_CHECK_HOST="$DB_HOST" DB_CHECK_PORT="$DB_PORT" DB_CHECK_NAME="$DB_NAME" DB_CHECK_USER="$DB_USER" DB_CHECK_PASS="$DB_PASS" "$PHP_BIN" -r '
 mysqli_report(MYSQLI_REPORT_OFF);
-$h=getenv("DB_CHECK_HOST"); $n=getenv("DB_CHECK_NAME"); $u=getenv("DB_CHECK_USER"); $p=getenv("DB_CHECK_PASS");
-$m=@new mysqli($h,$u,$p,$n,3306);
+$h=getenv("DB_CHECK_HOST"); $port=(int)getenv("DB_CHECK_PORT"); $n=getenv("DB_CHECK_NAME"); $u=getenv("DB_CHECK_USER"); $p=getenv("DB_CHECK_PASS");
+$m=@new mysqli($h,$u,$p,$n,$port);
 if ($m->connect_errno) { fwrite(STDERR, "Koneksi ditolak oleh MySQL (kode ".$m->connect_errno."). Periksa host, user, password, port, dan hak akses.\n"); exit(1); }
 if (!$m->query("SELECT 1")) { fwrite(STDERR, "Login berhasil tetapi query uji gagal.\n"); exit(1); }
 $m->close();
@@ -108,6 +110,8 @@ echo "Koneksi database berhasil melalui PHP CLI.\n";
   if [[ "$attempt" -lt 3 ]]; then
     warn "Validasi database gagal (percobaan $attempt dari 3). .env belum dibuat."
     DB_HOST="$(ask "Database host" "$DB_HOST")"
+    DB_PORT="$(ask "Database port" "$DB_PORT")"
+    [[ "$DB_PORT" =~ ^[0-9]{1,5}$ ]] && (( DB_PORT >= 1 && DB_PORT <= 65535 )) || die "Port database harus berupa angka antara 1 dan 65535."
     DB_NAME="$(ask "Nama database" "$DB_NAME")"
     DB_USER="$(ask "Username database" "$DB_USER")"
     ask_secret "Masukkan ulang password database"; DB_PASS="$REPLY"
@@ -127,7 +131,7 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "database.default.username = $(env_quote "$DB_USER")"
   echo "database.default.password = $(env_quote "$DB_PASS")"
   echo "database.default.DBDriver = MySQLi"
-  echo "database.default.port = 3306"
+  echo "database.default.port = $DB_PORT"
 } > .env
 # PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
 # dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
@@ -251,7 +255,7 @@ info "Instalasi dasar selesai."
 echo
 echo "PENTING UNTUK aaPanel:"
 echo "1. Installer mencoba mengatur Document Root dan rewrite Nginx aaPanel otomatis. Jika vhost belum ada, arahkan Document Root ke: $APP_DIR/public"
-echo "2. Pastikan website memakai PHP 8.1+ yang sama dengan PHP CLI: $PHP_BIN"
+echo "2. Pastikan website memakai PHP 8.3+ yang sama dengan PHP CLI: $PHP_BIN"
 echo "3. Pastikan PHP-FPM mengizinkan .user.ini (user_ini.filename tidak kosong)."
 echo "4. Jika open_basedir masih hanya mengizinkan folder public, ubah pembatasan pada aaPanel."
 echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca."
