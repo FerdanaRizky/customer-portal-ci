@@ -605,13 +605,14 @@
 }
 #settingsPanelVendor .vendor-row-actions button svg{
     display:block;
-    width:15px!important;
-    height:15px!important;
-    min-width:15px!important;
-    min-height:15px!important;
-    max-width:15px!important;
-    max-height:15px!important;
-}
+    width:16px!important;
+    height:16px!important;
+    min-width:16px!important;
+    min-height:16px!important;
+    max-width:16px!important;
+    max-height:16px!important;
+} 
+
 @media(max-width:700px){
     #settingsPanelVendor .vendor-management-table th:last-child,
     #settingsPanelVendor .vendor-management-table td:last-child{
