@@ -3331,3 +3331,12 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .wa-device-list-heading{align-items:center!important;flex-wrap:wrap}
  .wa-device-list-actions{margin-left:auto}
 }
+
+/* WhatsApp configuration popup */
+.wa-settings-open{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;height:32px!important;min-height:32px!important;padding:0 11px!important;border-radius:8px!important;font-size:11px!important;white-space:nowrap!important}
+.wa-settings-open span:first-child{font-size:15px!important}
+.wa-settings-dialog{width:min(620px,calc(100vw - 28px))!important;max-width:620px!important}
+.wa-settings-dialog .wa-modal-body{max-height:min(72vh,680px);overflow-y:auto}
+.wa-settings-dialog .wa-config-card{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.wa-settings-dialog .wa-config-submit{margin-top:16px}
+@media(max-width:600px){.wa-device-gateway-status{flex-wrap:wrap}.wa-settings-open{height:30px!important;min-height:30px!important;padding:0 9px!important}}
