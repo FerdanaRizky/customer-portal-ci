@@ -913,22 +913,33 @@ final class TelegramWebhookController extends BaseController
             $name = trim((string) $this->value($ssidData, 'SSID', ''));
             if ($name === '') continue;
 
-            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
-            $buttons[] = [[
-                'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (TR-181 ' . $index . ')',
+            $clientCount = null;
+            $accessPoints = $device['Device']['WiFi']['AccessPoint'] ?? [];
+            foreach ($accessPoints as $accessPoint) {
+                if (!is_array($accessPoint)) continue;
+                $ssidReference = (string) $this->value($accessPoint, 'SSIDReference', '');
+                if ($ssidReference !== '' && str_ends_with($ssidReference, '.SSID.' . $index)) {
+                    $clientCount = $countClients($accessPoint);
+                    break;
+                }
+            }
+            $connectedText = $clientCount === null ? 'Not reported by device' : (string) $clientCount;
+            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>\n📱 Connected Devices: " . $connectedText;
+            $actionButtons[] = [
+                'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 16) . ' (TR-181 ' . $index . ')',
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_name')
-            ]];
-            $buttons[] = [[
+            ];
+            $actionButtons[] = [
                 'text' => '🔐 Edit Password — TR-181 ' . $index,
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_password')
-            ]];
-            $buttons[] = [[
+            ];
+            $actionButtons[] = [
                 'text' => '👁 Show Password — TR-181 ' . $index,
                 'callback_data' => $this->callbackData('wifipass:' . $deviceKey . ':wifi:' . $index)
-            ]];
+            ];
         }
 
-        if (!$buttons) {
+        if (!$actionButtons) {
             $this->send($chatId, '📶 No active WiFi SSID is available for this device.');
             return;
         }
