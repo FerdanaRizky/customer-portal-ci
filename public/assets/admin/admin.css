@@ -167,7 +167,7 @@ small{color:var(--muted)}
  .wrap{padding:12px}
  .admin-shell{display:block;min-height:0}
  .admin-sidebar{
-  display:none;position:fixed;z-index:1000;top:12px;bottom:12px;
+  display:none;position:fixed;z-index:10070;top:calc(var(--admin-header-height, 82px) + 10px);bottom:12px;
   left:12px;width:min(280px,calc(100vw - 48px));
   overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.45)
  }
