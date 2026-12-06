@@ -91,7 +91,7 @@ jobs:
           $db = new mysqli(getenv("DB_HOST"), getenv("DB_USER"), getenv("DB_PASS"), getenv("DB_NAME"), 3306);
           $tables = ["admins", "otp_codes", "settings", "audit_logs", "otp_delivery_logs", "login_link_tokens", "admin_otp_codes", "acs_parameter_definitions", "acs_vendor_profiles", "acs_vendor_parameter_mappings", "acs_vendor_wifi_security_configs", "network_map_nodes", "network_map_lines", "network_map_settings"];
           foreach ($tables as $table) {
-              $result = $db->query("SHOW TABLES LIKE '" + $db->real_escape_string($table) + "'");
+              $result = $db->query("SHOW TABLES LIKE '" . $db->real_escape_string($table) . "'");
               if ($result->num_rows !== 1) {
                   fwrite(STDERR, "Missing migration table: {$table}\n");
                   exit(1);
