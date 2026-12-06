@@ -3611,7 +3611,9 @@ class AdminController extends BaseController
                 $refreshIntervals = json_decode((string) $store->get('ont_refresh_intervals', ''), true);
                 $onlineThreshold = max(60, (float) (is_array($refreshIntervals) ? ($refreshIntervals['onlineThreshold'] ?? 5) : 5) * 60);
                 $projectionPaths = array_values(array_unique([
-                    '_id','_deviceId','_tags','_lastInform','InternetGatewayDevice.DeviceInfo','Device.DeviceInfo',
+                    '_id','_deviceId','_tags','_lastInform','DeviceID','InternetGatewayDevice.DeviceInfo','Device.DeviceInfo',
+                    'InternetGatewayDevice.DeviceInfo.SerialNumber','InternetGatewayDevice.DeviceInfo.ProductClass',
+                    'Device.DeviceInfo.SerialNumber','Device.DeviceInfo.ProductClass',
                     'InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username',
                     'Device.PPP.Interface.1.Username','VirtualParameters.*',
                     ...$profileProjectionPaths,
@@ -3661,10 +3663,35 @@ class AdminController extends BaseController
                     $pppoeValue = $readPath($device, $effectivePaths['pppoe']);
                     $rxValue = $readPath($device, $effectivePaths['rxPower']);
                     $temperatureValue = $readPath($device, $effectivePaths['temperature']);
+                    // Identity fields may be exposed differently by TR-069 and TR-181 devices.
+                    // Read explicit parameter paths first, then GenieACS identity metadata.
+                    $serialNumber = '';
+                    foreach ([
+                        'InternetGatewayDevice.DeviceInfo.SerialNumber',
+                        'Device.DeviceInfo.SerialNumber',
+                        'DeviceID.SerialNumber',
+                        'InternetGatewayDevice.DeviceInfo.X_HW_SerialNumber',
+                        'Device.DeviceInfo.X_HW_SerialNumber',
+                    ] as $identityPath) {
+                        $serialNumber = (string) ($readPath($device, $identityPath) ?? '');
+                        if ($serialNumber !== '') break;
+                    }
+                    if ($serialNumber === '') $serialNumber = $read($idInfo['_SerialNumber'] ?? '');
+                    $productClass = '';
+                    foreach ([
+                        'InternetGatewayDevice.DeviceInfo.ProductClass',
+                        'Device.DeviceInfo.ProductClass',
+                        'DeviceID.ProductClass',
+                    ] as $identityPath) {
+                        $productClass = (string) ($readPath($device, $identityPath) ?? '');
+                        if ($productClass !== '') break;
+                    }
+                    if ($productClass === '') $productClass = $read($idInfo['_ProductClass'] ?? '');
+
                     $genieacsDevices[] = [
                         'device_id' => (string) ($device['_id'] ?? ''),
-                        'serial_number' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
-                        'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
+                        'serial_number' => $serialNumber,
+                        'product_class' => $productClass,
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
                         'vendor_name' => (string) ($vendorProfile['vendor_name'] ?? ($genericProfile['vendor_name'] ?? 'Belum teridentifikasi')),
                         'vendor_profile_id' => (int) ($vendorProfile['id'] ?? 0),
