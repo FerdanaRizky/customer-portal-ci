@@ -15,6 +15,16 @@ cleanup() {
 trap cleanup EXIT
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
+
+safe_archive_entries() {
+  local archive="$1" entry
+  while IFS= read -r entry; do
+    [[ "$entry" != /* ]] || return 1
+    [[ "$entry" != ".." && "$entry" != "../"* && "$entry" != *"/../"* && "$entry" != *"/.." ]] || return 1
+  done < <(tar -tzf "$archive")
+  return 0
+}
+
 [[ -f "$ROOT_DIR/.env" ]] || fail ".env aktif tidak ditemukan. Restore menggunakan koneksi database dari .env aktif."
 command -v mysql >/dev/null 2>&1 || fail "mysql client tidak ditemukan."
 command -v mysqldump >/dev/null 2>&1 || fail "mysqldump tidak ditemukan; diperlukan untuk backup pengaman sebelum restore."
@@ -43,15 +53,22 @@ DB_PORT="${DB_PORT:-3306}"
 [[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" ]] || fail "Konfigurasi database.default.* tidak lengkap di .env."
 [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || fail "Nama database mengandung karakter yang tidak didukung."
 
+mkdir -p "$BACKUP_DIR"
+ chmod 700 "$SITE_DIR" "$BACKUP_DIR"
+
 ARCHIVE="${1:-}"
 if [[ -z "$ARCHIVE" ]]; then
   echo "Backup tersedia:"
   find "$BACKUP_DIR" -maxdepth 1 -type f -name 'customer-portal-*.tar.gz' -printf '%f\n' | sort -r
   read -r -p "Nama file backup yang akan dipulihkan: " NAME
   ARCHIVE="$BACKUP_DIR/$NAME"
+elif [[ "$ARCHIVE" != /* && ! -f "$ARCHIVE" ]]; then
+  ARCHIVE="$BACKUP_DIR/$ARCHIVE"
 fi
 [[ -f "$ARCHIVE" ]] || fail "File backup tidak ditemukan."
-case "$ARCHIVE" in "$BACKUP_DIR"/*) ;; *) fail "Backup harus berada di folder backup privat: $BACKUP_DIR";; esac
+ARCHIVE="$(realpath -e -- "$ARCHIVE")" || fail "Path arsip backup tidak valid."
+BACKUP_DIR_REAL="$(realpath -e -- "$BACKUP_DIR")"
+case "$ARCHIVE" in "$BACKUP_DIR_REAL"/*) ;; *) fail "Backup harus berada di folder backup privat: $BACKUP_DIR_REAL";; esac
 [[ "$(basename "$ARCHIVE")" == customer-portal-*.tar.gz ]] || fail "Nama arsip backup tidak valid."
 
 echo "PERINGATAN: Restore akan MENGGANTI seluruh isi database '$DB_NAME'."
@@ -61,7 +78,7 @@ read -r -p "Ketik RESTORE untuk melanjutkan: " CONFIRM
 [[ "$CONFIRM" == "RESTORE" ]] || fail "Restore dibatalkan."
 
 TMP_DIR="$(mktemp -d)"
-tar -tzf "$ARCHIVE" >/dev/null || fail "Arsip backup rusak atau tidak valid."
+safe_archive_entries "$ARCHIVE" || fail "Arsip berisi path yang tidak aman atau rusak."
 tar -xzf "$ARCHIVE" -C "$TMP_DIR"
 [[ -s "$TMP_DIR/database.sql" ]] || fail "database.sql tidak ditemukan atau kosong dalam arsip."
 
@@ -84,7 +101,9 @@ chmod 600 "$SAFETY"
 [[ -s "$SAFETY" ]] || fail "Backup pengaman sebelum restore gagal. Restore dibatalkan."
 
 echo "Memulihkan database..."
-mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < "$TMP_DIR/database.sql"
+if ! mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < "$TMP_DIR/database.sql"; then
+  fail "Import gagal. Database mungkin berubah sebagian; backup pengaman tetap tersedia di $SAFETY. Jangan hapus file tersebut."
+fi
 
 if [[ -d "$TMP_DIR/public/uploads" ]]; then
   LIVE_UPLOADS="$ROOT_DIR/public/uploads"
