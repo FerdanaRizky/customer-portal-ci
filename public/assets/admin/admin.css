@@ -3296,3 +3296,17 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .wa-device-row-actions .wa-action-icon.is-set-active{min-width:100px!important;height:34px!important}
  .wa-devices-card .wa-gradient-action,.wa-devices-card .wa-primary-action{height:34px!important;min-height:34px!important;font-size:11px!important;padding:0 9px!important}
 }
+
+/* Active device selector uses a compact on/off switch */
+.wa-device-row-actions .wa-active-switch{
+ position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+ flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:24px!important;min-height:24px!important;
+ padding:3px!important;margin:0!important;border:0!important;border-radius:999px!important;background:#64748b!important;
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important;cursor:pointer!important;transition:background .18s ease!important;
+}
+.wa-device-row-actions .wa-active-switch.is-on{background:#10b981!important}
+.wa-device-row-actions .wa-active-switch-thumb{display:block!important;position:relative!important;width:18px!important;height:18px!important;flex:0 0 18px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.25)!important;transition:transform .18s ease!important}
+.wa-device-row-actions .wa-active-switch.is-on .wa-active-switch-thumb{transform:translateX(18px)!important}
+.wa-device-row-actions .wa-active-switch:disabled{opacity:.85!important;cursor:default!important}
+.wa-device-row-actions .wa-active-switch:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
+@media(max-width:650px){.wa-device-row-actions .wa-active-switch{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:23px!important;min-height:23px!important}.wa-device-row-actions .wa-active-switch.is-on .wa-active-switch-thumb{transform:translateX(17px)!important}}
