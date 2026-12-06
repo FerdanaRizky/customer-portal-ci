@@ -2756,52 +2756,94 @@ function dashboardOntRenderBars(targetId, groups, groupType) {
     const target = $(targetId);
     if (!target) return;
     target.replaceChildren();
-    if (!groups.length) {
+    const totalOnline = groups.reduce((sum, item) => sum + Number(item.online || 0), 0);
+    const totalOffline = groups.reduce((sum, item) => sum + Number(item.offline || 0), 0);
+    const total = totalOnline + totalOffline;
+    if (!total) {
         const empty = document.createElement('p');
         empty.className = 'muted';
         empty.textContent = 'Belum ada data.';
         target.appendChild(empty);
         return;
     }
-    groups.forEach(item => {
-        const totalCount = item.online + item.offline;
-        const onlinePercent = totalCount ? (item.online / totalCount * 100) : 0;
-        const row = document.createElement('div');
-        row.className = 'dashboard-ont-pie-row dashboard-ont-bar-clickable';
-        row.tabIndex = 0;
-        row.setAttribute('role', 'button');
-        row.setAttribute('aria-label', 'Lihat daftar ONT: ' + item.name + '. Online ' + item.online + ', Offline ' + item.offline);
-        row.dataset.ontGroupType = groupType;
-        row.dataset.ontGroupName = groupType === 'all' ? '' : item.name;
 
-        const pie = document.createElement('div');
-        pie.className = 'dashboard-ont-pie';
-        pie.style.background = totalCount
-            ? 'conic-gradient(#22c55e 0 ' + onlinePercent + '%, #ef4444 ' + onlinePercent + '% 100%)'
-            : 'conic-gradient(var(--border) 0 100%)';
-        const hole = document.createElement('span');
-        hole.className = 'dashboard-ont-pie-hole';
-        hole.textContent = String(totalCount);
-        pie.appendChild(hole);
+    const chart = document.createElement('div');
+    chart.className = 'dashboard-ont-category-chart';
+    const pie = document.createElement('div');
+    pie.className = 'dashboard-ont-category-pie';
+    const segments = [];
+    const stops = [];
+    let cursor = 0;
+    if (groupType === 'all') {
+        const onlineEnd = totalOnline / total * 100;
+        stops.push('#22c55e 0 ' + onlineEnd + '%', '#ef4444 ' + onlineEnd + '% 100%');
+        segments.push({start:0,end:onlineEnd,name:'Online',status:'online',groupType:'all'});
+        if (onlineEnd < 100) segments.push({start:onlineEnd,end:100,name:'Offline',status:'offline',groupType:'all'});
+    } else {
+        groups.forEach(item => {
+            const itemTotal = Number(item.online || 0) + Number(item.offline || 0);
+            if (!itemTotal) return;
+            const categoryStart = cursor;
+            const categoryEnd = categoryStart + itemTotal / total * 100;
+            const onlineEnd = categoryStart + Number(item.online || 0) / total * 100;
+            if (item.online > 0) {
+                stops.push('#22c55e ' + categoryStart + '% ' + onlineEnd + '%');
+                segments.push({start:categoryStart,end:onlineEnd,name:item.name,status:'online',groupType});
+            }
+            if (item.offline > 0) {
+                stops.push('#ef4444 ' + onlineEnd + '% ' + categoryEnd + '%');
+                segments.push({start:onlineEnd,end:categoryEnd,name:item.name,status:'offline',groupType});
+            }
+            cursor = categoryEnd;
+        });
+    }
+    pie.style.background = 'conic-gradient(' + stops.join(',') + ')';
+    const hole = document.createElement('span');
+    hole.className = 'dashboard-ont-category-hole';
+    hole.innerHTML = '<strong>' + total + '</strong><small>ONT</small>';
+    pie.appendChild(hole);
+    pie._dashboardSegments = segments;
+    pie._dashboardGroupType = groupType;
+    pie.setAttribute('role','button');
+    pie.tabIndex = 0;
+    pie.setAttribute('aria-label','Diagram lingkaran. Klik irisan untuk melihat perangkat.');
+    chart.appendChild(pie);
 
-        const details = document.createElement('div');
-        details.className = 'dashboard-ont-pie-details';
-        const heading = document.createElement('strong');
-        heading.className = 'dashboard-ont-pie-title';
-        heading.textContent = item.name;
-        const legend = document.createElement('div');
-        legend.className = 'dashboard-ont-pie-legend';
-        const onlineLabel = document.createElement('span');
-        onlineLabel.innerHTML = '<i class="dashboard-ont-legend-online"></i> Online ' + item.online;
-        const offlineLabel = document.createElement('span');
-        offlineLabel.innerHTML = '<i class="dashboard-ont-legend-offline"></i> Offline ' + item.offline;
-        legend.append(onlineLabel, offlineLabel);
-        const hint = document.createElement('small');
-        hint.textContent = 'Klik diagram untuk melihat perangkat';
-        details.append(heading, legend, hint);
-        row.append(pie, details);
-        target.appendChild(row);
-    });
+    const legend = document.createElement('div');
+    legend.className = 'dashboard-ont-category-legend';
+    if (groupType === 'all') {
+        [{name:'Online',count:totalOnline,color:'online',status:'online'},{name:'Offline',count:totalOffline,color:'offline',status:'offline'}].forEach(item => {
+            const entry = document.createElement('button');
+            entry.type = 'button';
+            entry.className = 'dashboard-ont-category-legend-item';
+            entry.innerHTML = '<i class="dashboard-ont-legend-' + item.color + '"></i><span>' + item.name + '</span><strong>' + item.count + '</strong>';
+            entry.addEventListener('click', () => openDashboardOntModal('all','',item.status));
+            legend.appendChild(entry);
+        });
+    } else {
+        groups.forEach(item => {
+            const entry = document.createElement('div');
+            entry.className = 'dashboard-ont-category-legend-item';
+            const swatch = document.createElement('i');
+            swatch.className = 'dashboard-ont-category-swatch';
+            swatch.style.background = '#22c55e';
+            const label = document.createElement('span');
+            label.textContent = item.name;
+            const counts = document.createElement('strong');
+            counts.textContent = item.online + ' / ' + item.offline;
+            const sub = document.createElement('small');
+            sub.textContent = 'Online / Offline';
+            entry.append(swatch,label,counts,sub);
+            legend.appendChild(entry);
+        });
+    }
+    chart.appendChild(legend);
+    const hint = document.createElement('p');
+    hint.className = 'dashboard-ont-chart-hint';
+    hint.textContent = groupType === 'all'
+        ? 'Klik bagian hijau atau merah untuk melihat daftar ONT.'
+        : 'Setiap kategori dibagi hijau (Online) dan merah (Offline). Klik irisan untuk melihat ONT.';
+    target.append(chart,hint);
 }
 
 async function loadDashboardOntDistribution() {
@@ -2872,17 +2914,18 @@ async function loadDashboardOntDistribution() {
 
 const dashboardOntDistributionElement = document.getElementById('dashboardOntDistribution');
 
-function openDashboardOntModal(groupType, groupName) {
+function openDashboardOntModal(groupType, groupName, statusFilter) {
     const filtered = dashboardOntDistributionDevices.filter(device => {
-        if (groupType === 'odp') return device._dashboardOdp === groupName;
-        if (groupType === 'productClass') return device._dashboardProductClass === groupName;
+        if (groupType === 'odp' && device._dashboardOdp !== groupName) return false;
+        if (groupType === 'productClass' && device._dashboardProductClass !== groupName) return false;
+        if (statusFilter && String(device.status).toLowerCase() !== statusFilter) return false;
         return true;
     });
     const title = groupType === 'odp' ? 'ODP: ' + groupName
         : groupType === 'productClass' ? 'Product Class: ' + groupName
         : 'Seluruh ONT GenieACS';
     $('dashboardOntModalTitle').textContent = title;
-    $('dashboardOntModalSubtitle').textContent = 'Daftar perangkat sesuai kelompok diagram';
+    $('dashboardOntModalSubtitle').textContent = 'Daftar perangkat sesuai kelompok diagram' + (statusFilter ? ' · ' + statusFilter.toUpperCase() : '');
     const tbody = $('dashboardOntModalRows');
     tbody.replaceChildren();
     if (!filtered.length) {
@@ -2940,8 +2983,17 @@ if (dashboardOntDistributionElement && dashboardOntModalElement) {
     ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByProductClass'].forEach(id => {
         const target = $(id);
         target.addEventListener('click', event => {
-            const row = event.target.closest('[data-ont-group-type]');
-            if (row) openDashboardOntModal(row.dataset.ontGroupType, row.dataset.ontGroupName || '');
+            const pie = event.target.closest('.dashboard-ont-category-pie');
+            if (pie && pie._dashboardSegments) {
+                const rect = pie.getBoundingClientRect();
+                const dx = event.clientX - (rect.left + rect.width / 2);
+                const dy = event.clientY - (rect.top + rect.height / 2);
+                let angle = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+                const percent = angle / 360 * 100;
+                const segment = pie._dashboardSegments.find(item => percent >= item.start && percent < item.end);
+                if (segment) openDashboardOntModal(segment.groupType, segment.groupType === 'all' ? '' : segment.name, segment.status);
+                return;
+            }
         });
         target.addEventListener('keydown', event => {
             if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-ont-group-type]')) {
