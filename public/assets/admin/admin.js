@@ -2124,25 +2124,36 @@ async function runCustomerBulkAction(action){
  if(action==='delete'&&!await confirmOntDelete(ids.length+' perangkat ONT terpilih'))return;
  const summon=$('customerBulkSummon'),remove=$('customerBulkDelete');
  summon.disabled=true;remove.disabled=true;
- let success=0;const failed=[];
  try{
+  if(action==='summon'){
+   const response=await api('/api/admin/genieacs/devices/summon-bulk',{
+    method:'POST',
+    body:JSON.stringify({deviceIds:ids,objectName:''})
+   });
+   const success=Number(response.successCount||0);
+   const failed=Number(response.failedCount||0);
+   showAdminToast(
+    success+' dari '+ids.length+' ONT berhasil dikirim untuk Summon'+(failed?'; '+failed+' gagal':''),
+    failed?'error':'success'
+   );
+   return;
+  }
+
+  let success=0;const failed=[];
   for(const deviceId of ids){
    try{
-    if(action==='summon'){
-     try{await api('/api/admin/genieacs/device/summon',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});}
-     catch(error){if(error.status!==404)throw error;await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});}
-    }else{
-     await api('/api/admin/genieacs/device/delete',{method:'POST',body:JSON.stringify({deviceId})});
-     customerSelectedIds.delete(deviceId);
-    }
+    await api('/api/admin/genieacs/device/delete',{method:'POST',body:JSON.stringify({deviceId})});
+    customerSelectedIds.delete(deviceId);
     success++;
    }catch(error){failed.push(deviceId+': '+error.message);}
   }
-  showAdminToast(action==='summon'
-   ? success+' dari '+ids.length+' ONT berhasil dikirim untuk Summon'+(failed.length?'; '+failed.length+' gagal':'')
-   : success+' dari '+ids.length+' ONT berhasil dihapus'+(failed.length?'; '+failed.length+' gagal':''),
-   failed.length?'error':'success');
-  if(action==='delete')await loadCustomers(customerPage);
+  showAdminToast(
+   success+' dari '+ids.length+' ONT berhasil dihapus'+(failed.length?'; '+failed.length+' gagal':''),
+   failed.length?'error':'success'
+  );
+  await loadCustomers(customerPage);
+ }catch(error){
+  showAdminToast((action==='summon'?'Bulk Summon gagal: ':'Aksi ONT gagal: ')+error.message,'error');
  }finally{
   summon.disabled=false;remove.disabled=false;updateCustomerBulkActions();
  }
