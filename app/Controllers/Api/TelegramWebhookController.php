@@ -739,7 +739,7 @@ final class TelegramWebhookController extends BaseController
                 $name = trim((string) $this->value($ssidData, 'SSID', ''));
                 if ($name === '') continue;
 
-                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <i>Hidden</i>";
+                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
                 $buttons[] = [[
                     'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (SSID ' . $index . ')',
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_name')
@@ -763,7 +763,7 @@ final class TelegramWebhookController extends BaseController
             $name = trim((string) $this->value($ssidData, 'SSID', ''));
             if ($name === '') continue;
 
-            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <i>Hidden</i>";
+            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
             $buttons[] = [[
                 'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (TR-181 ' . $index . ')',
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_name')
@@ -777,6 +777,11 @@ final class TelegramWebhookController extends BaseController
                 'callback_data' => $this->callbackData('wifipass:' . $deviceKey . ':wifi:' . $index)
             ]];
         }
+
+        $buttons[] = [[
+            'text' => '⬅️ Back to Device',
+            'callback_data' => $this->callbackData('device:' . $deviceKey)
+        ]];
 
         if (!$buttons) {
             $this->send($chatId, '📶 No active WiFi SSID is available for this device.');
