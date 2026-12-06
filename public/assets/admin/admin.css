@@ -3354,3 +3354,38 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
 .customer-select-cell{width:38px!important;min-width:38px;text-align:center!important}
 .customer-select-cell input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer;vertical-align:middle}
 @media(max-width:600px){.customer-bulk-actions{align-items:stretch;flex-direction:column}.customer-bulk-buttons{width:100%}.customer-bulk-buttons button{flex:1}}
+
+
+/* ONT inventory: keep the row action buttons fully visible while scrolling */
+.customer-ont-table th:last-child,
+.customer-ont-table td:last-child{
+  position:sticky;
+  right:0;
+  min-width:124px;
+  width:124px;
+  white-space:nowrap!important;
+  box-shadow:-8px 0 12px rgba(0,0,0,.12);
+}
+.customer-ont-table thead th:last-child{
+  z-index:5;
+  background:var(--surface2)!important;
+}
+.customer-ont-table tbody td:last-child{
+  z-index:3;
+  background:var(--surface)!important;
+}
+.customer-ont-table tbody tr:hover td:last-child{
+  background:var(--surface2)!important;
+}
+.customer-ont-table .customer-row-actions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  flex-wrap:nowrap;
+  min-width:112px;
+  white-space:nowrap;
+}
+.customer-ont-table .customer-action{
+  flex:0 0 27px;
+}
