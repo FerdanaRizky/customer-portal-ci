@@ -1439,11 +1439,12 @@ $('importAcsWifiConfigFile')?.addEventListener('change',async event=>{
    const classes=pick(item,['product_classes','product_class','productClasses','productClass','Product Class','ProductClass','product_class_name']);
    const path=pick(item,['password_parameter_path','password_param_path','passwordParameterPath','passwordParamPath','Password Parameter Path','PasswordParameterPath','password_path']);
    const security=pick(item,['security_types_mapping','security_types','securityTypesMapping','securityTypes','Security Types','SecurityTypes']);
-   if(!classes||!path){
-    const missing=[!classes?'Product Class':'',!path?'Password Parameter Path':''].filter(Boolean).join(' dan ');
+   const vendorProfileId=Number(pick(item,['vendor_profile_id','vendorProfileId','Vendor Profile ID']))||0;
+   // Product Class is optional for shared/default configs; vendor-scoped configs require it.
+   if((vendorProfileId>0&&!classes)||!path){
+    const missing=[vendorProfileId>0&&!classes?'Product Class':'',!path?'Password Parameter Path':''].filter(Boolean).join(' dan ');
     throw new Error('Konfigurasi ke-'+(index+1)+' tidak memiliki '+missing+'. Periksa nama kolom pada file JSON.');
    }
-   const vendorProfileId=Number(pick(item,['vendor_profile_id','vendorProfileId','Vendor Profile ID']))||0;
    const prior=existing.get(String(vendorProfileId)+'|'+normalize(classes));
    const payload={vendor_profile_id:vendorProfileId,product_classes:classes,password_parameter_path:path,security_types_mapping:security};
    if(prior){payload.id=Number(prior.id);updated++;}else{created++;}
