@@ -244,12 +244,15 @@ async function loadWaDevices(){
   $('waStatusDevice').textContent=selected;
   if($('gowaDeviceId')) $('gowaDeviceId').textContent=selected||'-';
   const active=devices.find(device=>String(device.id)===String(selected));
-  $('waActiveDeviceLabel').textContent=active
-   ? (active.displayName||active.id)
-   : (selected||'Belum ada perangkat aktif');
-  $('waActiveDeviceId').textContent=selected||'-';
-  const state=String(active?.state||'unknown').toLowerCase();
-  $('waActiveDeviceLabel').dataset.state=state;
+  const activeLabel=$('waActiveDeviceLabel');
+  const activeId=$('waActiveDeviceId');
+  if(activeLabel){
+   activeLabel.textContent=active
+    ? (active.displayName||active.id)
+    : (selected||'Belum ada perangkat aktif');
+   activeLabel.dataset.state=String(active?.state||'unknown').toLowerCase();
+  }
+  if(activeId) activeId.textContent=selected||'-';
   $('waDevicesList').textContent=(data.totalGowaDevices??devices.length)+' perangkat ditemukan di GOWA · '
    +(data.hiddenDeviceIds?.length||0)+' dilepas dari Portal.';
 
@@ -341,7 +344,8 @@ async function loadWaDevices(){
   msg.textContent='Daftar berhasil disinkronkan.';
  }catch(e){
   select.replaceChildren(new Option('Gagal memuat daftar device',''));
-  $('waActiveDeviceLabel').textContent='Gagal memuat perangkat';
+  const activeLabel=$('waActiveDeviceLabel');
+  if(activeLabel) activeLabel.textContent='Gagal memuat perangkat';
   $('waDeviceTableBody').innerHTML='<tr><td colspan="4" class="wa-device-empty">Gagal memuat daftar perangkat.</td></tr>';
   $('waDevicesList').textContent='';
   msg.textContent=e.message;
