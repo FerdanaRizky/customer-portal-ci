@@ -39,7 +39,7 @@ Jangan menaruh repository lain di direktori aplikasi ini. Jalankan installer dar
 bash install.sh
 ```
 
-Installer akan meminta domain, host dan port database, nama database, username, serta password. Password tidak ditampilkan saat diketik. Installer menguji koneksi database sebelum membuat `.env`, membuat kunci enkripsi baru, memasang dependency Composer, menyiapkan permission writable/upload, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, lalu menjalankan migrasi.
+Installer akan meminta domain, host dan port database, nama database, username, serta password. Installer juga meminta URL, username/password Basic Auth, dan ID device GOWA yang sudah login. Konfigurasi GOWA diperlukan karena OTP WhatsApp wajib untuk login superadmin pertama. Password tidak ditampilkan saat diketik. Installer menguji koneksi database sebelum membuat `.env`, membuat kunci enkripsi baru, memasang dependency Composer, menyiapkan permission writable/upload, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, lalu menjalankan migrasi.
 
 Jika proses berhenti setelah `.env` dibuat, jangan menghapus atau membuat ulang kunci enkripsi secara sembarangan. Cadangkan `.env` dan periksa pesan error sebelum melanjutkan.
 
@@ -62,7 +62,7 @@ Setelah migrasi berhasil, buka:
 
 Buat akun superadmin pertama. Halaman setup hanya tersedia ketika tabel admin belum memiliki akun. Setelah akun dibuat, halaman setup akan mengarahkan pengguna ke halaman login admin.
 
-Konfigurasikan koneksi GenieACS, WhatsApp Gateway (GOWA), Telegram, HIOSO, dan Vendor Profile dari menu pengaturan aplikasi sesuai layanan yang digunakan. URL dan kredensial layanan tidak disimpan di repository.
+Konfigurasikan koneksi GenieACS, Telegram, HIOSO, dan Vendor Profile dari menu pengaturan aplikasi sesuai layanan yang digunakan. GOWA sudah disiapkan oleh installer untuk mengaktifkan OTP superadmin; pastikan device ID yang dimasukkan benar-benar sudah login dan terhubung. URL dan kredensial layanan tidak disimpan di repository.
 
 ## Update aplikasi
 
