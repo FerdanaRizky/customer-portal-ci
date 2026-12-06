@@ -20,6 +20,14 @@
   </div>
   <p class="message" id="dashboardOntDistributionMessage" aria-live="polite">Mengambil data dari GenieACS dan Mapping Area...</p>
 </section>
+<div class="dashboard-ont-modal" id="dashboardOntModal" hidden>
+  <div class="dashboard-ont-modal-backdrop" data-close-ont-modal></div>
+  <section class="dashboard-ont-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboardOntModalTitle">
+    <div class="dashboard-ont-modal-heading"><div><h2 id="dashboardOntModalTitle">Daftar ONT</h2><p class="muted" id="dashboardOntModalSubtitle">Perangkat sesuai diagram</p></div><button type="button" class="secondary" id="dashboardOntModalClose" aria-label="Tutup">×</button></div>
+    <div class="dashboard-ont-modal-table-wrap"><table class="data-table"><thead><tr><th>Serial Number</th><th>Product Class</th><th>Vendor</th><th>ODP</th><th>Status</th><th>RX Power</th><th>Last Inform</th></tr></thead><tbody id="dashboardOntModalRows"></tbody></table></div>
+    <p class="message" id="dashboardOntModalCount"></p>
+  </section>
+</div>
 <div class="dashboard-onu-modal" id="dashboardOnuModal" hidden>
   <div class="dashboard-onu-backdrop" data-close-onu-modal></div>
   <section class="dashboard-onu-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboardOnuTitle">
