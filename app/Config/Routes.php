@@ -97,6 +97,7 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('admin/genieacs/devices', 'Api\\AdminController::genieacsDevices');
     $routes->post('admin/genieacs/device/refresh', 'Api\\AdminController::refreshDeviceDetail');
     $routes->post('admin/genieacs/device/summon', 'Api\\AdminController::refreshDeviceDetail');
+    $routes->post('admin/genieacs/devices/summon-bulk', 'Api\\AdminController::summonDevicesBulk');
     $routes->post('admin/genieacs/device/delete', 'Api\\AdminController::deleteGenieacsDevice');
     $routes->post('admin/genieacs/device/tag', 'Api\\AdminController::updateDeviceTag');
     $routes->post('admin/genieacs/device/ssid', 'Api\\AdminController::updateDeviceSsid');
