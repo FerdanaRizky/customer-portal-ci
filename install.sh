@@ -74,6 +74,11 @@ COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
 if [[ -z "$COMPOSER_BIN" && -x /www/server/php/84/bin/composer ]]; then COMPOSER_BIN="/www/server/php/84/bin/composer"; fi
 [[ -n "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer lalu jalankan ulang: bash install.sh"
 "$COMPOSER_BIN" --version >/dev/null 2>&1 || die "Composer tidak dapat dijalankan."
+COMPOSER_RUNTIME_VERSION="$("$COMPOSER_BIN" -vvv about 2>&1 | sed -nE 's/.*with PHP ([0-9]+\\.[0-9]+\\.[0-9]+).*/\\1/p' | head -n 1 || true)"
+if [[ -n "$COMPOSER_RUNTIME_VERSION" ]]; then
+  "$PHP_BIN" -r 'exit(version_compare($argv[1], "8.3.0", ">=") ? 0 : 1);' "$COMPOSER_RUNTIME_VERSION" \\
+    || die "Composer berjalan menggunakan PHP $COMPOSER_RUNTIME_VERSION. Gunakan Composer dengan PHP 8.3+ yang sama dengan PHP_BIN."
+fi
 
 echo
 echo "=== KONFIGURASI CUSTOMER PORTAL ==="
