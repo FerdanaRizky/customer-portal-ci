@@ -1859,6 +1859,80 @@ class AdminController extends BaseController
     }
 
     /**
+     * Mengirim Summon All untuk banyak ONT melalui satu request portal.
+     * Task ke NBI GenieACS diproses paralel dengan concurrency terbatas.
+     */
+    public function summonDevicesBulk()
+    {
+        if ($response = $this->guard()) return $response;
+
+        $data = $this->request->getJSON(true) ?: $this->request->getPost();
+        $rawIds = $data['deviceIds'] ?? null;
+        $objectName = trim((string) ($data['objectName'] ?? ''));
+
+        if (!is_array($rawIds) || count($rawIds) < 1 || count($rawIds) > 100
+            || ($objectName !== '' && !preg_match('/^[A-Za-z0-9_.-]+$/', $objectName))) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Daftar ONT tidak valid. Pilih 1 sampai 100 perangkat.',
+            ], 422);
+        }
+
+        $deviceIds = [];
+        foreach ($rawIds as $rawId) {
+            if (!is_string($rawId) && !is_numeric($rawId)) {
+                return $this->json(['success' => false, 'message' => 'Device ID tidak valid.'], 422);
+            }
+
+            $deviceId = trim((string) $rawId);
+            if ($deviceId === '' || mb_strlen($deviceId) > 512) {
+                return $this->json(['success' => false, 'message' => 'Device ID tidak valid.'], 422);
+            }
+            $deviceIds[] = $deviceId;
+        }
+
+        $deviceIds = array_values(array_unique($deviceIds));
+        if (count($deviceIds) < 1 || count($deviceIds) > 100) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Jumlah ONT yang dipilih tidak valid.',
+            ], 422);
+        }
+
+        try {
+            $client = new GenieAcsClient();
+            $results = $client->refreshObjectsBulk($deviceIds, $objectName, true, 5);
+            $successCount = count(array_filter(
+                $results,
+                static fn ($item) => !empty($item['success'])
+            ));
+            $failedCount = count($results) - $successCount;
+
+            $this->audit('acs.device_detail_bulk_refresh_requested', session('admin.username'), [
+                'requestedCount' => count($deviceIds),
+                'successCount' => $successCount,
+                'failedCount' => $failedCount,
+                'objectName' => $objectName,
+            ]);
+
+            return $this->json([
+                'success' => $failedCount === 0,
+                'message' => $successCount . ' dari ' . count($deviceIds) . ' ONT berhasil dikirim untuk Summon.',
+                'requestedCount' => count($deviceIds),
+                'successCount' => $successCount,
+                'failedCount' => $failedCount,
+                'results' => $results,
+            ]);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Bulk Summon GenieACS gagal: {error}', ['error' => $e->getMessage()]);
+            return $this->json([
+                'success' => false,
+                'message' => 'Bulk Summon gagal diproses: ' . $e->getMessage(),
+            ], 502);
+        }
+    }
+
+    /**
      * Menghapus perangkat ONT dari database GenieACS.
      * Perangkat dapat muncul kembali setelah ONT mengirim inform berikutnya.
      */
