@@ -137,6 +137,25 @@ final class TelegramWebhookController extends BaseController
         $text = trim((string) ($message['text'] ?? ''));
         if ($text === '') return;
         $state = $this->getState($chatId);
+
+        // A persistent reply-keyboard tap is a new user message. Start a fresh
+        // navigation message below that tap instead of editing the older menu
+        // message above it. Inline-button navigation continues editing in place.
+        $replyKeyboardActions = [
+            '📱 ONT Device',
+            '🔎 Search ONT',
+            '📱 All Device',
+            '📱 All ONT',
+            '🔎 Filter By ODP',
+            '🔴 ONT Offline',
+            '⬅️ Back to Menu',
+            '« Menu Utama',
+        ];
+        if (in_array($text, $replyKeyboardActions, true) || str_starts_with($text, '/start')) {
+            unset($state['nav_message_id']);
+            (new ConfigStore())->set('telegram_state_' . $chatId, json_encode($state));
+        }
+
         if (str_starts_with($text, '/start') || $text === '« Menu Utama') {
             $this->setState($chatId, null);
             $this->send($chatId, "🤖 <b>GenieACS Panel Bot</b>\n\nWelcome! Manage your network devices with ease.\n\n📋 <b>Main Features:</b>\n\n📱 <b>ONT Device Management</b>\n• Browse all ONT devices\n• Filter by ODP location\n• Check offline devices\n• View device details and configurations\n\n🔎 <b>Search &amp; Find</b>\n• Search by ONT / customer name\n• Search by PPPoE username\n• Search by Serial Number\n• Quick device lookup\n\nSelect a menu option below to get started:", $this->mainKeyboard());
