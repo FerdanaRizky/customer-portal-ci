@@ -2126,16 +2126,20 @@ async function runCustomerBulkAction(action){
  summon.disabled=true;remove.disabled=true;
  try{
   if(action==='summon'){
+   showAdminToast('Summon sedang berjalan untuk '+ids.length+' ONT. Mengirim task ke GenieACS...','loading',0);
    const response=await api('/api/admin/genieacs/devices/summon-bulk',{
     method:'POST',
     body:JSON.stringify({deviceIds:ids,objectName:''})
    });
    const success=Number(response.successCount||0);
    const failed=Number(response.failedCount||0);
-   showAdminToast(
-    success+' dari '+ids.length+' ONT berhasil dikirim untuk Summon'+(failed?'; '+failed+' gagal':''),
-    failed?'error':'success'
-   );
+   if(failed===0){
+    showAdminToast('Summon berhasil: '+success+' dari '+ids.length+' ONT. Task diterima GenieACS.','success');
+   }else if(success===0){
+    showAdminToast('Summon gagal: '+failed+' dari '+ids.length+' ONT tidak berhasil dikirim.','error',5000);
+   }else{
+    showAdminToast('Summon selesai sebagian: '+success+' berhasil, '+failed+' gagal dari '+ids.length+' ONT.','warning',5000);
+   }
    return;
   }
 
@@ -2153,7 +2157,7 @@ async function runCustomerBulkAction(action){
   );
   await loadCustomers(customerPage);
  }catch(error){
-  showAdminToast((action==='summon'?'Bulk Summon gagal: ':'Aksi ONT gagal: ')+error.message,'error');
+  showAdminToast((action==='summon'?'Summon gagal: ':'Aksi ONT gagal: ')+error.message,'error',5000);
  }finally{
   summon.disabled=false;remove.disabled=false;updateCustomerBulkActions();
  }
@@ -2493,7 +2497,7 @@ async function saveAdminEdit(event){
 }
 
 
-function showAdminToast(message,type='success'){
+function showAdminToast(message,type='success',duration=2600){
  let toast=document.getElementById('adminActionToast');
  if(!toast){
   toast=document.createElement('div');
@@ -2504,10 +2508,14 @@ function showAdminToast(message,type='success'){
   document.body.appendChild(toast);
  }
  toast.textContent=message;
- toast.className='admin-action-toast '+(type==='error'?'is-error':'is-success');
+ const state=['success','error','loading','warning'].includes(type)?type:'success';
+ toast.className='admin-action-toast is-'+state;
  toast.classList.add('is-visible');
  clearTimeout(showAdminToast.timer);
- showAdminToast.timer=setTimeout(()=>toast.classList.remove('is-visible'),2600);
+ showAdminToast.timer=null;
+ if(duration>0){
+  showAdminToast.timer=setTimeout(()=>toast.classList.remove('is-visible'),duration);
+ }
 }
 
 async function toggleAdminStatus(admin){
