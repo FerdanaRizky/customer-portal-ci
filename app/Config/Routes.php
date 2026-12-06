@@ -13,13 +13,15 @@ $routes->post('setup', 'SetupController::create');
 $routes->get('auth', 'Api\\AuthController::showLoginWithToken');
 $routes->post('auth', 'Api\\AuthController::loginWithToken');
 // URL login admin dibuat unik saat instalasi dan disimpan di .env.
-$adminLoginPath = trim((string) env('admin.loginPath', 'admin/login'), '/');
-if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $adminLoginPath)) {
-    $adminLoginPath = 'admin/login';
+// Instalasi lama tanpa nilai ini tetap memakai URL sebelumnya sampai dikonfigurasi.
+$configuredAdminLoginPath = trim((string) env('admin.loginPath', ''), '/');
+if ($configuredAdminLoginPath !== '' && preg_match('/^[A-Za-z0-9_-]{12,64}$/', $configuredAdminLoginPath)) {
+    $routes->get($configuredAdminLoginPath, 'AdminController::login');
+    // Nonaktifkan alamat login standar setelah URL rahasia dikonfigurasi.
+    $routes->get('admin/login', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
+} else {
+    $routes->get('admin/login', 'AdminController::login');
 }
-$routes->get($adminLoginPath, 'AdminController::login');
-// Nonaktifkan alamat login standar agar tidak menjadi pintu masuk alternatif.
-$routes->get('admin/login', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
 $routes->get('admin', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
 $routes->get('admin/dashboard', 'AdminController::dashboard');
 $routes->get('admin/network-map', 'AdminController::networkMap');
