@@ -483,6 +483,42 @@ final class TelegramWebhookController extends BaseController
             $this->send($chatId, $field === 'ssid_name' ? 'Kirim nama SSID baru (1-32 karakter):' : 'Kirim password WiFi baru (8-63 karakter). Input tidak akan ditampilkan kembali:');
             return;
         }
+        if (str_starts_with($action, 'wifipass:')) {
+            $parts = explode(':', $action);
+            $id = base64_decode($parts[1] ?? '', true);
+            $family = (string) ($parts[2] ?? '');
+            $index = (string) ($parts[3] ?? '');
+            if ($id === false || !in_array($family, ['wlan', 'wifi'], true) || !preg_match('/^\d{1,4}$/', $index)) {
+                $this->send($chatId, 'Pilihan WiFi tidak valid.');
+                return;
+            }
+
+            $query = rawurlencode(json_encode(['_id' => $id], JSON_THROW_ON_ERROR));
+            $rows = (new GenieAcsClient())->request(
+                'GET',
+                'devices/?query=' . $query . '&projection=_id,InternetGatewayDevice.LANDevice,Device.WiFi&limit=1'
+            );
+            $device = $rows[0] ?? [];
+            $ssid = $family === 'wlan'
+                ? ($device['InternetGatewayDevice']['LANDevice']['1']['WLANConfiguration'][$index] ?? null)
+                : ($device['Device']['WiFi']['SSID'][$index] ?? null);
+            $password = '-';
+            if (is_array($ssid)) {
+                $paths = $family === 'wlan'
+                    ? ['KeyPassphrase', 'PreSharedKey.1.PreSharedKey', 'PreSharedKey.1.KeyPassphrase']
+                    : ['Security.KeyPassphrase', 'PreSharedKey.1.PreSharedKey', 'PreSharedKey.1.KeyPassphrase'];
+                foreach ($paths as $path) {
+                    $candidate = (string) $this->value($ssid, $path, '');
+                    if ($candidate !== '') { $password = $candidate; break; }
+                }
+            }
+            if ($password === '-') {
+                $this->send($chatId, '⚠️ Password tidak tersedia dari parameter GenieACS untuk SSID ini.');
+                return;
+            }
+            $this->send($chatId, "🔐 <b>Password WiFi</b>\n<code>" . esc($password) . "</code>\n\nPesan ini berisi password asli. Hapus pesan setelah selesai melihatnya.");
+            return;
+        }
         if (str_starts_with($action, 'wifimenu:')) {
             $id = base64_decode(substr($action, 9), true);
             if ($id !== false && $id !== '') $this->showWifiMenu($chatId, $id);
@@ -703,7 +739,7 @@ final class TelegramWebhookController extends BaseController
                 $name = trim((string) $this->value($ssidData, 'SSID', ''));
                 if ($name === '') continue;
 
-                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
+                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <i>Hidden</i>";
                 $buttons[] = [[
                     'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (SSID ' . $index . ')',
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_name')
@@ -711,6 +747,10 @@ final class TelegramWebhookController extends BaseController
                 $buttons[] = [[
                     'text' => '🔐 Edit Password — SSID ' . $index,
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_password')
+                ]];
+                $buttons[] = [[
+                    'text' => '👁 Show Password — SSID ' . $index,
+                    'callback_data' => $this->callbackData('wifipass:' . $deviceKey . ':wlan:' . $index)
                 ]];
             }
         }
@@ -723,7 +763,7 @@ final class TelegramWebhookController extends BaseController
             $name = trim((string) $this->value($ssidData, 'SSID', ''));
             if ($name === '') continue;
 
-            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
+            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <i>Hidden</i>";
             $buttons[] = [[
                 'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (TR-181 ' . $index . ')',
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_name')
@@ -731,6 +771,10 @@ final class TelegramWebhookController extends BaseController
             $buttons[] = [[
                 'text' => '🔐 Edit Password — TR-181 ' . $index,
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_password')
+            ]];
+            $buttons[] = [[
+                'text' => '👁 Show Password — TR-181 ' . $index,
+                'callback_data' => $this->callbackData('wifipass:' . $deviceKey . ':wifi:' . $index)
             ]];
         }
 
