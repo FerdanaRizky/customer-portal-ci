@@ -178,7 +178,7 @@ async function loadSettings(){
  const intervalFields={deviceData:'refreshDeviceData',mappingData:'refreshMappingData',dashboardData:'refreshDashboardData',deviceStatus:'refreshDeviceStatus',onlineThreshold:'deviceOnlineThreshold'};
  Object.entries(intervalFields).forEach(([key,id])=>{if($(id))$(id).value=intervals[key]??({deviceData:5.5,mappingData:5.5,dashboardData:5.5,deviceStatus:0.5,onlineThreshold:10}[key]);});
  if($('gowaBaseUrl')) $('gowaBaseUrl').value=d.gowaBaseUrl||'';
- $('hiosoUrl').value=d.hiosoUrl||'http://pesonawifi.my.id:45126';
+ $('hiosoUrl').value=d.hiosoUrl||'';
  $('hiosoUsername').value='';
  $('hiosoPassword').value='';
  $('hiosoCredentialStatus').textContent=
