@@ -110,6 +110,10 @@ jobs:
                   exit(1);
               }
           }
+          $columns = $db->query("SHOW COLUMNS FROM acs_vendor_wifi_security_configs")->fetch_all(MYSQLI_ASSOC);
+          echo "WiFi security columns: " . implode(", ", array_column($columns, "Field")) . "\\n";
+          $wifiRows = $db->query("SELECT id, vendor_profile_id, product_classes FROM acs_vendor_wifi_security_configs")->fetch_all(MYSQLI_ASSOC);
+          echo "WiFi security row count: " . count($wifiRows) . "\\n";
           $wifi = $db->query("SELECT COUNT(*) AS total FROM acs_vendor_wifi_security_configs WHERE vendor_profile_id IS NULL AND product_classes = ''")->fetch_assoc();
           if ((int) $wifi["total"] < 1) {
               fwrite(STDERR, "Shared WiFi Security Config was not seeded.\\n");
