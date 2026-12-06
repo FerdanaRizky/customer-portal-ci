@@ -686,10 +686,13 @@ final class TelegramWebhookController extends BaseController
         foreach ($legacy as $lanData) {
             foreach (($lanData['WLANConfiguration'] ?? []) as $index => $ssidData) {
                 if (!is_array($ssidData) || !is_numeric($index)) continue;
+                $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
+                if (!$enabled) continue;
+
                 $name = trim((string) $this->value($ssidData, 'SSID', ''));
                 if ($name === '') continue;
-                $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
-                $infoLines[] = ($enabled ? '🟢' : '🔴') . ' <b>SSID ' . (int) $index . '</b>\nName: ' . esc($name) . "\nPassword: <code>****</code>";
+
+                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
                 $buttons[] = [[
                     'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (SSID ' . $index . ')',
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_name')
@@ -703,10 +706,13 @@ final class TelegramWebhookController extends BaseController
 
         foreach (($device['Device']['WiFi']['SSID'] ?? []) as $index => $ssidData) {
             if (!is_array($ssidData) || !is_numeric($index)) continue;
+            $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
+            if (!$enabled) continue;
+
             $name = trim((string) $this->value($ssidData, 'SSID', ''));
             if ($name === '') continue;
-            $enabled = filter_var($this->value($ssidData, 'Enable', false), FILTER_VALIDATE_BOOLEAN);
-            $infoLines[] = ($enabled ? '🟢' : '🔴') . ' <b>TR-181 SSID ' . (int) $index . '</b>\nName: ' . esc($name) . "\nPassword: <code>****</code>";
+
+            $infoLines[] = "🟢 <b>TR-181 SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
             $buttons[] = [[
                 'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (TR-181 ' . $index . ')',
                 'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wifi:' . $index . ':ssid_name')
@@ -718,18 +724,13 @@ final class TelegramWebhookController extends BaseController
         }
 
         if (!$buttons) {
-            $this->send($chatId, '📶 No WiFi SSID configuration is available for this device.');
+            $this->send($chatId, '📶 No active WiFi SSID is available for this device.');
             return;
         }
 
-        $this->send(
-            $chatId,
-            "📶 <b>WiFi / SSID Information</b>\n\n" . implode("\n\n", $infoLines),
-        );
-        $this->send(
-            $chatId,
-            "✏️ <b>Edit WiFi</b>\n\nSelect the SSID field you want to change:",
-            ['inline_keyboard' => $buttons]
-        );
-    }
-}
+        $message = "📶 <b>WiFi / SSID Information</b>\n\n"
+            . implode("\n\n", $infoLines)
+            . "\n\n✏️ <b>Edit WiFi</b>\nSelect the SSID field you want to change:";
+
+        $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
+    }}
