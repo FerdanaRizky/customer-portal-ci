@@ -4198,8 +4198,10 @@ class AdminController extends BaseController
             foreach ($edges as $edge) {
                 if (!is_array($edge)) continue;
                 $edgeData = is_array($edge['data'] ?? null) ? $edge['data'] : $edge;
-                $sourceKey = (string) ($edge['source'] ?? $edgeData['source'] ?? '');
-                $targetKey = (string) ($edge['target'] ?? $edgeData['target'] ?? '');
+                // Native Network Map exports store endpoint IDs as source_node_id / target_node_id.
+                // Also accept graph-style source / target fields from legacy exports.
+                $sourceKey = (string) ($edge['source'] ?? $edgeData['source'] ?? $edge['source_node_id'] ?? $edgeData['source_node_id'] ?? '');
+                $targetKey = (string) ($edge['target'] ?? $edgeData['target'] ?? $edge['target_node_id'] ?? $edgeData['target_node_id'] ?? '');
                 $sourceId = $nodeMap[$sourceKey] ?? null;
                 $targetId = $nodeMap[$targetKey] ?? null;
                 $sourceNode = $sourceId ? $db->table('network_map_nodes')->where('id', $sourceId)->get()->getRowArray() : null;
