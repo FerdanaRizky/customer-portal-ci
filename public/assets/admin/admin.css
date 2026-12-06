@@ -2050,7 +2050,28 @@ html[data-theme="light"] .wa-pair-warning{
     }
     .admin-global-header .admin-header-title h1{font-size:18px}
     .admin-global-header .admin-header-actions{gap:7px}
-    .admin-sidebar{top:76px}
+    /* Sidebar harus berada di atas header sticky dan mulai tepat di bawahnya. */
+    .admin-sidebar,
+    .admin-sidebar.open{
+        position:fixed;
+        top:calc(62px + 14px + 8px);
+        bottom:10px;
+        left:10px;
+        z-index:4100;
+        width:min(290px,calc(100vw - 40px));
+        max-height:calc(100dvh - 94px);
+        overflow-y:auto;
+        overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;
+    }
+}
+@media(max-width:420px){
+    .admin-global-header{gap:7px;padding-left:2px;padding-right:2px}
+    .admin-global-header .admin-header-title h1{font-size:16px}
+    .admin-global-header .admin-header-title small{font-size:10px}
+    .admin-global-header .admin-header-logo{max-width:82px;height:auto}
+    .admin-global-header .admin-header-actions{gap:5px}
+    .admin-global-header .theme-toggle{width:38px;height:38px}
 }
 
 
