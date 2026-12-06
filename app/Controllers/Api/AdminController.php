@@ -427,7 +427,7 @@ class AdminController extends BaseController
                 ->where('id', $record['id'])
                 ->delete();
             $db->transCommit();
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             $db->transRollback();
             log_message('error', 'Admin OTP verification transaction failed: {error}', [
                 'error' => $e->getMessage(),
