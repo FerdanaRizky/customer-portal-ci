@@ -3242,3 +3242,57 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .admin-global-header .admin-account-trigger-copy .admin-account-online{font-size:8px!important}
  .admin-global-header .theme-toggle{width:30px!important;height:32px!important;min-width:30px!important;min-height:32px!important}
 }
+
+/* WhatsApp device management: unify action button and icon dimensions */
+.wa-devices-card .wa-icon-button,
+.wa-devices-card .wa-gradient-action,
+.wa-devices-card .wa-primary-action{
+  min-height:36px!important;
+  height:36px!important;
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  padding:0 12px!important;
+  border-radius:9px!important;
+  font-size:12px!important;
+  line-height:1!important;
+}
+.wa-devices-card .wa-icon-button{
+  width:36px!important;min-width:36px!important;padding:0!important;
+  font-size:17px!important;border-radius:9px!important;
+}
+.wa-device-row-actions{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:6px!important;flex-wrap:nowrap!important;
+}
+.wa-device-row-actions .wa-action-icon{
+  box-sizing:border-box!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+  height:36px!important;min-height:36px!important;padding:0!important;
+  border:1px solid transparent!important;border-radius:9px!important;
+  font-size:16px!important;line-height:1!important;font-weight:700!important;
+}
+.wa-device-row-actions .wa-action-icon.is-active,
+.wa-device-row-actions .wa-action-icon.is-set-active{
+  flex:0 0 auto!important;width:auto!important;min-width:112px!important;
+  height:36px!important;padding:0 12px!important;font-size:12px!important;
+}
+.wa-device-row-actions .wa-action-icon.is-active{background:#328bb5!important;color:#fff!important}
+.wa-device-row-actions .wa-action-icon.is-set-active{background:#10b981!important;color:#fff!important}
+.wa-device-row-actions .wa-action-refresh{background:#7c3aed!important;color:#fff!important}
+.wa-device-row-actions .wa-action-qr{background:#06b6d4!important;color:#fff!important}
+.wa-device-row-actions .wa-action-code{background:#eab308!important;color:#fff!important}
+.wa-device-row-actions .wa-action-delete{background:#dc2626!important;color:#fff!important;font-size:15px!important}
+.wa-device-row-actions .wa-action-icon:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.wa-device-row-actions .wa-action-icon:focus-visible,
+.wa-devices-card button:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
+@media(max-width:650px){
+ .wa-device-row-actions{gap:5px!important;flex-wrap:wrap!important;justify-content:center!important}
+ .wa-device-row-actions .wa-action-icon{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+ .wa-device-row-actions .wa-action-icon.is-active,
+ .wa-device-row-actions .wa-action-icon.is-set-active{min-width:100px!important;height:34px!important}
+ .wa-devices-card .wa-gradient-action,.wa-devices-card .wa-primary-action{height:34px!important;min-height:34px!important;font-size:11px!important;padding:0 9px!important}
+}
