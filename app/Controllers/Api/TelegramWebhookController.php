@@ -122,7 +122,7 @@ final class TelegramWebhookController extends BaseController
 
         if ($callback) {
             $this->botRequest('answerCallbackQuery', ['callback_query_id' => $callback['id']]);
-            $this->handleAction($chatId, (string) ($callback['data'] ?? ''));
+            $this->handleAction($chatId, (string) ($callback['data'] ?? ''), (int) ($callback['message']['message_id'] ?? 0));
             return;
         }
 
@@ -254,6 +254,16 @@ final class TelegramWebhookController extends BaseController
         $payload = ['chat_id' => $chatId, 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => true];
         if ($keyboard !== null) $payload['reply_markup'] = $keyboard;
         $this->botRequest('sendMessage', $payload);
+    }
+
+    private function deleteMessage(string $chatId, int $messageId): void
+    {
+        if ($messageId <= 0) return;
+        try {
+            $this->botRequest('deleteMessage', ['chat_id' => $chatId, 'message_id' => $messageId]);
+        } catch (\\Throwable $e) {
+            log_message('warning', 'Telegram message cleanup failed: {error}', ['error' => $e->getMessage()]);
+        }
     }
 
     private function getState(string $chatId): array
@@ -451,7 +461,7 @@ final class TelegramWebhookController extends BaseController
         return $entry['action'];
     }
 
-    private function handleAction(string $chatId, string $action): void
+    private function handleAction(string $chatId, string $action, int $callbackMessageId = 0): void
     {
         $resolvedAction = $this->resolveCallback($action);
         if ($resolvedAction === null) {
@@ -479,6 +489,7 @@ final class TelegramWebhookController extends BaseController
             return;
         }
         if ($action === 'wificonfirm') {
+            $this->deleteMessage($chatId, $callbackMessageId);
             $pending = $this->getState($chatId);
             if (($pending['mode'] ?? '') !== 'wifi_confirm' || empty($pending['deviceId']) || !isset($pending['pendingValue'])) {
                 $this->send($chatId, 'Konfirmasi tidak valid atau sudah kedaluwarsa.'); return;
@@ -586,7 +597,7 @@ final class TelegramWebhookController extends BaseController
             }
             return;
         }
-        if ($action === 'cancel') { $this->setState($chatId, null); $this->send($chatId, 'Aksi dibatalkan.'); }
+        if ($action === 'cancel') { $this->deleteMessage($chatId, $callbackMessageId); $this->setState($chatId, null); $this->send($chatId, 'Aksi dibatalkan.'); }
     }
 
     private function deviceDetail(string $chatId, string $deviceId, bool $showWifiMenu = false): void
@@ -732,6 +743,8 @@ final class TelegramWebhookController extends BaseController
             . implode("\n\n", $infoLines)
             . "\n\n✏️ <b>Edit WiFi</b>\nSelect the SSID field you want to change:";
 
+        // Keep the SSID information and all edit actions in one Telegram message.
+        // Only enabled SSIDs are included above; disabled SSIDs are omitted.
         $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
     }
 }
