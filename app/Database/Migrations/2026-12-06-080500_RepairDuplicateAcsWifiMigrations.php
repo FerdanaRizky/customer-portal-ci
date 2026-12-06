@@ -111,7 +111,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
         }
 
         if ($this->hasTable('acs_vendor_wifi_security_configs')
-            && $this->db->fieldExists('vendor_profile_id', 'acs_vendor_wifi_security_configs')) {
+            && $this->hasColumn('acs_vendor_wifi_security_configs', 'vendor_profile_id')) {
             $shared = $this->db->table('acs_vendor_wifi_security_configs')
                 ->where('vendor_profile_id', null)
                 ->where('product_classes', '')
