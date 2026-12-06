@@ -135,6 +135,33 @@ GOWA_DEVICE_ID="$(ask "ID device GOWA yang sudah login")"
 [[ "$GOWA_USERNAME" != *:* ]] || die "Username GOWA tidak boleh mengandung tanda titik dua."
 [[ "$GOWA_DEVICE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "Format ID device GOWA tidak valid."
 "$PHP_BIN" -r '$u=parse_url($argv[1]); exit(is_array($u) && in_array(strtolower($u["scheme"] ?? ""), ["http", "https"], true) && !empty($u["host"]) ? 0 : 1);' "$GOWA_BASE_URL" || die "URL GOWA harus menggunakan HTTP/HTTPS dan memiliki hostname yang valid."
+info "Memverifikasi koneksi dan status device WhatsApp GOWA..."
+GOWA_CHECK_URL="$GOWA_BASE_URL" GOWA_CHECK_USER="$GOWA_USERNAME" GOWA_CHECK_PASS="$GOWA_PASSWORD" GOWA_CHECK_DEVICE="$GOWA_DEVICE_ID" "$PHP_BIN" -r '
+$base = rtrim((string) getenv("GOWA_CHECK_URL"), "/");
+$device = (string) getenv("GOWA_CHECK_DEVICE");
+$url = $base . "/devices/" . rawurlencode($device) . "/status";
+$ch = curl_init($url);
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPGET => true,
+    CURLOPT_CONNECTTIMEOUT => 8,
+    CURLOPT_TIMEOUT => 15,
+    CURLOPT_USERPWD => (string) getenv("GOWA_CHECK_USER") . ":" . (string) getenv("GOWA_CHECK_PASS"),
+    CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
+    CURLOPT_HTTPHEADER => ["Accept: application/json", "X-Device-Id: " . $device],
+]);
+$body = curl_exec($ch);
+$http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+curl_close($ch);
+$data = is_string($body) ? json_decode($body, true) : null;
+$status = is_array($data) && is_array($data["results"] ?? null) ? $data["results"] : $data;
+$loggedIn = is_array($status) && filter_var($status["is_logged_in"] ?? false, FILTER_VALIDATE_BOOLEAN);
+if (!is_string($body) || $http < 200 || $http >= 300 || !is_array($data) || !$loggedIn) {
+    fwrite(STDERR, "GOWA tidak dapat diverifikasi atau device belum login (HTTP " . $http . "). Pastikan URL, Basic Auth, dan device ID benar serta sesi WhatsApp sudah login.\\n");
+    exit(1);
+}
+echo "GOWA device aktif dan sudah login.\\n";
+' || die "GOWA wajib aktif sebelum login superadmin pertama. Perbaiki konfigurasi GOWA lalu jalankan ulang installer."
 
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
 {
