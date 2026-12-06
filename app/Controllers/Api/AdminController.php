@@ -1923,7 +1923,7 @@ class AdminController extends BaseController
                 'failedCount' => $failedCount,
                 'results' => $results,
             ]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Bulk Summon GenieACS gagal: {error}', ['error' => $e->getMessage()]);
             return $this->json([
                 'success' => false,
