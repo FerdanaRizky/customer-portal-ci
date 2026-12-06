@@ -12,7 +12,7 @@
         <input
             id="hiosoUrl"
             type="url"
-            placeholder="http://pesonawifi.my.id:45126"
+            placeholder="http://domainolt.com"
             autocomplete="url"
         />
     </div>
