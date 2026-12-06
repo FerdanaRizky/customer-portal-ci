@@ -261,7 +261,7 @@ final class TelegramWebhookController extends BaseController
         if ($messageId <= 0) return;
         try {
             $this->botRequest('deleteMessage', ['chat_id' => $chatId, 'message_id' => $messageId]);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('warning', 'Telegram message cleanup failed: {error}', ['error' => $e->getMessage()]);
         }
     }
