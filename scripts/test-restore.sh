@@ -30,19 +30,20 @@ safe_archive_entries() {
 [[ -f "$ROOT_DIR/.env" ]] || fail ".env tidak ditemukan."
 command -v mysql >/dev/null 2>&1 || fail "mysql client tidak ditemukan."
 command -v tar >/dev/null 2>&1 || fail "tar tidak ditemukan."
+PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
+[[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || fail "PHP CLI tidak ditemukan."
+[[ -f "$ROOT_DIR/vendor/autoload.php" ]] || fail "Composer dependency belum terpasang. Jalankan composer install terlebih dahulu."
 
 env_value() {
-  local key="$1" line value
-  line="$(grep -m1 -E "^[[:space:]]*${key}[[:space:]]*=" "$ROOT_DIR/.env" || true)"
-  [[ -n "$line" ]] || return 1
-  value="${line#*=}"
-  value="$(printf '%s' "$value" | sed -E 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-  if [[ "$value" == \"* || "$value" == \'* ]]; then
-    value="${value:1:${#value}-2}"
-  else
-    value="${value%%[[:space:]]#*}"
-  fi
-  printf '%s' "$value"
+  local key="$1"
+  "$PHP_BIN" -r '
+    require $argv[1] . "/vendor/autoload.php";
+    $values = (new \CodeIgniter\Config\DotEnv($argv[1]))->parse();
+    if (!is_array($values) || !array_key_exists($argv[2], $values)) {
+        exit(1);
+    }
+    echo $values[$argv[2]];
+  ' "$ROOT_DIR" "$key"
 }
 
 DB_HOST="$(env_value database.default.hostname || true)"
