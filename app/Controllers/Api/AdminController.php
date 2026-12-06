@@ -942,7 +942,7 @@ class AdminController extends BaseController
                 FILTER_VALIDATE_BOOLEAN
             ),
             'gowaBaseUrl' => $store->get('gowa_base_url', ''),
-            'hiosoUrl' => $store->get('hioso_url', 'http://pesonawifi.my.id:45126'),
+            'hiosoUrl' => $store->get('hioso_url', ''),
             'hiosoUsernameConfigured' => $store->hasSecret('hioso_username'),
             'hiosoPasswordConfigured' => $store->hasSecret('hioso_password'),
             'gowaDeviceId' => $m->setting('gowa_device_id', 'billing'),
