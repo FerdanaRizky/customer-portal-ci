@@ -28,7 +28,7 @@
 .nm-stat{background:var(--surface);border:1px solid var(--nm-line);border-radius:11px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 .nm-stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase}
 .nm-stat strong{display:block;font-size:21px;margin-top:4px}
-.nm-stat-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:none}
+.nm-stat-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:none}.nm-stat-icon svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nm-list-panel{padding:14px}
 .nm-list-filters{display:grid;grid-template-columns:minmax(220px,1fr) 170px 170px auto;gap:9px;align-items:center;margin:0 0 12px}
 .nm-list-search-wrap{position:relative;min-width:0}
@@ -254,10 +254,10 @@
   </div>
  </div>
  <div class="nm-stats" id="nmStats">
-  <div class="nm-stat"><div><small>Servers/OLT</small><strong id="nmCountServer">0</strong><small>Active nodes</small></div><span class="nm-stat-icon" style="background:#f3e8ff;color:#9333ea">▣</span></div>
+  <div class="nm-stat"><div><small>Servers/OLT</small><strong id="nmCountServer">0</strong><small>Active nodes</small></div><span class="nm-stat-icon" style="background:#f3e8ff;color:#9333ea"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg></span></div>
   <div class="nm-stat"><div><small>ODC Cabinets</small><strong id="nmCountOdc">0</strong><small>Distribution points</small></div><span class="nm-stat-icon" style="background:#dbeafe;color:#1e40af">▤</span></div>
   <div class="nm-stat"><div><small>ODP Boxes</small><strong id="nmCountOdp">0</strong><small>Drop points</small></div><span class="nm-stat-icon" style="background:#cffafe;color:#0891b2">▦</span></div>
-  <div class="nm-stat"><div><small>ONT Devices</small><strong id="nmCountOnt">0</strong><small>Customer units</small></div><span class="nm-stat-icon" style="background:#dcfce7;color:#16a34a">⌁</span></div>
+  <div class="nm-stat"><div><small>ONT Devices</small><strong id="nmCountOnt">0</strong><small>Customer units</small></div><span class="nm-stat-icon" style="background:#dcfce7;color:#16a34a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a10 10 0 0 1 14 0M8 12a6 6 0 0 1 8 0M11 15a2 2 0 0 1 2 0"/><path d="M12 18h.01"/></svg></span></div>
  </div>
 </div>
 
