@@ -3180,3 +3180,29 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .admin-global-header .admin-account-chevron{display:none!important}
  .admin-global-header .theme-toggle{width:32px!important;height:34px!important;min-width:32px!important}
 }
+
+/* Compact user profile dropdown */
+.admin-account-dropdown{
+  width:min(300px,calc(100vw - 24px))!important;
+  padding:12px!important;
+  border-radius:16px!important;
+  top:calc(100% + 8px)!important;
+}
+.admin-account-summary{gap:10px!important;padding:3px 4px 12px!important}
+.admin-account-avatar-large{width:40px!important;height:40px!important;font-size:16px!important}
+.admin-account-summary>span:last-child{gap:3px!important}
+.admin-account-summary strong{font-size:13px!important}
+.admin-account-summary small{font-size:11px!important;gap:5px!important}
+.admin-account-item{gap:10px!important;padding:10px 5px!important}
+.admin-account-item-icon{width:34px!important;height:34px!important;border-radius:10px!important;font-size:18px!important}
+.admin-account-item>span:nth-child(2){gap:2px!important}
+.admin-account-item>span:nth-child(2) strong{font-size:13px!important}
+.admin-account-item>span:nth-child(2) small{font-size:11px!important}
+.admin-account-item-arrow{font-size:19px!important}
+.admin-account-divider{height:4px!important}
+.admin-account-logout{gap:10px!important;padding:9px 5px!important;font-size:13px!important}
+@media(max-width:760px){
+ .admin-account-dropdown{width:min(290px,calc(100vw - 20px))!important;padding:10px!important}
+ .admin-account-summary{padding-bottom:10px!important}
+ .admin-account-item{padding:9px 4px!important}
+}
