@@ -158,9 +158,17 @@ fi
 info "Memasang dependency Composer..."
 COMPOSER_ALLOW_SUPERUSER=1 "$COMPOSER_BIN" install --no-dev --optimize-autoloader --working-dir="$APP_DIR"
 
-info "Menyiapkan writable directory..."
-mkdir -p writable/cache writable/logs writable/session writable/uploads
-chmod -R 775 writable
+info "Menyiapkan writable dan upload directory..."
+mkdir -p writable/cache writable/logs writable/session writable/uploads public/uploads
+if id www >/dev/null 2>&1 && getent group www >/dev/null 2>&1; then
+  chown -R www:www writable public/uploads
+  find writable public/uploads -type d -exec chmod 775 {} +
+  find writable public/uploads -type f -exec chmod 664 {} +
+else
+  warn "User/group www tidak ditemukan. Atur ownership writable dan public/uploads ke user PHP-FPM aaPanel secara manual."
+  find writable public/uploads -type d -exec chmod 775 {} +
+  find writable public/uploads -type f -exec chmod 664 {} +
+fi
 
 info "Memperbaiki open_basedir untuk PHP-FPM aaPanel..."
 USER_INI="$APP_DIR/public/.user.ini"
