@@ -13,6 +13,21 @@ jobs:
   php-quality:
     name: PHP ${{ matrix.php }} checks
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_test_password
+          MYSQL_DATABASE: customer_portal_test
+          MYSQL_USER: portal_test
+          MYSQL_PASSWORD: portal_test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_test_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +66,50 @@ jobs:
           for script in scripts/*.sh; do
             bash -n "$script"
           done
+
+      - name: Run fresh database migrations
+        env:
+          DB_HOST: 127.0.0.1
+          DB_NAME: customer_portal_test
+          DB_USER: portal_test
+          DB_PASS: portal_test_password
+        run: |
+          cat > .env <<EOF
+          CI_ENVIRONMENT = testing
+          app.baseURL = 'http://localhost/'
+          encryption.key = '0123456789abcdef0123456789abcdef'
+          database.default.hostname = '$DB_HOST'
+          database.default.database = '$DB_NAME'
+          database.default.username = '$DB_USER'
+          database.default.password = '$DB_PASS'
+          database.default.DBDriver = MySQLi
+          database.default.port = 3306
+          EOF
+          php spark migrate --no-interaction
+          php -r '
+          mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+          $db = new mysqli(getenv("DB_HOST"), getenv("DB_USER"), getenv("DB_PASS"), getenv("DB_NAME"), 3306);
+          $tables = ["admins", "otp_codes", "settings", "audit_logs", "otp_delivery_logs", "login_link_tokens", "admin_otp_codes", "acs_parameter_definitions", "acs_vendor_profiles", "acs_vendor_parameter_mappings", "acs_vendor_wifi_security_configs", "network_map_nodes", "network_map_lines", "network_map_settings"];
+          foreach ($tables as $table) {
+              $result = $db->query("SHOW TABLES LIKE " . $db->real_escape_string($table));
+              if ($result->num_rows !== 1) {
+                  fwrite(STDERR, "Missing migration table: {$table}\n");
+                  exit(1);
+              }
+          }
+          $wifi = $db->query("SELECT COUNT(*) AS total FROM acs_vendor_wifi_security_configs WHERE vendor_profile_id IS NULL AND product_classes = ''")->fetch_assoc();
+          if ((int) $wifi["total"] < 1) {
+              fwrite(STDERR, "Shared WiFi Security Config was not seeded.\n");
+              exit(1);
+          }
+          $generic = $db->query("SELECT COUNT(*) AS total FROM acs_vendor_profiles WHERE vendor_name = 'Default / Generic'")->fetch_assoc();
+          if ((int) $generic["total"] !== 1) {
+              fwrite(STDERR, "Default / Generic vendor profile is missing or duplicated.\n");
+              exit(1);
+          }
+          echo "Fresh database schema and ACS defaults verified.\n";
+          '
+          php spark migrate --no-interaction
 
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction
