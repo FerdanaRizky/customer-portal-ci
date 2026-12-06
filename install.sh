@@ -81,7 +81,7 @@ fi
 
 echo
 echo "=== KONFIGURASI CUSTOMER PORTAL ==="
-DOMAIN="$(ask "Domain aplikasi (contoh portal.domainanda.com)")"
+DOMAIN="$(ask "Domain aplikasi (contoh sub.domainanda.com)")"
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "Format domain tidak valid."
 DOMAIN="${DOMAIN,,}"
 BASE_URL="https://$DOMAIN/"
@@ -125,7 +125,7 @@ done
 [[ "$DB_OK" -eq 1 ]] || die "Koneksi database belum berhasil setelah 3 percobaan. Perbaiki kredensial/hak akses, lalu jalankan ulang installer."
 
 echo
-info "Konfigurasi WhatsApp GOWA diperlukan untuk OTP login superadmin pertama."
+info "Konfigurasi WhatsApp Gateway diperlukan untuk OTP login superadmin pertama. Saran saya menggunakan gowa"
 GOWA_BASE_URL="$(ask "URL GOWA (contoh https://wa.domainanda.com)")"
 GOWA_BASE_URL="${GOWA_BASE_URL%/}"
 GOWA_USERNAME="$(ask "Username Basic Auth GOWA")"
