@@ -61,14 +61,16 @@ class CreateNetworkMapTables extends Migration
         ]);
         $this->forge->addKey('id', true);
         $this->forge->createTable('network_map_settings', true);
-        $this->db->table('network_map_settings')->insert([
-            'center_latitude' => -7.4572112,
-            'center_longitude' => 112.646278,
-            'max_zoom_in' => 22,
-            'max_zoom_out' => 15,
-            'default_zoom' => 18,
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
+        if ($this->db->table('network_map_settings')->countAllResults() === 0) {
+            $this->db->table('network_map_settings')->insert([
+                'center_latitude' => -7.4572112,
+                'center_longitude' => 112.646278,
+                'max_zoom_in' => 22,
+                'max_zoom_out' => 15,
+                'default_zoom' => 18,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
     }
 
     public function down()
