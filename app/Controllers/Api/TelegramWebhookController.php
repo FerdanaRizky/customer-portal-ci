@@ -861,8 +861,22 @@ final class TelegramWebhookController extends BaseController
         }
 
         $infoLines = [];
+        $actionButtons = [];
         $buttons = [];
         $deviceKey = base64_encode($deviceId);
+
+        // Count associated clients reported by GenieACS for this SSID.
+        $countClients = static function (array $ssidData): int {
+            $associated = $ssidData['AssociatedDevice'] ?? [];
+            if (!is_array($associated)) return 0;
+            $count = 0;
+            foreach ($associated as $client) {
+                if (!is_array($client)) continue;
+                $mac = trim((string) ($client['AssociatedDeviceMACAddress']['_value'] ?? $client['AssociatedDeviceMACAddress'] ?? ''));
+                if ($mac !== '') $count++;
+            }
+            return $count;
+        };
 
         $legacy = $device['InternetGatewayDevice']['LANDevice'] ?? [];
         foreach ($legacy as $lanData) {
@@ -874,19 +888,20 @@ final class TelegramWebhookController extends BaseController
                 $name = trim((string) $this->value($ssidData, 'SSID', ''));
                 if ($name === '') continue;
 
-                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>";
-                $buttons[] = [[
-                    'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 20) . ' (SSID ' . $index . ')',
+                $clientCount = $countClients($ssidData);
+                $infoLines[] = "🟢 <b>SSID " . (int) $index . "</b>\nName: " . esc($name) . "\nPassword: <code>****</code>\n📱 Connected Devices: " . $clientCount;
+                $actionButtons[] = [
+                    'text' => '✏️ Edit Name — ' . mb_substr($name, 0, 16) . ' (SSID ' . $index . ')',
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_name')
-                ]];
-                $buttons[] = [[
+                ];
+                $actionButtons[] = [
                     'text' => '🔐 Edit Password — SSID ' . $index,
                     'callback_data' => $this->callbackData('wififield:' . $deviceKey . ':wlan:' . $index . ':ssid_password')
-                ]];
-                $buttons[] = [[
+                ];
+                $actionButtons[] = [
                     'text' => '👁 Show Password — SSID ' . $index,
                     'callback_data' => $this->callbackData('wifipass:' . $deviceKey . ':wlan:' . $index)
-                ]];
+                ];
             }
         }
 
@@ -918,6 +933,7 @@ final class TelegramWebhookController extends BaseController
             return;
         }
 
+        $buttons = array_chunk($actionButtons, 2);
         $buttons[] = [[
             'text' => '⬅️ Back to Device',
             'callback_data' => $this->callbackData('device:' . $deviceKey)
