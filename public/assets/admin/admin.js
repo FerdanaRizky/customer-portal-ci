@@ -2780,20 +2780,29 @@ function dashboardOntRenderBars(targetId, groups, groupType) {
         segments.push({start:0,end:onlineEnd,name:'Online',status:'online',groupType:'all'});
         if (onlineEnd < 100) segments.push({start:onlineEnd,end:100,name:'Offline',status:'offline',groupType:'all'});
     } else {
-        groups.forEach(item => {
-            const itemTotal = Number(item.online || 0) + Number(item.offline || 0);
+        groups.forEach((item, index) => {
+            const itemOnline = Number(item.online || 0);
+            const itemOffline = Number(item.offline || 0);
+            const itemTotal = itemOnline + itemOffline;
             if (!itemTotal) return;
+            // Give every ODP/Product Class its own hue. Online uses the stronger shade,
+            // Offline uses a lighter shade of the same hue to retain status meaning.
+            const hue = Math.round((index * 137.508 + 18) % 360);
+            const onlineColor = 'hsl(' + hue + ' 72% 46%)';
+            const offlineColor = 'hsl(' + hue + ' 58% 76%)';
             const categoryStart = cursor;
             const categoryEnd = categoryStart + itemTotal / total * 100;
-            const onlineEnd = categoryStart + Number(item.online || 0) / total * 100;
-            if (item.online > 0) {
-                stops.push('#22c55e ' + categoryStart + '% ' + onlineEnd + '%');
+            const onlineEnd = categoryStart + itemOnline / total * 100;
+            if (itemOnline > 0) {
+                stops.push(onlineColor + ' ' + categoryStart + '% ' + onlineEnd + '%');
                 segments.push({start:categoryStart,end:onlineEnd,name:item.name,status:'online',groupType});
             }
-            if (item.offline > 0) {
-                stops.push('#ef4444 ' + onlineEnd + '% ' + categoryEnd + '%');
+            if (itemOffline > 0) {
+                stops.push(offlineColor + ' ' + onlineEnd + '% ' + categoryEnd + '%');
                 segments.push({start:onlineEnd,end:categoryEnd,name:item.name,status:'offline',groupType});
             }
+            item._dashboardOnlineColor = onlineColor;
+            item._dashboardOfflineColor = offlineColor;
             cursor = categoryEnd;
         });
     }
@@ -2824,16 +2833,22 @@ function dashboardOntRenderBars(targetId, groups, groupType) {
         groups.forEach(item => {
             const entry = document.createElement('div');
             entry.className = 'dashboard-ont-category-legend-item';
-            const swatch = document.createElement('i');
-            swatch.className = 'dashboard-ont-category-swatch';
-            swatch.style.background = '#22c55e';
+            const swatches = document.createElement('span');
+            swatches.className = 'dashboard-ont-category-swatches';
+            const onlineSwatch = document.createElement('i');
+            onlineSwatch.className = 'dashboard-ont-category-swatch';
+            onlineSwatch.style.background = item._dashboardOnlineColor || '#22c55e';
+            const offlineSwatch = document.createElement('i');
+            offlineSwatch.className = 'dashboard-ont-category-swatch';
+            offlineSwatch.style.background = item._dashboardOfflineColor || '#ef4444';
+            swatches.append(onlineSwatch,offlineSwatch);
             const label = document.createElement('span');
             label.textContent = item.name;
             const counts = document.createElement('strong');
             counts.textContent = item.online + ' / ' + item.offline;
             const sub = document.createElement('small');
             sub.textContent = 'Online / Offline';
-            entry.append(swatch,label,counts,sub);
+            entry.append(swatches,label,counts,sub);
             legend.appendChild(entry);
         });
     }
@@ -2842,7 +2857,7 @@ function dashboardOntRenderBars(targetId, groups, groupType) {
     hint.className = 'dashboard-ont-chart-hint';
     hint.textContent = groupType === 'all'
         ? 'Klik bagian hijau atau merah untuk melihat daftar ONT.'
-        : 'Setiap kategori dibagi hijau (Online) dan merah (Offline). Klik irisan untuk melihat ONT.';
+        : 'Setiap kategori memiliki warna berbeda; warna lebih pekat = Online, warna lebih muda = Offline. Klik irisan untuk melihat ONT.';
     target.append(chart,hint);
 }
 
