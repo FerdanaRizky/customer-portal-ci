@@ -633,8 +633,7 @@ const renderMap=()=>{
  });
  const lineFilter=root.querySelector('[data-layer-filter="lines"]');
  if(lineFilter?.checked)layers.lines.addTo(map);
- const lineFilter=root.querySelector('[data-layer-filter="lines"]');
- if(lineFilter?.checked)layers.lines.addTo(map);
+
 };
 const filteredListNodes=()=>{
  const q=$('nmListSearch').value.trim().toLowerCase(),type=$('nmListTypeFilter').value,status=$('nmListStatusFilter').value;
