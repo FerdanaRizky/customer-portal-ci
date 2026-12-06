@@ -3666,6 +3666,8 @@ class AdminController extends BaseController
                         'serial_number' => $read($info['SerialNumber'] ?? $idInfo['_SerialNumber'] ?? ''),
                         'product_class' => $read($info['ProductClass'] ?? $idInfo['_ProductClass'] ?? ''),
                         'manufacturer' => $read($info['Manufacturer'] ?? $idInfo['_Manufacturer'] ?? ''),
+                        'vendor_name' => (string) ($vendorProfile['vendor_name'] ?? ($genericProfile['vendor_name'] ?? 'Belum teridentifikasi')),
+                        'vendor_profile_id' => (int) ($vendorProfile['id'] ?? 0),
                         'customer_phone' => $phone,
                         'pppoe_username' => $pppoeValue ?? '',
                         'last_inform' => (string) ($device['_lastInform'] ?? ''),
