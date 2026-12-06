@@ -1,7 +1,7 @@
 <div class="card wa-devices-card">
     <div class="wa-device-card-heading">
         <div class="wa-device-heading-copy">
-            <h2>Manajemen Perangkat</h2>
+            <h2>Manajemen WA Gateway</h2>
             <p class="muted">Kelola perangkat WhatsApp yang terhubung dengan GOWA.</p>
             <div class="wa-gateway-live wa-device-gateway-status">
                 <span class="wa-gateway-status-pill is-checking" id="waStatusPill">
