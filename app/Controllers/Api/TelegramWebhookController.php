@@ -122,7 +122,15 @@ final class TelegramWebhookController extends BaseController
 
         if ($callback) {
             $this->botRequest('answerCallbackQuery', ['callback_query_id' => $callback['id']]);
-            $this->handleAction($chatId, (string) ($callback['data'] ?? ''), (int) ($callback['message']['message_id'] ?? 0));
+            $callbackMessageId = (int) ($callback['message']['message_id'] ?? 0);
+            if ($callbackMessageId > 0) {
+                $currentState = $this->getState($chatId);
+                $this->setState($chatId, $currentState['mode'] ?? null, [
+                    ...$currentState,
+                    'nav_message_id' => $callbackMessageId,
+                ]);
+            }
+            $this->handleAction($chatId, (string) ($callback['data'] ?? ''), $callbackMessageId);
             return;
         }
 
@@ -246,14 +254,41 @@ final class TelegramWebhookController extends BaseController
 
     private function mainKeyboard(): array
     {
-        return ['keyboard' => [[['text' => '📱 ONT Device']], [['text' => '🔎 Search ONT']]], 'resize_keyboard' => true];
+        return ['inline_keyboard' => [
+            [['text' => '📱 All Device', 'callback_data' => $this->callbackData('all:1')]],
+            [['text' => '🔎 Filter By ODP', 'callback_data' => $this->callbackData('odplist')]],
+            [['text' => '🔴 ONT Offline', 'callback_data' => $this->callbackData('offline:1')]],
+            [['text' => '🔎 Search ONT', 'callback_data' => $this->callbackData('searchmenu')]],
+        ]];
     }
 
     private function send(string $chatId, string $text, ?array $keyboard = null): void
     {
+        $state = $this->getState($chatId);
+        $messageId = (int) ($state['nav_message_id'] ?? 0);
         $payload = ['chat_id' => $chatId, 'text' => $text, 'parse_mode' => 'HTML', 'disable_web_page_preview' => true];
         if ($keyboard !== null) $payload['reply_markup'] = $keyboard;
-        $this->botRequest('sendMessage', $payload);
+
+        if ($messageId > 0) {
+            try {
+                $editPayload = $payload;
+                $editPayload['message_id'] = $messageId;
+                unset($editPayload['disable_web_page_preview']);
+                $this->botRequest('editMessageText', $editPayload);
+                return;
+            } catch (\\Throwable $e) {
+                // If Telegram cannot edit this message (for example, it is too old),
+                // fall back to a new navigation message and remember its ID.
+                log_message('debug', 'Telegram navigation edit fallback: {error}', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $result = $this->botRequest('sendMessage', $payload);
+        $newMessageId = (int) ($result['result']['message_id'] ?? 0);
+        if ($newMessageId > 0) {
+            $state['nav_message_id'] = $newMessageId;
+            (new ConfigStore())->set('telegram_state_' . $chatId, json_encode($state));
+        }
     }
 
     private function deleteMessage(string $chatId, int $messageId): void
@@ -275,7 +310,10 @@ final class TelegramWebhookController extends BaseController
 
     private function setState(string $chatId, ?string $mode, array $extra = []): void
     {
-        (new ConfigStore())->set('telegram_state_' . $chatId, $mode === null ? null : json_encode(['mode' => $mode, ...$extra]));
+        $current = $this->getState($chatId);
+        $navigation = isset($current['nav_message_id']) ? ['nav_message_id' => (int) $current['nav_message_id']] : [];
+        $next = ['mode' => $mode, ...$navigation, ...$extra];
+        (new ConfigStore())->set('telegram_state_' . $chatId, $mode === null ? null : json_encode($next));
     }
 
     private function value(array $source, string $path, $default = '-')
@@ -469,6 +507,28 @@ final class TelegramWebhookController extends BaseController
             return;
         }
         $action = $resolvedAction;
+        if ($action === 'home') {
+            $this->setState($chatId, null);
+            $this->send($chatId, "🤖 <b>GenieACS Panel Bot</b>\\n\\nSelect a menu option:", $this->mainKeyboard());
+            return;
+        }
+        if (str_starts_with($action, 'all:') || str_starts_with($action, 'offline:')) {
+            $offline = str_starts_with($action, 'offline:');
+            $page = (int) substr($action, strpos($action, ':') + 1);
+            $this->listDevices($chatId, $offline, null, max(1, $page));
+            return;
+        }
+        if ($action === 'odplist') {
+            $this->listOdps($chatId);
+            return;
+        }
+        if ($action === 'searchmenu') {
+            $this->setState($chatId, 'search');
+            $this->send($chatId, "🔎 <b>Search ONT</b>\\nSend ONT/customer name, PPPoE username, or Serial Number (minimum 3 characters).", [
+                'inline_keyboard' => [[['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]]]
+            ]);
+            return;
+        }
         if (str_starts_with($action, 'wififield:')) {
             $parts = explode(':', $action);
             $id = base64_decode($parts[1] ?? '', true);
