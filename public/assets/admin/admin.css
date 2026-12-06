@@ -3071,3 +3071,22 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .admin-page-content table th,.admin-page-content table td,
  .device-detail-page table th,.device-detail-page table td{padding:8px 9px;font-size:11px}
 }
+
+/* FINAL TABLE ALIGNMENT — center all table headings and cell contents consistently */
+.admin-page-content table th,
+.admin-page-content table td,
+.device-detail-page table th,
+.device-detail-page table td{
+  text-align:center!important;
+  vertical-align:middle!important;
+}
+.admin-page-content table td .ui-action-group,
+.device-detail-page table td .ui-action-group{
+  justify-content:center!important;
+}
+.admin-page-content table td:last-child:has(button),
+.admin-page-content table td:last-child:has(a),
+.device-detail-page table td:last-child:has(button),
+.device-detail-page table td:last-child:has(a){
+  text-align:center!important;
+}
