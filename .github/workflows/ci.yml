@@ -1,0 +1,56 @@
+name: Customer Portal CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  php-quality:
+    name: PHP ${{ matrix.php }} checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, ctype, fileinfo, intl, mbstring, mysqli, openssl
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate Composer manifests
+        run: composer validate --strict
+
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --no-ansi
+
+      - name: Check PHP syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          find app public -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          php -l spark
+
+      - name: Check shell script syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n install.sh
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
+
+      - name: Audit Composer dependencies
+        run: composer audit --locked --no-interaction
