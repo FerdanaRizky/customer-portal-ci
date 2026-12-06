@@ -2748,6 +2748,116 @@ async function loadDashboardOverview(){
 }
 
 
+/* DASHBOARD ONT DISTRIBUTION: GenieACS + Network Map ODP + Vendor Profile */
+let dashboardOntDistributionLoading = false;
+
+function dashboardOntRenderBars(targetId, groups) {
+    const target = $(targetId);
+    if (!target) return;
+    target.replaceChildren();
+    if (!groups.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'Belum ada data.';
+        target.appendChild(empty);
+        return;
+    }
+    groups.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'dashboard-ont-bar-row';
+        const heading = document.createElement('div');
+        heading.className = 'dashboard-ont-bar-heading';
+        const name = document.createElement('span');
+        name.textContent = item.name;
+        const total = document.createElement('strong');
+        total.textContent = String(item.online + item.offline);
+        heading.append(name, total);
+        const track = document.createElement('div');
+        track.className = 'dashboard-ont-track';
+        const online = document.createElement('i');
+        online.className = 'dashboard-ont-track-online';
+        const offline = document.createElement('i');
+        offline.className = 'dashboard-ont-track-offline';
+        const sum = item.online + item.offline;
+        online.style.width = sum ? (item.online / sum * 100) + '%' : '0%';
+        offline.style.width = sum ? (item.offline / sum * 100) + '%' : '0%';
+        track.append(online, offline);
+        const legend = document.createElement('small');
+        legend.textContent = 'Online ' + item.online + ' · Offline ' + item.offline;
+        row.append(heading, track, legend);
+        target.appendChild(row);
+    });
+}
+
+async function loadDashboardOntDistribution() {
+    if (dashboardOntDistributionLoading) return;
+    dashboardOntDistributionLoading = true;
+    const button = $('dashboardOntDistributionRefresh');
+    const message = $('dashboardOntDistributionMessage');
+    if (button) button.disabled = true;
+    if (message) message.textContent = 'Mengambil status GenieACS dan relasi Mapping Area...';
+    try {
+        const result = await api('/api/admin/network-map');
+        if (!result || result.success !== true || !result.genieacs_available) {
+            throw new Error('GenieACS tidak tersedia. Periksa koneksi ACS.');
+        }
+        const devices = Array.isArray(result.genieacs_devices) ? result.genieacs_devices : [];
+        const nodes = Array.isArray(result.nodes) ? result.nodes : [];
+        const nodeByDevice = new Map();
+        const nodeById = new Map(nodes.map(node => [String(node.id), node]));
+        nodes.forEach(node => {
+            if (node.node_type === 'ont' && node.genieacs_device_id) {
+                nodeByDevice.set(String(node.genieacs_device_id), node);
+            }
+        });
+        const overall = {name:'Seluruh perangkat GenieACS',online:0,offline:0};
+        const odpGroups = new Map();
+        const vendorGroups = new Map();
+        devices.forEach(device => {
+            const isOnline = String(device.status).toLowerCase() === 'online';
+            if (isOnline) overall.online++; else overall.offline++;
+            const vendor = String(device.vendor_name || device.manufacturer || 'Belum teridentifikasi').trim() || 'Belum teridentifikasi';
+            if (!vendorGroups.has(vendor)) vendorGroups.set(vendor,{name:vendor,online:0,offline:0});
+            const vendorGroup = vendorGroups.get(vendor);
+            if (isOnline) vendorGroup.online++; else vendorGroup.offline++;
+            const mapNode = nodeByDevice.get(String(device.device_id || ''));
+            let odpName = 'Belum terhubung ke ODP';
+            if (mapNode && mapNode.parent_id) {
+                const parent = nodeById.get(String(mapNode.parent_id));
+                if (parent && String(parent.node_type).toLowerCase() === 'odp') odpName = parent.name || 'ODP tanpa nama';
+                else if (parent) odpName = 'Parent bukan ODP: ' + (parent.name || parent.node_type);
+            } else if (mapNode) {
+                odpName = 'ONT tanpa ODP';
+            }
+            if (!odpGroups.has(odpName)) odpGroups.set(odpName,{name:odpName,online:0,offline:0});
+            const odpGroup = odpGroups.get(odpName);
+            if (isOnline) odpGroup.online++; else odpGroup.offline++;
+        });
+        dashboardOntRenderBars('dashboardOntGenieacs', [overall]);
+        dashboardOntRenderBars('dashboardOntByOdp', [...odpGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)));
+        dashboardOntRenderBars('dashboardOntByVendor', [...vendorGroups.values()].sort((a,b)=>(b.online+b.offline)-(a.online+a.offline)));
+        const linkedCount = devices.filter(device => nodeByDevice.has(String(device.device_id || ''))).length;
+        $('dashboardOntSource').textContent = 'Sumber: GenieACS · ' + devices.length + ' perangkat · ' + linkedCount + ' terhubung ke node ONT Mapping Area · ' + (devices.length-linkedCount) + ' belum terhubung';
+        if (message) message.textContent = 'Data berhasil diperbarui · ' + new Date().toLocaleString('id-ID');
+    } catch (error) {
+        $('dashboardOntSource').textContent = 'Data GenieACS belum dapat dibaca.';
+        ['dashboardOntGenieacs','dashboardOntByOdp','dashboardOntByVendor'].forEach(id => {
+            const target = $(id);
+            if (target) target.replaceChildren();
+        });
+        if (message) message.textContent = 'Gagal memuat diagram: ' + error.message;
+    } finally {
+        dashboardOntDistributionLoading = false;
+        if (button) button.disabled = false;
+    }
+}
+
+const dashboardOntDistributionElement = document.getElementById('dashboardOntDistribution');
+if (dashboardOntDistributionElement) {
+    $('dashboardOntDistributionRefresh').addEventListener('click', loadDashboardOntDistribution);
+    loadDashboardOntDistribution();
+}
+
 /* DASHBOARD ONU MONITORING */
 let dashboardOnuData = [];
 let dashboardOnuLoading = false;
