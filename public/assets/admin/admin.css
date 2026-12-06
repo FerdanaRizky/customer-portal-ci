@@ -3310,3 +3310,24 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
 .wa-device-row-actions .wa-active-switch:disabled{opacity:.85!important;cursor:default!important}
 .wa-device-row-actions .wa-active-switch:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important}
 @media(max-width:650px){.wa-device-row-actions .wa-active-switch{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:23px!important;min-height:23px!important}.wa-device-row-actions .wa-active-switch.is-on .wa-active-switch-thumb{transform:translateX(17px)!important}}
+
+/* WhatsApp device manager: gateway status under title, list refresh above table */
+.wa-device-card-heading{align-items:flex-start!important}
+.wa-device-heading-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.wa-device-heading-copy h2{margin:0!important}
+.wa-device-heading-copy>p{margin:0!important}
+.wa-device-gateway-status{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;margin:7px 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+.wa-device-gateway-status .wa-gateway-status-pill{min-height:30px!important;padding:0 11px!important;font-size:12px!important}
+.wa-device-gateway-status .wa-gateway-status-pill strong{font-size:12px!important}
+.wa-device-gateway-status .wa-gateway-refresh{width:32px!important;height:32px!important;min-width:32px!important;border-radius:8px!important;font-size:19px!important}
+.wa-device-list-heading{align-items:center!important}
+.wa-device-list-actions{display:flex;align-items:center;gap:9px;min-width:0}
+.wa-device-list-actions .muted{font-size:11px}
+.wa-device-list-actions .wa-icon-button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;font-size:19px!important}
+@media(max-width:600px){
+ .wa-device-card-heading{align-items:flex-start!important}
+ .wa-device-heading-copy{width:100%}
+ .wa-device-gateway-status{flex-wrap:wrap}
+ .wa-device-list-heading{align-items:center!important;flex-wrap:wrap}
+ .wa-device-list-actions{margin-left:auto}
+}
