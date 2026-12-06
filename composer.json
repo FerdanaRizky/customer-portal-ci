@@ -4,14 +4,16 @@
   "type": "project",
   "license": "MIT",
   "require": {
-    "php": "^8.1",
+    "php": "^8.3",
     "codeigniter4/framework": "^4.6",
     "ext-curl": "*",
     "ext-fileinfo": "*",
     "ext-intl": "*",
     "ext-json": "*",
     "ext-mbstring": "*",
-    "ext-mysqli": "*"
+    "ext-mysqli": "*",
+    "ext-ctype": "*",
+    "ext-openssl": "*"
   },
   "autoload": {
     "psr-4": {
