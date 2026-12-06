@@ -574,13 +574,17 @@ const renderMap=()=>{
  });
  let renderedSavedLines=0;
  const nodeById=new Map(data.nodes.map(node=>[Number(node.id),node]));
+ const renderedConnections=new Set();
  data.lines.forEach(line=>{
   let latlngs=parseFiberCoordinates(line.coordinates);
-  // Jika geometri kosong/rusak, pulihkan minimal garis penghubung dari koordinat
-  // node sumber dan tujuan yang tersimpan pada record Fiber Line.
+  const targetFromLine=nodeById.get(Number(line.target_node_id));
+  const inferredSourceId=Number(line.source_node_id||targetFromLine?.parent_id||0);
+  const inferredTargetId=Number(line.target_node_id||0);
+  // Data jalur lama mungkin belum memiliki source_node_id, tetapi relasi parent
+  // pada node tujuan masih dapat digunakan untuk memulihkan garis penghubung.
   if(latlngs.length<2){
-   const source=nodeById.get(Number(line.source_node_id));
-   const target=nodeById.get(Number(line.target_node_id));
+   const source=nodeById.get(inferredSourceId);
+   const target=targetFromLine||nodeById.get(inferredTargetId);
    if(source&&target){
     latlngs=[[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]];
    }
@@ -607,28 +611,28 @@ const renderMap=()=>{
   poly.bindPopup(lineInfo,{className:'nm-line-popup-container',maxWidth:340,minWidth:220,autoPan:true,autoPanPadding:[24,24],keepInView:true});
   poly.bindTooltip(esc(line.name||'Fiber Line'),{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
   shadow.addTo(layers.lines);casing.addTo(layers.lines);poly.addTo(layers.lines);flow.addTo(layers.lines);poly.bringToFront();flow.bringToFront();lineLayers.push(shadow,casing,poly,flow);
+  const pairKey=inferredSourceId+':'+inferredTargetId;
+  if(inferredSourceId>0&&inferredTargetId>0)renderedConnections.add(pairKey);
  });
- // Fallback: bila tabel Fiber Line belum memiliki geometri tersimpan, tampilkan
- // relasi parent-child yang sudah ada pada node agar topologi tidak tampak kosong.
- // Garis putus-putus menandakan koneksi topologi langsung, bukan jalur kabel hasil ukur.
- if(renderedSavedLines===0){
-  const connectedPairs=new Set();
-  data.nodes.forEach(target=>{
-   const parentId=Number(target.parent_id||0);
-   if(!parentId)return;
-   const source=nodeById.get(parentId);
-   if(!source)return;
-   const key=parentId+':'+Number(target.id);
-   if(connectedPairs.has(key))return;
-   connectedPairs.add(key);
-   const points=[[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]];
-   if(points.some(point=>!Number.isFinite(point[0])||!Number.isFinite(point[1])))return;
-   const color=target.node_type==='ont'?'#16a34a':target.node_type==='odp'?'#06b6d4':'#7c3aed';
-   const line=L.polyline(points,{className:'nm-fiber-topology-line',color,weight:4,opacity:.95,dashArray:'9 7',lineCap:'round',lineJoin:'round'});
-   line.bindTooltip('Koneksi topologi: '+esc(source.name)+' → '+esc(target.name)+' (garis langsung)',{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
-   line.addTo(layers.lines);lineLayers.push(line);
-  });
- }
+ // Selalu lengkapi jalur yang belum mempunyai record/geometri dengan relasi
+ // parent-child. Jangan hanya menjalankan fallback ketika tabel kosong, karena
+ // satu garis tersimpan tidak boleh menyembunyikan koneksi node lainnya.
+ data.nodes.forEach(target=>{
+  const parentId=Number(target.parent_id||0),targetId=Number(target.id||0);
+  if(!parentId||!targetId)return;
+  const source=nodeById.get(parentId);
+  if(!source)return;
+  const key=parentId+':'+targetId;
+  if(renderedConnections.has(key))return;
+  const points=[[Number(source.latitude),Number(source.longitude)],[Number(target.latitude),Number(target.longitude)]];
+  if(points.some(point=>!Number.isFinite(point[0])||!Number.isFinite(point[1])||Math.abs(point[0])>90||Math.abs(point[1])>180))return;
+  const color=target.node_type==='ont'?'#16a34a':target.node_type==='odp'?'#06b6d4':'#7c3aed';
+  const line=L.polyline(points,{className:'nm-fiber-topology-line',color,weight:4,opacity:.95,dashArray:'9 7',lineCap:'round',lineJoin:'round'});
+  line.bindTooltip('Koneksi topologi: '+esc(source.name)+' → '+esc(target.name)+' (garis langsung)',{sticky:true,direction:'top',className:'nm-fiber-tooltip'});
+  line.addTo(layers.lines);lineLayers.push(line);
+ });
+ const lineFilter=root.querySelector('[data-layer-filter="lines"]');
+ if(lineFilter?.checked)layers.lines.addTo(map);
  const lineFilter=root.querySelector('[data-layer-filter="lines"]');
  if(lineFilter?.checked)layers.lines.addTo(map);
 };
