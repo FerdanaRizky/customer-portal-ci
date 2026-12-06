@@ -945,7 +945,7 @@ class AdminController extends BaseController
             'hiosoUrl' => $store->get('hioso_url', ''),
             'hiosoUsernameConfigured' => $store->hasSecret('hioso_username'),
             'hiosoPasswordConfigured' => $store->hasSecret('hioso_password'),
-            'gowaDeviceId' => $m->setting('gowa_device_id', ''),
+            'gowaDeviceId' => $m->setting('gowa_device_id', (string) env('gowa.deviceId', '')),
             'portalDisplayConfig' => \App\Libraries\PortalDisplayConfig::normalize(
                 $m->setting('portal_display_config')
             ),
