@@ -102,3 +102,9 @@ Jangan menghapus atau menimpa `.env`, `writable/`, `public/uploads/`, maupun dat
 - Arsip backup menyertakan `.env`; simpan di luar document root dengan akses terbatas.
 - Jangan gunakan database produksi untuk uji restore.
 - Jangan menghapus tabel atau record konfigurasi lama hanya karena fitur tertentu tidak sedang digunakan.
+
+## URL login admin unik
+
+Saat menjalankan `bash install.sh`, installer meminta kode URL login admin. Installer membuat kode acak sebagai nilai awal; Anda dapat menerima nilai tersebut atau menggantinya dengan kode 12-64 karakter (huruf, angka, tanda hubung, atau garis bawah). Simpan URL tersebut dengan aman karena menjadi satu-satunya alamat untuk membuka halaman login admin.
+
+Nilai disimpan pada `.env` sebagai `admin.loginPath`. Contoh: `admin.loginPath = 'panel-xxxxxxxxxxxxxxxx'`, sehingga halaman login berada di `https://domain-anda/panel-xxxxxxxxxxxxxxxx`. Alamat lama `/admin/login` dan `/admin` tidak lagi menampilkan halaman login. Halaman dan API admin lainnya tetap menggunakan autentikasi admin seperti biasa.
