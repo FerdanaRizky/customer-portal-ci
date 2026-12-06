@@ -945,7 +945,7 @@ class AdminController extends BaseController
             'hiosoUrl' => $store->get('hioso_url', ''),
             'hiosoUsernameConfigured' => $store->hasSecret('hioso_username'),
             'hiosoPasswordConfigured' => $store->hasSecret('hioso_password'),
-            'gowaDeviceId' => $m->setting('gowa_device_id', (string) env('gowa.deviceId', '')),
+            'gowaDeviceId' => $m->setting('gowa_device_id', (string) env('gowa.deviceId', 'billing')),
             'portalDisplayConfig' => \App\Libraries\PortalDisplayConfig::normalize(
                 $m->setting('portal_display_config')
             ),
@@ -2830,7 +2830,7 @@ class AdminController extends BaseController
             $allDevices = (new WhatsappGateway())->listDevices();
             $hidden = json_decode((string) $model->setting('gowa_hidden_devices', '[]'), true);
             $hidden = is_array($hidden) ? array_values(array_filter($hidden, 'is_string')) : [];
-            $selected = $model->setting('gowa_device_id', (string) env('gowa.deviceId', ''));
+            $selected = $model->setting('gowa_device_id', (string) env('gowa.deviceId', 'billing'));
             $hasLoggedInPortalSession = false;
 
             foreach ($allDevices as $device) {
@@ -2878,7 +2878,7 @@ class AdminController extends BaseController
 
         try {
             $model = new PortalModel();
-            $selected = (string) $model->setting('gowa_device_id', (string) env('gowa.deviceId', ''));
+            $selected = (string) $model->setting('gowa_device_id', (string) env('gowa.deviceId', 'billing'));
             if (hash_equals($selected, $deviceId)) {
                 return $this->json(['success' => false, 'message' => 'Device ini masih dipilih sebagai pengirim Portal. Pilih device lain terlebih dahulu sebelum menghapusnya.'], 422);
             }
@@ -2945,7 +2945,7 @@ class AdminController extends BaseController
 
     try {
         $model = new PortalModel();
-        $selected = (string) $model->setting('gowa_device_id', (string) env('gowa.deviceId', ''));
+        $selected = (string) $model->setting('gowa_device_id', (string) env('gowa.deviceId', 'billing'));
 
         if (hash_equals($selected, $deviceId)) {
             return $this->json([
