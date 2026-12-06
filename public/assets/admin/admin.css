@@ -2630,6 +2630,8 @@ body.dashboard-onu-modal-open{overflow:hidden}
  pointer-events:none;
 }
 .admin-action-toast.is-error{background:#b42332}
+.admin-action-toast.is-loading{background:#245b9e}
+.admin-action-toast.is-warning{background:#a16207}
 .admin-action-toast.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
 @media(max-width:520px){.admin-action-toast{right:12px;bottom:12px;left:12px;max-width:none}}
 
