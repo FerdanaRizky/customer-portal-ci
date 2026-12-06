@@ -3014,3 +3014,60 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
 .dashboard-ont-category-swatches{display:inline-flex;align-items:center;gap:3px;grid-column:1;grid-row:1/3}
 .dashboard-ont-category-swatches .dashboard-ont-category-swatch{width:9px;height:9px;border:1px solid rgba(127,127,127,.22)}
 .dashboard-ont-category-legend-item{grid-template-columns:22px minmax(0,1fr) auto}
+
+/* GLOBAL TABLE LAYOUT — consistent columns, readable cells and safe horizontal scrolling */
+.admin-page-content :where(div,section,article):has(> table),
+.admin-page-content :where(div,section,article):has(> .table-responsive),
+.device-detail-page :where(div,section,article):has(> table){
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+.admin-page-content table,
+.device-detail-page table{
+  border-collapse:separate;
+  border-spacing:0;
+  max-width:100%;
+  font-size:12px;
+  line-height:1.45;
+}
+.admin-page-content table th,
+.admin-page-content table td,
+.device-detail-page table th,
+.device-detail-page table td{
+  padding:10px 12px;
+  border-bottom:1px solid var(--border,var(--dd-line,#263750));
+  vertical-align:middle;
+  text-align:left;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.admin-page-content table thead th,
+.device-detail-page table thead th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--surface2,var(--dd-card-alt,#192840));
+  color:var(--muted,var(--dd-muted,#91a1b9));
+  font-weight:700;
+  white-space:normal;
+  line-height:1.35;
+}
+.admin-page-content table tbody tr:last-child td,
+.device-detail-page table tbody tr:last-child td{border-bottom:0}
+.admin-page-content table tbody tr:hover,
+.device-detail-page table tbody tr:hover{background:rgba(22,196,176,.035)}
+.admin-page-content table td:has(.ui-action-icon),
+.admin-page-content table td:last-child:has(button),
+.admin-page-content table td:last-child:has(a),
+.device-detail-page table td:last-child:has(button),
+.device-detail-page table td:last-child:has(a){white-space:nowrap}
+.admin-page-content table .ui-action-group,
+.device-detail-page table .ui-action-group{justify-content:flex-start;flex-wrap:nowrap}
+@media(max-width:760px){
+ .admin-page-content table th,.admin-page-content table td,
+ .device-detail-page table th,.device-detail-page table td{padding:8px 9px;font-size:11px}
+}
