@@ -351,79 +351,93 @@ class AdminController extends BaseController
             ], 403);
         }
 
-        $record = $db->table('admin_otp_codes')
-            ->where('admin_id', (int) $pending['id'])
-            ->orderBy('id', 'DESC')
-            ->get(1)
-            ->getRowArray();
+        // Lock the active OTP row so simultaneous requests cannot consume
+        // the same code or bypass the three-attempt limit.
+        $db->transBegin();
+        try {
+            $record = $db->query(
+                'SELECT * FROM admin_otp_codes WHERE admin_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+                [(int) $pending['id']]
+            )->getRowArray();
 
-        if (!$record) {
-            return $this->json([
-                'success' => false,
-                'message' => 'OTP tidak ditemukan. Silakan kirim ulang.',
-            ], 401);
-        }
+            if (!$record) {
+                $db->transRollback();
+                return $this->json([
+                    'success' => false,
+                    'message' => 'OTP tidak ditemukan. Silakan kirim ulang.',
+                ], 401);
+            }
 
-        if ((int) $record['attempts'] >= 3) {
-            // Pertahankan record agar cooldown 60 detik tetap berlaku
-            // meskipun batas percobaan OTP sudah habis.
-            session()->remove('admin_otp_pending');
-
-            return $this->json([
-                'success' => false,
-                'message' => 'Batas percobaan OTP habis. Login kembali setelah cooldown.',
-            ], 401);
-        }
-
-        if (strtotime($record['expires_at']) < time()) {
-            $db->table('admin_otp_codes')
-                ->where('id', $record['id'])
-                ->delete();
-
-            session()->remove('admin_otp_pending');
-
-            return $this->json([
-                'success' => false,
-                'message' => 'OTP kedaluwarsa. Silakan login kembali.',
-            ], 401);
-        }
-
-        // Format OTP yang salah juga dihitung sebagai percobaan gagal.
-        if (
-            !preg_match('/^\d{6}$/', $otp) ||
-            !password_verify($otp, $record['otp_hash'])
-        ) {
-            $attempts = (int) $record['attempts'] + 1;
-
-            $db->table('admin_otp_codes')
-                ->where('id', $record['id'])
-                ->update(['attempts' => $attempts]);
-
-            $this->audit('admin.otp_failed', $admin['username'], [
-                'attempts' => $attempts,
-            ]);
-
-            if ($attempts >= 3) {
-                // Pertahankan record attempts=3 untuk menerapkan cooldown.
+            if ((int) $record['attempts'] >= 3) {
+                $db->transCommit();
                 session()->remove('admin_otp_pending');
 
                 return $this->json([
                     'success' => false,
-                    'message' => 'Batas percobaan OTP habis. Silakan login kembali.',
-                    'attemptsRemaining' => 0,
+                    'message' => 'Batas percobaan OTP habis. Login kembali setelah cooldown.',
                 ], 401);
             }
 
+            if (strtotime($record['expires_at']) < time()) {
+                $db->table('admin_otp_codes')
+                    ->where('id', $record['id'])
+                    ->delete();
+                $db->transCommit();
+                session()->remove('admin_otp_pending');
+
+                return $this->json([
+                    'success' => false,
+                    'message' => 'OTP kedaluwarsa. Silakan login kembali.',
+                ], 401);
+            }
+
+            if (
+                !preg_match('/^\\d{6}$/', $otp) ||
+                !password_verify($otp, $record['otp_hash'])
+            ) {
+                $attempts = (int) $record['attempts'] + 1;
+
+                $db->table('admin_otp_codes')
+                    ->where('id', $record['id'])
+                    ->update(['attempts' => $attempts]);
+                $db->transCommit();
+
+                $this->audit('admin.otp_failed', $admin['username'], [
+                    'attempts' => $attempts,
+                ]);
+
+                if ($attempts >= 3) {
+                    session()->remove('admin_otp_pending');
+
+                    return $this->json([
+                        'success' => false,
+                        'message' => 'Batas percobaan OTP habis. Silakan login kembali.',
+                        'attemptsRemaining' => 0,
+                    ], 401);
+                }
+
+                return $this->json([
+                    'success' => false,
+                    'message' => 'Kode OTP salah.',
+                    'attemptsRemaining' => 3 - $attempts,
+                ], 401);
+            }
+
+            $db->table('admin_otp_codes')
+                ->where('id', $record['id'])
+                ->delete();
+            $db->transCommit();
+        } catch (\\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Admin OTP verification transaction failed: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+
             return $this->json([
                 'success' => false,
-                'message' => 'Kode OTP salah.',
-                'attemptsRemaining' => 3 - $attempts,
-            ], 401);
+                'message' => 'Terjadi gangguan saat memverifikasi OTP. Silakan coba kembali.',
+            ], 503);
         }
-
-        $db->table('admin_otp_codes')
-            ->where('id', $record['id'])
-            ->delete();
 
         if (empty($admin['whatsapp_verified_at'])) {
             $db->table('admins')
