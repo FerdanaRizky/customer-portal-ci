@@ -3206,3 +3206,39 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
  .admin-account-summary{padding-bottom:10px!important}
  .admin-account-item{padding:9px 4px!important}
 }
+
+/* Smaller account trigger and theme button in the global header */
+.admin-global-header .admin-account-trigger{
+  min-width:150px!important;
+  padding:4px 8px 4px 5px!important;
+  gap:7px!important;
+}
+.admin-global-header .admin-account-trigger .admin-account-avatar{
+  width:30px!important;height:30px!important;font-size:13px!important;
+}
+.admin-global-header .admin-account-trigger-copy{gap:0!important}
+.admin-global-header .admin-account-trigger-copy strong{font-size:12px!important;line-height:1.15!important}
+.admin-global-header .admin-account-trigger-copy small,
+.admin-global-header .admin-account-trigger-copy .admin-account-online{font-size:10px!important;line-height:1.15!important}
+.admin-global-header .admin-account-chevron{font-size:14px!important}
+.admin-global-header .theme-toggle{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  font-size:19px!important;border-radius:10px!important;
+}
+@media(max-width:760px){
+ .admin-global-header .admin-account-trigger{max-width:132px!important;padding:3px 6px 3px 4px!important;gap:5px!important}
+ .admin-global-header .admin-account-trigger .admin-account-avatar{width:28px!important;height:28px!important;flex-basis:28px!important}
+ .admin-global-header .admin-account-trigger-copy strong{font-size:11px!important}
+ .admin-global-header .admin-account-trigger-copy small,
+ .admin-global-header .admin-account-trigger-copy .admin-account-online{font-size:9px!important}
+ .admin-global-header .theme-toggle{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+}
+@media(max-width:420px){
+ .admin-global-header .admin-account-trigger{max-width:92px!important;padding:3px 4px!important;gap:3px!important}
+ .admin-global-header .admin-account-trigger .admin-account-avatar{width:25px!important;height:25px!important;flex-basis:25px!important;font-size:11px!important}
+ .admin-global-header .admin-account-trigger-copy{max-width:43px!important}
+ .admin-global-header .admin-account-trigger-copy strong{max-width:43px!important;font-size:10px!important}
+ .admin-global-header .admin-account-trigger-copy small,
+ .admin-global-header .admin-account-trigger-copy .admin-account-online{font-size:8px!important}
+ .admin-global-header .theme-toggle{width:30px!important;height:32px!important;min-width:30px!important;min-height:32px!important}
+}
