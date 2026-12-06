@@ -762,10 +762,20 @@ final class TelegramWebhookController extends BaseController
         $pppoe = (string) $this->value($d, $pppoePath, '-');
         $rx = (string) $this->value($d, $rxPath, '-');
         $temp = (string) $this->value($d, $tempPath, '-');
-        $odpNode = db_connect()->table('network_map_nodes n')->select('p.name AS odp_name')
+        $odpNode = db_connect()->table('network_map_nodes n')->select('n.*, p.name AS odp_name')
             ->join('network_map_nodes p', 'p.id = n.parent_id', 'left')
             ->where('n.node_type', 'ont')->where('n.genieacs_device_id', $deviceId)->get()->getRowArray();
         $odpName = (string) ($odpNode['odp_name'] ?? '-');
+        $location = trim((string) (
+            $odpNode['location'] ?? $odpNode['address'] ?? $odpNode['description'] ?? ''
+        ));
+        if ($location === '') {
+            $latitude = $odpNode['latitude'] ?? $odpNode['lat'] ?? null;
+            $longitude = $odpNode['longitude'] ?? $odpNode['lng'] ?? $odpNode['lon'] ?? null;
+            if (is_numeric($latitude) && is_numeric($longitude)) {
+                $location = (string) $latitude . ', ' . (string) $longitude;
+            }
+        }
         $tags = implode(', ', $d['_tags'] ?? []);
         $ssidButtons = [];
         $ssidLines = [];
@@ -805,14 +815,19 @@ final class TelegramWebhookController extends BaseController
             ]];
         }
         $ssidText = $ssidLines ? "\n\n📶 <b>WiFi / SSID</b>\n" . implode("\n", $ssidLines) : "\n\n📶 Data SSID belum tersedia.";
-        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
+        $locationText = $location !== '' ? "\nLocation: " . esc($location) : '';
+        $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . $locationText . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $keyboard = [
-            [['text' => '🏷 Tags', 'callback_data' => $this->callbackData('tagmenu:' . $b)]],
-            [['text' => '📶 Edit WiFi', 'callback_data' => $this->callbackData('wifimenu:' . $b)]],
-            [['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)]],
-            [['text' => '⬅️ Back to All Device', 'callback_data' => $this->callbackData('all:1')]],
-            [['text' => '🏠 Main Menu', 'callback_data' => $this->callbackData('home')]]
+            [
+                ['text' => '🏷 Tags', 'callback_data' => $this->callbackData('tagmenu:' . $b)],
+                ['text' => '📶 Edit WiFi', 'callback_data' => $this->callbackData('wifimenu:' . $b)],
+            ],
+            [
+                ['text' => '🔁 REBOOT', 'callback_data' => $this->callbackData('reboot:' . $b)],
+                ['text' => '⬅️ Back to All Device', 'callback_data' => $this->callbackData('all:1')],
+            ],
+            [['text' => '🏠 Main Menu', 'callback_data' => $this->callbackData('home')]],
         ];
         $this->send($chatId, $text, ['inline_keyboard' => $keyboard]);
 
