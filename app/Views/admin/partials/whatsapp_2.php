@@ -13,6 +13,7 @@
                         title="Periksa koneksi Gateway WhatsApp" aria-label="Periksa koneksi Gateway WhatsApp">
                     <span aria-hidden="true">↻</span>
                 </button>
+                <button class="secondary wa-settings-open" id="openWaSettings" type="button" title="Konfigurasi WhatsApp" aria-label="Konfigurasi WhatsApp"><span aria-hidden="true">⚙</span><span>Konfigurasi WA</span></button>
             </div>
         </div>
     </div>
