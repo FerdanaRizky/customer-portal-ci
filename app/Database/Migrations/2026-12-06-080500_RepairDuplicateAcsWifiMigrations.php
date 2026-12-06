@@ -29,13 +29,13 @@ class RepairDuplicateAcsWifiMigrations extends Migration
             ];
 
             foreach ($profileFields as $name => $definition) {
-                if (!$this->db->fieldExists($name, 'acs_vendor_profiles')) {
+                if (!$this->hasColumn('acs_vendor_profiles', $name)) {
                     $this->forge->addColumn('acs_vendor_profiles', [$name => $definition]);
                 }
             }
 
-            if ($this->db->fieldExists('manufacturer_patterns', 'acs_vendor_profiles')
-                && $this->db->fieldExists('manufacturer', 'acs_vendor_profiles')) {
+            if ($this->hasColumn('acs_vendor_profiles', 'manufacturer_patterns')
+                && $this->hasColumn('acs_vendor_profiles', 'manufacturer')) {
                 $this->db->query(
                     "UPDATE acs_vendor_profiles
                      SET manufacturer_patterns = manufacturer
@@ -44,9 +44,9 @@ class RepairDuplicateAcsWifiMigrations extends Migration
                 );
             }
 
-            if ($this->db->fieldExists('product_patterns', 'acs_vendor_profiles')
-                && $this->db->fieldExists('product_class', 'acs_vendor_profiles')
-                && $this->db->fieldExists('model', 'acs_vendor_profiles')) {
+            if ($this->hasColumn('acs_vendor_profiles', 'product_patterns')
+                && $this->hasColumn('acs_vendor_profiles', 'product_class')
+                && $this->hasColumn('acs_vendor_profiles', 'model')) {
                 $this->db->query(
                     "UPDATE acs_vendor_profiles
                      SET product_patterns = CONCAT_WS(', ', NULLIF(product_class, ''), NULLIF(model, ''))
@@ -101,7 +101,7 @@ class RepairDuplicateAcsWifiMigrations extends Migration
             $this->forge->addKey('id', true);
             $this->forge->addKey('vendor_profile_id');
             $this->forge->createTable('acs_vendor_wifi_security_configs', true);
-        } elseif (!$this->db->fieldExists('vendor_profile_id', 'acs_vendor_wifi_security_configs')) {
+        } elseif (!$this->hasColumn('acs_vendor_wifi_security_configs', 'vendor_profile_id')) {
             $this->forge->addColumn('acs_vendor_wifi_security_configs', [
                 'vendor_profile_id' => ['type' => 'BIGINT', 'unsigned' => true, 'null' => true],
             ]);
@@ -134,6 +134,19 @@ class RepairDuplicateAcsWifiMigrations extends Migration
                 ]);
             }
         }
+    }
+
+
+    private function hasColumn(string $table, string $column): bool
+    {
+        return $this->db->query(
+            'SELECT 1 FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = ?
+               AND COLUMN_NAME = ?
+             LIMIT 1',
+            [$table, $column]
+        )->getNumRows() > 0;
     }
 
     public function down()
