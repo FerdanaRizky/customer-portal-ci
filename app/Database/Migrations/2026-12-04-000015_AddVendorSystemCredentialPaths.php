@@ -15,10 +15,22 @@ class AddVendorSystemCredentialPaths extends Migration
             'user_admin_password_path' => ['type' => 'VARCHAR', 'constraint' => 500, 'default' => ''],
         ];
         foreach ($fields as $name => $definition) {
-            if (!$this->db->fieldExists($name, 'acs_vendor_profiles')) {
+            if (!$this->hasColumn($name)) {
                 $this->forge->addColumn('acs_vendor_profiles', [$name => $definition]);
             }
         }
+    }
+
+    private function hasColumn(string $name): bool
+    {
+        return $this->db->query(
+            'SELECT 1 FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = ?
+               AND COLUMN_NAME = ?
+             LIMIT 1',
+            ['acs_vendor_profiles', $name]
+        )->getNumRows() > 0;
     }
 
     public function down()
@@ -29,7 +41,7 @@ class AddVendorSystemCredentialPaths extends Migration
             'super_admin_password_path',
             'super_admin_username_path',
         ] as $field) {
-            if ($this->db->fieldExists($field, 'acs_vendor_profiles')) {
+            if ($this->hasColumn($field)) {
                 $this->forge->dropColumn('acs_vendor_profiles', $field);
             }
         }
