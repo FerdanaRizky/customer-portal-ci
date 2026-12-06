@@ -632,6 +632,10 @@ final class TelegramWebhookController extends BaseController
             if ($id !== false && $id !== '') $this->deviceDetail($chatId, $id);
             return;
         }
+        if ($action === 'odp_list') {
+            $this->listOdps($chatId);
+            return;
+        }
         if (str_starts_with($action, 'odp:')) {
             $id = (int) substr($action, 4);
             $odp = db_connect()->table('network_map_nodes')->where('id', $id)->where('node_type', 'odp')->get()->getRowArray();
@@ -656,7 +660,8 @@ final class TelegramWebhookController extends BaseController
                 if ($nodeName === '') $nodeName = $deviceId;
                 $buttons[] = [['text' => '📱 ' . mb_substr($nodeName, 0, 45), 'callback_data' => $this->callbackData('device:' . base64_encode($deviceId))]];
             }
-            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . count($buttons) . '\n\nChoose a device to view details:', $buttons ? ['inline_keyboard' => $buttons] : null);
+            $buttons[] = [['text' => '⬅️ Back to ODP List', 'callback_data' => $this->callbackData('odp_list')]];
+            $this->send($chatId, '📦 <b>' . esc((string) $odp['name']) . '</b>\n\nONT devices connected: ' . count($nodes) . '\n\nChoose a device to view details:', ['inline_keyboard' => $buttons]);
             return;
         }
         if (str_starts_with($action, 'reboot:')) {
