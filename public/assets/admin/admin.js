@@ -2764,33 +2764,42 @@ function dashboardOntRenderBars(targetId, groups, groupType) {
         return;
     }
     groups.forEach(item => {
+        const totalCount = item.online + item.offline;
+        const onlinePercent = totalCount ? (item.online / totalCount * 100) : 0;
         const row = document.createElement('div');
-        row.className = 'dashboard-ont-bar-row dashboard-ont-bar-clickable';
+        row.className = 'dashboard-ont-pie-row dashboard-ont-bar-clickable';
         row.tabIndex = 0;
         row.setAttribute('role', 'button');
-        row.setAttribute('aria-label', 'Lihat daftar ONT: ' + item.name);
+        row.setAttribute('aria-label', 'Lihat daftar ONT: ' + item.name + '. Online ' + item.online + ', Offline ' + item.offline);
         row.dataset.ontGroupType = groupType;
         row.dataset.ontGroupName = groupType === 'all' ? '' : item.name;
-        const heading = document.createElement('div');
-        heading.className = 'dashboard-ont-bar-heading';
-        const name = document.createElement('span');
-        name.textContent = item.name;
-        const total = document.createElement('strong');
-        total.textContent = String(item.online + item.offline);
-        heading.append(name, total);
-        const track = document.createElement('div');
-        track.className = 'dashboard-ont-track';
-        const online = document.createElement('i');
-        online.className = 'dashboard-ont-track-online';
-        const offline = document.createElement('i');
-        offline.className = 'dashboard-ont-track-offline';
-        const sum = item.online + item.offline;
-        online.style.width = sum ? (item.online / sum * 100) + '%' : '0%';
-        offline.style.width = sum ? (item.offline / sum * 100) + '%' : '0%';
-        track.append(online, offline);
-        const legend = document.createElement('small');
-        legend.textContent = 'Online ' + item.online + ' · Offline ' + item.offline;
-        row.append(heading, track, legend);
+
+        const pie = document.createElement('div');
+        pie.className = 'dashboard-ont-pie';
+        pie.style.background = totalCount
+            ? 'conic-gradient(#22c55e 0 ' + onlinePercent + '%, #ef4444 ' + onlinePercent + '% 100%)'
+            : 'conic-gradient(var(--border) 0 100%)';
+        const hole = document.createElement('span');
+        hole.className = 'dashboard-ont-pie-hole';
+        hole.textContent = String(totalCount);
+        pie.appendChild(hole);
+
+        const details = document.createElement('div');
+        details.className = 'dashboard-ont-pie-details';
+        const heading = document.createElement('strong');
+        heading.className = 'dashboard-ont-pie-title';
+        heading.textContent = item.name;
+        const legend = document.createElement('div');
+        legend.className = 'dashboard-ont-pie-legend';
+        const onlineLabel = document.createElement('span');
+        onlineLabel.innerHTML = '<i class="dashboard-ont-legend-online"></i> Online ' + item.online;
+        const offlineLabel = document.createElement('span');
+        offlineLabel.innerHTML = '<i class="dashboard-ont-legend-offline"></i> Offline ' + item.offline;
+        legend.append(onlineLabel, offlineLabel);
+        const hint = document.createElement('small');
+        hint.textContent = 'Klik diagram untuk melihat perangkat';
+        details.append(heading, legend, hint);
+        row.append(pie, details);
         target.appendChild(row);
     });
 }
