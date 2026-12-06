@@ -387,10 +387,9 @@ const toast=(message,error=false)=>{
  toastTimer=setTimeout(()=>el.classList.remove('show','error'),4000);
 };
 const map=L.map('nmMap',{zoomControl:true,preferCanvas:false}).setView([-7.4572112,112.646278],18);
-// Dedicated SVG pane keeps Fiber Line vectors above satellite tiles and below node markers.
-map.createPane('fiberLinesPane');
-map.getPane('fiberLinesPane').style.zIndex='450';
-const fiberRenderer=L.svg({pane:'fiberLinesPane',padding:0.5});
+// Use Leaflet's map-sized default SVG renderer. A custom pane renderer can
+// initialize with a zero-width SVG on this layout, leaving every path invisible.
+const fiberRenderer=L.svg({padding:0.5});
 const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,attribution:'&copy; OpenStreetMap contributors'});
 const satellite=L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:22,attribution:'&copy; Google Maps'});
 satellite.addTo(map);
