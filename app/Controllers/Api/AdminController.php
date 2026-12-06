@@ -3089,11 +3089,6 @@ class AdminController extends BaseController
     }
 
     /**
-     * Pemeriksaan kesehatan dependensi aplikasi untuk administrator.
-     * Hanya mengembalikan status dan durasi; tidak pernah mengirim kredensial
-     * atau data perangkat ke browser.
-     */
-    /**
      * Tes koneksi GenieACS secara terpisah dari pemeriksaan seluruh sistem.
      * Endpoint ini dipakai halaman Pengaturan agar tes GenieACS tidak ikut
      * menunggu layanan GOWA.
@@ -3135,6 +3130,11 @@ class AdminController extends BaseController
         ]);
     }
 
+    /**
+     * Pemeriksaan kesehatan dependensi aplikasi untuk administrator.
+     * Hanya mengembalikan status dan durasi; tidak pernah mengirim kredensial
+     * atau data perangkat ke browser.
+     */
     public function health()
     {
         if ($r = $this->guard()) {
