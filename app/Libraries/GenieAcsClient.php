@@ -176,7 +176,7 @@ class GenieAcsClient
         int $concurrency = 5
     ): array {
         if ($this->baseUrl === '') {
-            throw new \\RuntimeException('URL GenieACS belum dikonfigurasi.');
+            throw new \RuntimeException('URL GenieACS belum dikonfigurasi.');
         }
 
         $base = parse_url($this->baseUrl);
@@ -187,11 +187,11 @@ class GenieAcsClient
             isset($base['user']) ||
             isset($base['pass'])
         ) {
-            throw new \\RuntimeException('URL GenieACS tidak valid. Gunakan alamat HTTP atau HTTPS yang benar.');
+            throw new \RuntimeException('URL GenieACS tidak valid. Gunakan alamat HTTP atau HTTPS yang benar.');
         }
 
         if ($objectName !== '' && !preg_match('/^[A-Za-z0-9_.-]+$/', $objectName)) {
-            throw new \\InvalidArgumentException('Nama objek refresh tidak valid.');
+            throw new \InvalidArgumentException('Nama objek refresh tidak valid.');
         }
 
         $deviceIds = array_values(array_unique(array_map('strval', $deviceIds)));
