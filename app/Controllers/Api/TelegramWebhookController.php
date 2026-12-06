@@ -185,6 +185,11 @@ final class TelegramWebhookController extends BaseController
                 $this->send($chatId, 'Please enter at least 3 characters. Search by ONT / customer name, PPPoE username, or Serial Number.');
                 return;
             }
+
+            // Search results must appear as a new message directly below the
+            // user's search term, not overwrite an older menu message above it.
+            unset($state['nav_message_id']);
+            (new ConfigStore())->set('telegram_state_' . $chatId, json_encode($state));
             $this->searchDevices($chatId, mb_substr($text, 0, 100));
             return;
         }
