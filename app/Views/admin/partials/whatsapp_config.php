@@ -1,3 +1,8 @@
+<div class="wa-modal" id="waSettingsModal" hidden>
+    <div class="wa-modal-backdrop" data-wa-settings-close></div>
+    <section class="wa-modal-dialog wa-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="waSettingsTitle">
+      <header class="wa-modal-header"><div><h2 id="waSettingsTitle">Pengaturan Gerbang WhatsApp</h2><p class="muted">Konfigurasi koneksi GOWA untuk Customer Portal.</p></div><button type="button" class="wa-modal-close" data-wa-settings-close aria-label="Tutup">×</button></header>
+      <div class="wa-modal-body">
 <div class="card wa-config-card">
     <div class="wa-reference-heading">
         <div>
@@ -44,4 +49,8 @@
     </div>
     <p class="message" id="gowaSettingsMsg" aria-live="polite"></p>
     <p class="message" id="waMsg" aria-live="polite"></p>
+</div>
+      </div>
+      <footer class="wa-modal-footer"><span class="muted">Perubahan konfigurasi berlaku setelah disimpan.</span><button type="button" class="secondary" data-wa-settings-close>Tutup</button></footer>
+    </section>
 </div>
