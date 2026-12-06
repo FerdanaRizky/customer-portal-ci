@@ -1,10 +1,20 @@
 <div class="card wa-devices-card">
     <div class="wa-device-card-heading">
-        <div>
+        <div class="wa-device-heading-copy">
             <h2>Manajemen Perangkat</h2>
             <p class="muted">Kelola perangkat WhatsApp yang terhubung dengan GOWA.</p>
+            <div class="wa-gateway-live wa-device-gateway-status">
+                <span class="wa-gateway-status-pill is-checking" id="waStatusPill">
+                    <span class="dot" id="waDot"></span>
+                    <strong id="waState">Belum diperiksa</strong>
+                </span>
+                <small id="waMessage" hidden>Memeriksa koneksi Gateway...</small>
+                <button class="secondary wa-gateway-refresh" id="checkWa" type="button"
+                        title="Periksa koneksi Gateway WhatsApp" aria-label="Periksa koneksi Gateway WhatsApp">
+                    <span aria-hidden="true">↻</span>
+                </button>
+            </div>
         </div>
-        <button class="secondary wa-icon-button" id="refreshWaDevices" type="button" title="Segarkan daftar" aria-label="Segarkan daftar">↻</button>
     </div>
 
     <select id="waDeviceSelect" class="wa-device-select-hidden" aria-label="Device aktif untuk Customer Portal">
@@ -22,7 +32,10 @@
 
     <div class="wa-device-list-heading">
         <strong>Perangkat yang Terhubung</strong>
-        <span class="muted" id="waDevicesList">Memuat daftar...</span>
+        <div class="wa-device-list-actions">
+            <span class="muted" id="waDevicesList">Memuat daftar...</span>
+            <button class="secondary wa-icon-button" id="refreshWaDevices" type="button" title="Segarkan daftar" aria-label="Segarkan daftar">↻</button>
+        </div>
     </div>
     <div class="wa-device-table-wrap">
         <table class="wa-device-table">
