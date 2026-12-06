@@ -1916,7 +1916,8 @@ class AdminController extends BaseController
             ]);
 
             return $this->json([
-                'success' => $failedCount === 0,
+                'success' => true,
+                'complete' => $failedCount === 0,
                 'message' => $successCount . ' dari ' . count($deviceIds) . ' ONT berhasil dikirim untuk Summon.',
                 'requestedCount' => count($deviceIds),
                 'successCount' => $successCount,
