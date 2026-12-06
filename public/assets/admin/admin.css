@@ -3388,3 +3388,215 @@ button.dashboard-ont-category-legend-item:hover{background:var(--surface)}
   min-width:30px!important;
   height:30px!important;
 }
+
+
+/* ==========================================================
+   RESPONSIVE REFINEMENT — MOBILE, TABLET AND DESKTOP
+   Layout-only adjustments; preserve existing theme and actions.
+========================================================== */
+html,body{width:100%;max-width:100%;min-height:100%;overflow-x:hidden}
+body{ -webkit-text-size-adjust:100%; }
+.wrap{width:100%;max-width:1600px;margin-inline:auto;min-width:0}
+.admin-shell,.admin-content,.admin-page-content,.device-detail-page,
+.admin-page-content>*,.device-detail-page>*{min-width:0;max-width:100%}
+.admin-content{overflow-wrap:normal}
+.admin-page-content,.device-detail-page{width:100%;overflow-x:clip}
+.card,.dashboard-info-card,.monitor-box{min-width:0;max-width:100%}
+img,svg,video,canvas{max-width:100%}
+
+/* Header: predictable sizing without title/logo/account collisions */
+.admin-global-header{
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  width:100%;min-width:0;max-width:100%;gap:clamp(5px,1.2vw,14px)!important;
+}
+.admin-global-header>*{min-width:0}
+.admin-global-header .admin-header-logo{
+  flex:0 1 auto!important;width:auto!important;max-width:clamp(58px,10vw,142px)!important;
+  height:auto!important;max-height:46px!important;object-fit:contain!important;
+}
+.admin-global-header .admin-header-title{flex:1 1 0!important;min-width:0!important}
+.admin-global-header .admin-header-title h1{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.admin-global-header .admin-header-actions{flex:0 0 auto!important;min-width:0!important}
+.admin-global-header .admin-account-trigger{flex:0 1 auto!important;min-width:0!important}
+.admin-global-header .admin-account-trigger-copy{min-width:0!important;overflow:hidden}
+.admin-global-header .admin-account-trigger-copy strong,
+.admin-global-header .admin-account-trigger-copy small{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Main navigation: drawer stays within the viewport */
+.admin-sidebar{min-width:0}
+@media(max-width:760px){
+  .wrap{padding:12px!important}
+  .admin-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+  .admin-content{width:100%;min-width:0}
+  .admin-sidebar{
+    top:10px!important;bottom:10px!important;left:10px!important;
+    width:min(300px,calc(100vw - 40px))!important;
+    max-width:calc(100vw - 40px)!important;
+    padding:16px 12px!important;border-radius:0 16px 16px 0!important;
+    overflow-y:auto!important;overscroll-behavior:contain;
+  }
+  .admin-sidebar .tabs{width:100%;overflow:visible!important}
+  .admin-sidebar .tab{width:100%;min-height:46px;white-space:normal}
+}
+@media(max-width:420px){
+  .wrap{padding:9px!important}
+  .admin-global-header{gap:4px!important}
+  .admin-global-header .admin-header-logo{
+    flex:0 1 58px!important;width:58px!important;max-width:58px!important;
+    max-height:32px!important;
+  }
+  .admin-global-header .admin-header-title{flex:1 1 auto!important}
+  .admin-global-header .admin-header-title h1{font-size:12px!important}
+  .admin-global-header .admin-header-actions{gap:4px!important}
+  .admin-global-header .theme-toggle{flex:0 0 30px!important}
+  .admin-global-header .admin-account-trigger{
+    flex:0 1 88px!important;width:88px!important;max-width:88px!important;
+    min-width:0!important;overflow:hidden!important;
+  }
+  .admin-global-header .admin-account-trigger-copy{max-width:43px!important}
+  .admin-global-header .admin-account-chevron{display:none!important}
+}
+
+/* Tables: retain readable column widths and scroll horizontally instead
+   of squeezing words into narrow vertical stacks. */
+.admin-page-content :where(div,section,article):has(>table),
+.admin-page-content :where(div,section,article):has(>.table-responsive),
+.device-detail-page :where(div,section,article):has(>table),
+.admin-page-content .table-responsive,
+.device-detail-page .table-responsive,
+.otp-table-wrap,.customer-table-wrap{
+  display:block;max-width:100%;min-width:0;overflow-x:auto!important;
+  overflow-y:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;scrollbar-width:thin;
+}
+.admin-page-content table:not(.customer-table):not(.otp-table),
+.device-detail-page table{
+  width:max-content;min-width:100%;max-width:none;
+  table-layout:auto;border-collapse:separate;border-spacing:0;
+}
+.admin-page-content table:not(.customer-table):not(.otp-table) th,
+.admin-page-content table:not(.customer-table):not(.otp-table) td,
+.device-detail-page table th,.device-detail-page table td{
+  min-width:84px;max-width:300px;
+  white-space:normal!important;word-break:normal!important;
+  overflow-wrap:anywhere;hyphens:none;
+  line-height:1.4;
+}
+.admin-page-content table th,.device-detail-page table th{
+  min-width:90px;font-size:12px;line-height:1.35;
+}
+.admin-page-content table td:last-child:has(button),
+.admin-page-content table td:last-child:has(a),
+.device-detail-page table td:last-child:has(button),
+.device-detail-page table td:last-child:has(a){
+  min-width:112px;white-space:nowrap!important;
+}
+.admin-page-content table td .ui-action-group,
+.device-detail-page table td .ui-action-group{
+  display:flex;align-items:center;justify-content:center;
+  gap:6px;flex-wrap:nowrap;
+}
+.admin-page-content table button,.device-detail-page table button{
+  flex:0 0 auto;white-space:nowrap;
+}
+
+/* Forms, filters and action rows adapt to available width */
+.admin-page-content .row,.device-detail-page .row{min-width:0}
+.admin-page-content input,.admin-page-content select,
+.admin-page-content textarea,.device-detail-page input,
+.device-detail-page select,.device-detail-page textarea{
+  max-width:100%;min-width:0;
+}
+.admin-page-content .actions,.device-detail-page .actions{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;
+}
+.admin-page-content .actions button,.device-detail-page .actions button{flex:0 0 auto}
+@media(max-width:600px){
+  .card{padding:15px!important;border-radius:14px!important}
+  .admin-page-content .row,.device-detail-page .row,
+  .monitor-filters{grid-template-columns:minmax(0,1fr)!important}
+  .admin-page-content .actions button,.device-detail-page .actions button{
+    min-height:40px;
+  }
+  .admin-page-content table:not(.customer-table):not(.otp-table) th,
+  .admin-page-content table:not(.customer-table):not(.otp-table) td,
+  .device-detail-page table th,.device-detail-page table td{
+    padding:9px 10px!important;font-size:12px!important;
+  }
+}
+
+/* WhatsApp configuration dialog: inputs fill the dialog; footer controls
+   keep their natural width and labels never break mid-word. */
+.wa-settings-dialog,.wa-settings-dialog *{min-width:0}
+.wa-settings-dialog{
+  width:min(620px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;
+  overflow:hidden;
+}
+.wa-settings-dialog .wa-modal-body{
+  width:100%;max-width:100%;overflow-y:auto!important;
+  overflow-x:hidden!important;overscroll-behavior:contain;
+}
+.wa-settings-dialog .wa-config-card{width:100%;max-width:100%}
+.wa-settings-dialog input,.wa-settings-dialog select,
+.wa-settings-dialog textarea{width:100%;max-width:100%;min-width:0}
+.wa-settings-dialog button{white-space:nowrap;word-break:keep-all}
+.wa-settings-dialog .wa-modal-footer,
+.wa-settings-dialog .modal-footer,
+.wa-settings-dialog [class*="footer"]{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;
+}
+.wa-settings-dialog .wa-modal-footer button,
+.wa-settings-dialog .modal-footer button,
+.wa-settings-dialog [class*="footer"] button{
+  flex:0 0 auto;min-width:88px;width:auto;white-space:nowrap;
+}
+@media(max-width:600px){
+  .wa-settings-dialog{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important}
+  .wa-settings-dialog .wa-modal-body{max-height:calc(100dvh - 190px)!important;padding:16px!important}
+  .wa-settings-dialog .wa-modal-footer,
+  .wa-settings-dialog .modal-footer,
+  .wa-settings-dialog [class*="footer"]{gap:9px;padding:12px 16px!important}
+  .wa-settings-dialog .wa-modal-footer button,
+  .wa-settings-dialog .modal-footer button,
+  .wa-settings-dialog [class*="footer"] button{min-width:92px!important}
+}
+
+/* Vendor and other data tables: allow a sensible scroll area on phones */
+.vendor-table-wrap,.vendor-table-responsive,
+[data-table-responsive],.data-table-wrap{
+  width:100%;max-width:100%;min-width:0;overflow-x:auto!important;
+  overflow-y:hidden;-webkit-overflow-scrolling:touch;
+}
+.vendor-table-wrap table,.vendor-table-responsive table,
+[data-table-responsive] table,.data-table-wrap table{
+  width:max-content;min-width:640px;max-width:none;table-layout:auto;
+}
+.vendor-table-wrap th,.vendor-table-wrap td,
+.vendor-table-responsive th,.vendor-table-responsive td,
+[data-table-responsive] th,[data-table-responsive] td,
+.data-table-wrap th,.data-table-wrap td{
+  white-space:normal!important;word-break:normal!important;
+  overflow-wrap:anywhere;min-width:80px;
+}
+.vendor-table-wrap td:last-child,.vendor-table-responsive td:last-child,
+[data-table-responsive] td:last-child,.data-table-wrap td:last-child{
+  white-space:nowrap!important;min-width:112px;
+}
+
+/* Desktop: comfortable content width and balanced dashboard spacing */
+@media(min-width:1200px){
+  .admin-shell{grid-template-columns:250px minmax(0,1fr)!important;gap:26px}
+  .admin-content{max-width:100%;min-width:0}
+  .admin-page-content .card{padding:22px}
+}
+@media(min-width:761px) and (max-width:1050px){
+  .admin-shell{grid-template-columns:210px minmax(0,1fr)!important;gap:16px}
+  .wrap{padding:18px}
+}
