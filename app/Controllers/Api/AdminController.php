@@ -3112,7 +3112,7 @@ class AdminController extends BaseController
 
             $status = 'healthy';
             $message = 'API GenieACS merespons.';
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Tes koneksi GenieACS gagal.');
             $status = 'down';
             $message = 'API GenieACS tidak dapat diakses atau belum dikonfigurasi.';
