@@ -278,12 +278,17 @@ async function loadWaDevices(){
    const isSelected=String(device.id)===String(selected);
    const activeButton=document.createElement('button');
    activeButton.type='button';
-   activeButton.className='wa-action-icon '+(isSelected?'is-active':'is-set-active');
-   activeButton.title=isSelected?'Perangkat aktif':'Jadikan perangkat aktif';
-   activeButton.setAttribute('aria-label',activeButton.title);
-   activeButton.textContent=isSelected?'✓ Active':'✓ Set Active';
-   activeButton.disabled=isSelected;
+   activeButton.className='wa-active-switch'+(isSelected?' is-on':'');
+   activeButton.setAttribute('role','switch');
+   activeButton.setAttribute('aria-checked',isSelected?'true':'false');
+   activeButton.setAttribute('aria-label',isSelected?'Perangkat aktif untuk Portal':'Jadikan perangkat ini aktif');
+   activeButton.title=isSelected?'Perangkat ini sedang aktif':'Aktifkan perangkat ini untuk Portal';
+   const switchThumb=document.createElement('span');
+   switchThumb.className='wa-active-switch-thumb';
+   activeButton.appendChild(switchThumb);
    activeButton.addEventListener('click',async()=>{
+    if(isSelected||activeButton.disabled)return;
+    activeButton.disabled=true;
     select.value=device.id;
     await saveWaDevice();
     await loadWaDevices();
