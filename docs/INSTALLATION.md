@@ -28,8 +28,8 @@ Customer Portal menggunakan CodeIgniter 4.7.6 dan dependency terkunci pada `comp
 Contoh lokasi aplikasi:
 
 ```bash
-mkdir -p /www/wwwroot/portal.domainanda.com
-cd /www/wwwroot/portal.domainanda.com
+mkdir -p /www/wwwroot/portal.domainanda.com/app-src
+cd /www/wwwroot/portal.domainanda.com/app-src
 git clone https://github.com/FerdanaRizky/customer-portal-ci.git .
 ```
 
@@ -45,7 +45,7 @@ Jika proses berhenti setelah `.env` dibuat, jangan menghapus atau membuat ulang 
 
 ## Konfigurasi website
 
-- Document Root: `/www/wwwroot/portal.domainanda.com/public`
+- Document Root: `/www/wwwroot/portal.domainanda.com/app-src/public`
 - PHP-FPM: gunakan versi yang sama dengan PHP CLI yang dipakai installer.
 - Pastikan PHP-FPM dapat membaca `.env` dan menulis ke `writable/` serta `public/uploads/`.
 - Pastikan `public/.user.ini` diizinkan oleh konfigurasi PHP-FPM.
