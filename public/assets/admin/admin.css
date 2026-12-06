@@ -3629,10 +3629,11 @@ img,svg,video,canvas{max-width:100%}
    Safe-area offset prevents the first navigation items from sitting
    underneath the iPhone status/header area. */
 @media(max-width:760px){
-  .admin-sidebar{
+  .admin-sidebar,
+  .admin-sidebar.open{
     position:fixed!important;
-    z-index:10050!important;
-    top:calc(env(safe-area-inset-top, 0px) + 112px)!important;
+    z-index:10070!important;
+    top:calc(env(safe-area-inset-top, 0px) + var(--admin-header-height, 82px) + 10px)!important;
     bottom:calc(env(safe-area-inset-bottom, 0px) + 10px)!important;
     left:10px!important;
     height:auto!important;
@@ -3649,11 +3650,6 @@ img,svg,video,canvas{max-width:100%}
     display:block!important;
     visibility:visible!important;
   }
-  .admin-sidebar .sidebar-brand{
-    position:relative!important;
-    margin-top:0!important;
-    padding-top:8px!important;
-  }
   .admin-global-header{
     position:sticky!important;
     top:env(safe-area-inset-top, 0px)!important;
@@ -3661,9 +3657,8 @@ img,svg,video,canvas{max-width:100%}
   }
 }
 @media(max-width:420px){
-  .admin-sidebar{
-    top:calc(env(safe-area-inset-top, 0px) + 108px)!important;
-    bottom:calc(env(safe-area-inset-bottom, 0px) + 8px)!important;
+  .admin-sidebar,
+  .admin-sidebar.open{
     left:8px!important;
     width:min(300px,calc(100vw - 32px))!important;
     max-width:calc(100vw - 32px)!important;
