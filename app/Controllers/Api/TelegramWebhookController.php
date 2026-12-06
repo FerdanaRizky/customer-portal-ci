@@ -769,10 +769,12 @@ final class TelegramWebhookController extends BaseController
         $location = trim((string) (
             $odpNode['location'] ?? $odpNode['address'] ?? $odpNode['description'] ?? ''
         ));
-        if ($location === '') {
-            $latitude = $odpNode['latitude'] ?? $odpNode['lat'] ?? null;
-            $longitude = $odpNode['longitude'] ?? $odpNode['lng'] ?? $odpNode['lon'] ?? null;
-            if (is_numeric($latitude) && is_numeric($longitude)) {
+        $latitude = $odpNode['latitude'] ?? $odpNode['lat'] ?? null;
+        $longitude = $odpNode['longitude'] ?? $odpNode['lng'] ?? $odpNode['lon'] ?? null;
+        $mapUrl = '';
+        if (is_numeric($latitude) && is_numeric($longitude)) {
+            $mapUrl = 'https://www.google.com/maps?q=' . rawurlencode((string) $latitude . ',' . (string) $longitude);
+            if ($location === '') {
                 $location = (string) $latitude . ', ' . (string) $longitude;
             }
         }
@@ -815,7 +817,15 @@ final class TelegramWebhookController extends BaseController
             ]];
         }
         $ssidText = $ssidLines ? "\n\n📶 <b>WiFi / SSID</b>\n" . implode("\n", $ssidLines) : "\n\n📶 Data SSID belum tersedia.";
-        $locationText = $location !== '' ? "\nLocation: " . esc($location) : '';
+        $locationText = '';
+        if ($location !== '') {
+            $locationText = "\n📍 Location: " . esc($location);
+            if ($mapUrl !== '') {
+                $locationText .= " — <a href=\"" . esc($mapUrl) . "\">Open Map</a>";
+            }
+        } elseif ($mapUrl !== '') {
+            $locationText = "\n📍 <a href=\"" . esc($mapUrl) . "\">Open Map</a>";
+        }
         $text = "📱 <b>Device Detail</b>\n\nSerial: <code>" . esc($sn) . "</code>\nProduct Class: " . esc($model) . "\nVendor: " . esc($vendor) . "\nODP: " . esc($odpName) . $locationText . "\nRX Power: " . esc($rx) . " dBm\nTemperature: " . esc($temp) . "\nPPPoE: <code>" . esc($pppoe) . "</code>\nLast Inform: " . esc($last) . "\nTags: " . esc($tags ?: '-') . $ssidText;
         $b = base64_encode($deviceId);
         $keyboard = [
