@@ -733,4 +733,5 @@ final class TelegramWebhookController extends BaseController
             . "\n\n✏️ <b>Edit WiFi</b>\nSelect the SSID field you want to change:";
 
         $this->send($chatId, $message, ['inline_keyboard' => $buttons]);
-    }}
+    }
+}
