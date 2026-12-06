@@ -149,12 +149,14 @@ final class TelegramWebhookController extends BaseController
         if ($text === '📱 ONT Device') {
             $this->setState($chatId, null);
             $this->send($chatId, "📱 <b>ONT Device Management</b>\n\nManage and monitor your ONT devices:\n\nSelect an option below:", [
-                'inline_keyboard' => [
-                    [['text' => '📱 All Device', 'callback_data' => $this->callbackData('all:1')]],
-                    [['text' => '🔎 Filter By ODP', 'callback_data' => $this->callbackData('odplist')]],
-                    [['text' => '🔴 ONT Offline', 'callback_data' => $this->callbackData('offline:1')]],
-                    [['text' => '⬅️ Back to Menu', 'callback_data' => $this->callbackData('home')]],
-                ]
+                'keyboard' => [
+                    [['text' => '📱 All Device']],
+                    [['text' => '🔎 Filter By ODP']],
+                    [['text' => '🔴 ONT Offline']],
+                    [['text' => '⬅️ Back to Menu']],
+                ],
+                'resize_keyboard' => true,
+                'is_persistent' => true,
             ]);
             return;
         }
@@ -165,7 +167,7 @@ final class TelegramWebhookController extends BaseController
             ]);
             return;
         }
-        if ($text === '📱 All ONT' || $text === '🔴 ONT Offline') {
+        if ($text === '📱 All Device' || $text === '📱 All ONT' || $text === '🔴 ONT Offline') {
             $this->listDevices($chatId, $text === '🔴 ONT Offline');
             return;
         }
@@ -173,8 +175,9 @@ final class TelegramWebhookController extends BaseController
             $this->listOdps($chatId);
             return;
         }
-        if ($text === '« Back') {
-            $this->send($chatId, 'Pilih menu:', $this->mainKeyboard());
+        if ($text === '⬅️ Back to Menu' || $text === '« Back') {
+            $this->setState($chatId, null);
+            $this->send($chatId, 'Select a menu option:', $this->mainKeyboard());
             return;
         }
         if (($state['mode'] ?? '') === 'search') {
