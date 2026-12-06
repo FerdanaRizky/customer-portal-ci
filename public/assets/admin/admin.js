@@ -2190,6 +2190,7 @@ $('customerResult').addEventListener('click',async event=>{
   if(!deviceId)return;
   refresh.disabled=true;
   refresh.classList.add('is-loading');
+  showAdminToast('Summon sedang berjalan. Mengirim task ke GenieACS...','loading',0);
   try{
    let response;
    try{
@@ -2199,9 +2200,9 @@ $('customerResult').addEventListener('click',async event=>{
     if(firstError.status!==404)throw firstError;
     response=await api('/api/admin/genieacs/device/refresh',{method:'POST',body:JSON.stringify({deviceId,objectName:''})});
    }
-   showAdminToast(response.message||'Permintaan Summon All dikirim ke GenieACS.','success');
+   showAdminToast(response.message||'Summon berhasil dikirim. Task diterima GenieACS.','success');
   }catch(error){
-   showAdminToast('Summon All gagal: '+error.message,'error');
+   showAdminToast('Summon gagal: '+error.message,'error',5000);
   }finally{
    refresh.disabled=false;
    refresh.classList.remove('is-loading');
