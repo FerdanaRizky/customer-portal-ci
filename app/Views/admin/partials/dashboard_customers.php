@@ -18,6 +18,13 @@
     <input aria-label="Cari perangkat" id="customerSearch" placeholder="⌕  Search by serial, product, tags, PPPoE, SSID..." type="search"/>
     <button class="secondary customer-refresh" id="customers" type="button" title="Muat ulang" aria-label="Muat ulang">↻</button>
    </div>
+   <div class="customer-bulk-actions" id="customerBulkActions" hidden>
+    <label class="customer-bulk-count"><span id="customerSelectedCount">0</span> ONT dipilih</label>
+    <div class="customer-bulk-buttons">
+     <button type="button" class="customer-bulk-summon" id="customerBulkSummon" title="Summon ONT terpilih" aria-label="Summon ONT terpilih"><span aria-hidden="true">↻</span> Summon</button>
+     <button type="button" class="customer-bulk-delete" id="customerBulkDelete" title="Hapus ONT terpilih" aria-label="Hapus ONT terpilih"><span aria-hidden="true">▣</span> Hapus</button>
+    </div>
+   </div>
    <div aria-live="polite" id="customerResult"><div class="customer-empty">Memuat data perangkat...</div></div>
    <div class="customer-footer">
     <div class="customer-footer-left"><span id="customerFooterInfo">Memuat perangkat...</span>
