@@ -1,3 +1,4 @@
+<style>.dot.warning{background:#f59e0b}</style>
 <div class="card">
 <h2>Monitoring dan Health Check</h2>
 <p class="muted">Memeriksa koneksi database, GenieACS, GOWA, HIOSO OLT, dan Telegram. Pemeriksaan hanya membaca status; tidak mengubah konfigurasi, sesi WhatsApp, atau webhook.</p>
