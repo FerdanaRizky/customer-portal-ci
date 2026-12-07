@@ -88,7 +88,7 @@ composer_run() {
   COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" -d error_reporting=8191 -d display_errors=stderr "$COMPOSER_BIN" "$@"
 }
 
-COMPOSER_MIN_VERSION="2.7.0"
+COMPOSER_MIN_VERSION="2.8.2"
 COMPOSER_VERSION=""
 COMPOSER_TMP=""
 trap '[[ -z "${COMPOSER_TMP:-}" ]] || rm -f "$COMPOSER_TMP"' EXIT
