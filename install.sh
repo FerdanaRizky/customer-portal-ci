@@ -528,8 +528,18 @@ configure_aapanel_nginx() {
 configure_aapanel_nginx
 
 info "Menjalankan migrasi database..."
-"$PHP_BIN" spark migrate --no-interaction
-info "Migrasi selesai. Akun superadmin dibuat melalui halaman setup web."
+MIGRATION_LOG="$(mktemp /tmp/customer-portal-migrate.XXXXXX.log)"
+if ! "$PHP_BIN" spark migrate --no-interaction 2>&1 | tee "$MIGRATION_LOG"; then
+  cat "$MIGRATION_LOG" >&2
+  rm -f "$MIGRATION_LOG"
+  die "Perintah migrasi database gagal. Periksa error di atas; installer dihentikan dan tidak akan menyatakan instalasi berhasil."
+fi
+if grep -Eq 'APPLICATION ERROR|CRITICAL[[:space:]]+-|Migration failed|Migrating:[[:space:]].*FAILED' "$MIGRATION_LOG"; then
+  rm -f "$MIGRATION_LOG"
+  die "CodeIgniter melaporkan error saat migrasi. Installer dihentikan; perbaiki error sebelum membuka halaman setup."
+fi
+rm -f "$MIGRATION_LOG"
+info "Migrasi database berhasil. Akun superadmin dibuat melalui halaman setup web."
 
 echo
 info "Instalasi dasar selesai."
