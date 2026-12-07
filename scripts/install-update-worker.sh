@@ -9,12 +9,12 @@ if ! command -v flock >/dev/null 2>&1; then
   echo "flock tidak tersedia. Pasang utilitas util-linux terlebih dahulu." >&2
   exit 1
 fi
-if ! command -v crontab >/dev/null 2>&1 && [[ ! -d /etc/cron.d ]]; then
+if ! command -v cron >/dev/null 2>&1 && ! command -v crond >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get install -y cron
   else
-    echo "Cron tidak tersedia dan tidak dapat dipasang otomatis." >&2
+    echo "Daemon cron tidak tersedia dan tidak dapat dipasang otomatis." >&2
     exit 1
   fi
 fi
