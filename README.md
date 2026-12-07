@@ -87,8 +87,8 @@ git --version
 
 Siapkan sebelum instalasi:
 
-1. URL GenieACS NBI, umumnya port `7557`, dan kredensial API jika autentikasi diaktifkan.
-2. URL GOWA yang dapat diakses dari server Customer Portal.
+1. GenieACS.
+2. WA Gateway, sara pakai repo ini https://github.com/aldinokemal/go-whatsapp-web-multidevice agar langsung menyesuaikan konfig.
 3. Username dan password Basic Auth GOWA.
 4. ID device GOWA yang akan dipakai Customer Portal. Device dipilih dari menu WhatsApp setelah konfigurasi tersimpan.
 
