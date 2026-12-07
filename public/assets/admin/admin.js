@@ -3375,51 +3375,53 @@ setInterval(updateLastInformLabels,30000);
 (()=>{
  const button=$('applicationUpdateButton');
  const message=$('applicationUpdateMessage');
- const log=$('applicationUpdateLog');
- if(!button||!message||!log)return;
+ const version=$('applicationUpdateVersion');
+ if(!button||!message||!version)return;
 
- const renderStatus=data=>{
-  if(typeof data.log==='string'&&data.log!==''){
-   log.hidden=false;
-   log.textContent=data.log;
-   log.scrollTop=log.scrollHeight;
+ const showVersion=data=>{
+  if(data.version){
+   version.hidden=false;
+   version.textContent='Versi terpasang: '+data.version;
   }
  };
 
  button.addEventListener('click',async()=>{
   if(!window.confirm('Jalankan update Customer Portal dari GitHub? Proses akan memasang dependency dan menjalankan migrasi database. Pastikan backup database terbaru tersedia.'))return;
   button.disabled=true;
-  message.textContent='Memulai proses update...';
-  log.hidden=false;
-  log.textContent='Menyiapkan proses update...';
+  button.textContent='Memproses...';
+  message.textContent='Memeriksa dan memasang pembaruan...';
+  version.hidden=true;
   try{
    await api('/api/admin/app-update',{method:'POST',body:JSON.stringify({})});
    const startedAt=Date.now();
    while(Date.now()-startedAt<10*60*1000){
     await new Promise(resolve=>window.setTimeout(resolve,2000));
     const status=await api('/api/admin/app-update/status');
-    renderStatus(status);
     if(status.status==='success'){
-     message.textContent='Update berhasil. Muat ulang halaman untuk menggunakan versi terbaru.';
+     showVersion(status);
+     message.textContent='Update berhasil. Versi aplikasi sekarang sudah diperbarui.';
      showAdminToast('Customer Portal berhasil diperbarui.','success');
      button.disabled=false;
      button.textContent='Update Selesai';
      return;
     }
     if(status.status==='failed'){
-     message.textContent='Update gagal. Periksa catatan proses di bawah sebelum mencoba kembali.';
+     message.textContent='Update gagal. Silakan coba kembali atau hubungi administrator.';
      showAdminToast('Update aplikasi gagal.','error');
      button.disabled=false;
+     button.textContent='Periksa & Update';
      return;
     }
-    message.textContent='Update sedang berjalan. Jangan tutup halaman ini...';
+    message.textContent='Update sedang berjalan. Mohon tunggu...';
    }
-   message.textContent='Proses masih berjalan lebih dari 10 menit. Periksa kembali status beberapa saat lagi.';
+   message.textContent='Update masih diproses. Silakan periksa status kembali beberapa saat lagi.';
    button.disabled=false;
+   button.textContent='Periksa Status';
   }catch(error){
    message.textContent='Gagal menjalankan update: '+error.message;
    showAdminToast('Gagal menjalankan update: '+error.message,'error');
    button.disabled=false;
+   button.textContent='Periksa & Update';
   }
  });
 })();
