@@ -267,6 +267,14 @@ if (!is_string($body) || $http < 200 || $http >= 300 || !is_array($data) || !$lo
 echo "GOWA device aktif dan sudah login.\n";
 ' || die "GOWA wajib aktif sebelum login superadmin pertama. Perbaiki konfigurasi GOWA lalu jalankan ulang installer."
 
+# Simpan konfigurasi sebelumnya agar instalasi ulang setelah kegagalan tetap aman.
+# Backup dibuat hanya setelah seluruh input dan koneksi DB/GOWA tervalidasi.
+if [[ -e "$APP_DIR/.env" ]]; then
+  ENV_BACKUP="$APP_DIR/.env.backup.$(date +%Y%m%d%H%M%S)"
+  cp -a "$APP_DIR/.env" "$ENV_BACKUP"
+  info "Konfigurasi .env sebelumnya dicadangkan ke: $ENV_BACKUP"
+fi
+
 ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
 {
   echo "CI_ENVIRONMENT = production"
@@ -285,13 +293,6 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "gowa.password = $(env_quote "$GOWA_PASSWORD")"
   echo "gowa.deviceId = $(env_quote "$GOWA_DEVICE_ID")"
 } > .env
-# Simpan konfigurasi sebelumnya agar instalasi ulang setelah kegagalan tetap aman.
-# Backup dibuat hanya setelah seluruh input dan koneksi DB/GOWA tervalidasi.
-if [[ -e "$APP_DIR/.env" ]]; then
-  ENV_BACKUP="$APP_DIR/.env.backup.$(date +%Y%m%d%H%M%S)"
-  cp -a "$APP_DIR/.env" "$ENV_BACKUP"
-  info "Konfigurasi .env sebelumnya dicadangkan ke: $ENV_BACKUP"
-fi
 # PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
 # dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
 if getent group www >/dev/null 2>&1; then
