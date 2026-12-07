@@ -15,6 +15,7 @@ h1{margin:0 0 8px;font-size:25px}
 .intro{margin:0 0 25px;color:#91A9CB;font-size:14px;line-height:1.6}
 .field{margin:0 0 18px}
 label{display:block;margin-bottom:8px;color:#91A9CB;font-size:13px;font-weight:700}
+.required-star{color:#FF647C;font-weight:800;margin-left:3px}
 input{display:block;width:100%;height:50px;padding:0 14px;border:1px solid #30435F;border-radius:11px;outline:none;background:#0A1120;color:#F1F5F9;font-size:15px}
 .password-wrap{position:relative}
 .password-wrap input{padding-right:50px}
@@ -24,7 +25,7 @@ input{display:block;width:100%;height:50px;padding:0 14px;border:1px solid #3043
 .password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 input:focus{border-color:#259BD8;box-shadow:0 0 0 3px rgba(37,155,216,.12)}
 small{display:block;margin-top:7px;color:#7185A2;font-size:12px;line-height:1.5}
-button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321;font-size:15px;font-weight:750;cursor:pointer}
+button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321;font-size:15px;font-weight:750;cursor:pointer}
 .alert{margin:0 0 18px;padding:12px 14px;border:1px solid #8b4141;border-radius:10px;background:#3b2028;color:#ffd9df;font-size:13px;line-height:1.55}
 @media(max-width:480px){.card{padding:26px 21px}}
 </style>
@@ -46,16 +47,16 @@ button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;backgro
 <form method="post" action="<?= site_url('setup') ?>" autocomplete="off">
 <?= csrf_field() ?>
 <div class="field">
-<label for="username">Username superadmin</label>
+<label for="username">Username superadmin <span class="required-star" aria-label="wajib diisi">*</span></label>
 <input id="username" name="username" type="text" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" value="<?= esc(old('username')) ?>" autocomplete="username" required>
 </div>
 <div class="field">
-<label for="whatsapp_phone">Nomor WhatsApp untuk OTP</label>
+<label for="whatsapp_phone">Nomor WhatsApp untuk OTP <span class="required-star" aria-label="wajib diisi">*</span></label>
 <input id="whatsapp_phone" name="whatsapp_phone" type="tel" inputmode="tel" maxlength="24" placeholder="628xxxxxxxxxx" value="<?= esc(old('whatsapp_phone')) ?>" autocomplete="tel" required>
 <small>Gunakan nomor WhatsApp aktif. Contoh: 628123456789. Nomor 08... juga akan dikonversi otomatis ke 62.</small>
 </div>
 <div class="field">
-<label for="password">Password</label>
+<label for="password">Password <span class="required-star" aria-label="wajib diisi">*</span></label>
 <div class="password-wrap">
 <input id="password" name="password" type="password" minlength="12" autocomplete="new-password" required>
 <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
@@ -65,7 +66,7 @@ button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;backgro
 <small>Minimal 12 karakter.</small>
 </div>
 <div class="field">
-<label for="password_confirmation">Konfirmasi password</label>
+<label for="password_confirmation">Konfirmasi password <span class="required-star" aria-label="wajib diisi">*</span></label>
 <div class="password-wrap">
 <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" autocomplete="new-password" required>
 <button class="password-toggle" type="button" data-password-toggle="password_confirmation" aria-label="Tampilkan konfirmasi password" aria-pressed="false" title="Tampilkan password">
