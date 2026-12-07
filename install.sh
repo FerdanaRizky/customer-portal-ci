@@ -78,20 +78,75 @@ COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
 if [[ -z "$COMPOSER_BIN" && -x "$(dirname "$PHP_BIN")/composer" ]]; then
   COMPOSER_BIN="$(dirname "$PHP_BIN")/composer"
 fi
-[[ -n "$COMPOSER_BIN" && -f "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer PHAR lalu jalankan ulang: bash install.sh"
 
+# Composer lama (mis. 2.0.x) menghasilkan banyak Deprecated pada PHP 8.4.
+# Jangan bergantung pada Composer global aaPanel: bila tidak ada/terlalu lama,
+# unduh PHAR stable resmi ke /tmp dan jalankan dengan PHP_BIN yang sudah dipilih.
 composer_run() {
-  COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" "$COMPOSER_BIN" "$@"
+  COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" -d error_reporting=8191 -d display_errors=stderr "$COMPOSER_BIN" "$@"
 }
 
-info "Memeriksa Composer menggunakan PHP $PHP_VERSION..."
-COMPOSER_VERSION_OUTPUT="$(composer_run --version 2>&1)" || die "Composer ditemukan di $COMPOSER_BIN tetapi gagal dijalankan menggunakan $PHP_BIN. Detail: $COMPOSER_VERSION_OUTPUT"
-info "$COMPOSER_VERSION_OUTPUT"
-COMPOSER_RUNTIME_INFO="$(composer_run -vvv about 2>&1)" || die "Composer dapat menampilkan versi tetapi gagal menjalankan perintah about. Periksa instalasi Composer."
-COMPOSER_RUNTIME_VERSION="$(printf '%s\n' "$COMPOSER_RUNTIME_INFO" | sed -nE 's/.*with PHP ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)"
-if [[ -n "$COMPOSER_RUNTIME_VERSION" ]]; then
-  "$PHP_BIN" -r 'exit(version_compare($argv[1], "8.3.0", ">=") ? 0 : 1);' "$COMPOSER_RUNTIME_VERSION" || die "Composer berjalan menggunakan PHP $COMPOSER_RUNTIME_VERSION. Gunakan Composer dengan PHP 8.3+ yang sama dengan PHP_BIN."
+COMPOSER_MIN_VERSION="2.7.0"
+COMPOSER_VERSION=""
+if [[ -n "$COMPOSER_BIN" && -f "$COMPOSER_BIN" ]]; then
+  COMPOSER_VERSION_OUTPUT="$(composer_run --version --no-ansi 2>&1 || true)"
+  COMPOSER_VERSION="$(printf '%s\n' "$COMPOSER_VERSION_OUTPUT" | sed -nE 's/^Composer version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"
 fi
+
+if [[ -z "$COMPOSER_VERSION" ]] || ! "$PHP_BIN" -r 'exit(version_compare($argv[1], $argv[2], ">=") ? 0 : 1);' "$COMPOSER_VERSION" "$COMPOSER_MIN_VERSION"; then
+  if [[ -z "$COMPOSER_VERSION" ]]; then
+    warn "Composer belum tersedia atau tidak dapat dijalankan. Mengunduh Composer stable resmi..."
+  else
+    warn "Composer $COMPOSER_VERSION terlalu lama untuk PHP $PHP_VERSION. Mengunduh Composer stable resmi..."
+  fi
+
+  COMPOSER_TMP="$(mktemp /tmp/customer-portal-composer.XXXXXX.phar)"
+  if ! "$PHP_BIN" -r '
+    $url = "https://getcomposer.org/download/latest-stable/composer.phar";
+    $path = $argv[1];
+    $out = fopen($path, "wb");
+    if ($out === false) { fwrite(STDERR, "Tidak dapat membuat file Composer sementara.\n"); exit(1); }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+      CURLOPT_FILE => $out,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_MAXREDIRS => 5,
+      CURLOPT_CONNECTTIMEOUT => 20,
+      CURLOPT_TIMEOUT => 180,
+      CURLOPT_FAILONERROR => true,
+      CURLOPT_SSL_VERIFYPEER => true,
+      CURLOPT_SSL_VERIFYHOST => 2,
+      CURLOPT_USERAGENT => "CustomerPortal-Installer",
+    ]);
+    $ok = curl_exec($ch);
+    $http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    fclose($out);
+    if (!$ok || $http !== 200 || !is_file($path) || filesize($path) < 100000) {
+      @unlink($path);
+      fwrite(STDERR, "Unduhan Composer gagal (HTTP {$http}): {$error}\n");
+      exit(1);
+    }
+  ' "$COMPOSER_TMP"; then
+    rm -f "$COMPOSER_TMP"
+    die "Tidak dapat mengunduh Composer stable dari getcomposer.org. Periksa DNS, koneksi internet, dan sertifikat SSL server."
+  fi
+
+  COMPOSER_BIN="$COMPOSER_TMP"
+  COMPOSER_VERSION_OUTPUT="$(composer_run --version --no-ansi 2>&1)" || {
+    rm -f "$COMPOSER_TMP"
+    die "Composer PHAR hasil unduhan tidak dapat dijalankan: $COMPOSER_VERSION_OUTPUT"
+  }
+  COMPOSER_VERSION="$(printf '%s\n' "$COMPOSER_VERSION_OUTPUT" | sed -nE 's/^Composer version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"
+  [[ -n "$COMPOSER_VERSION" ]] || { rm -f "$COMPOSER_TMP"; die "Versi Composer hasil unduhan tidak dapat dikenali."; }
+  "$PHP_BIN" -r 'exit(version_compare($argv[1], $argv[2], ">=") ? 0 : 1);' "$COMPOSER_VERSION" "$COMPOSER_MIN_VERSION" || {
+    rm -f "$COMPOSER_TMP"
+    die "Composer hasil unduhan ($COMPOSER_VERSION) masih di bawah versi minimum $COMPOSER_MIN_VERSION."
+  }
+fi
+
+info "Composer siap: $COMPOSER_VERSION (dijalankan dengan PHP $PHP_VERSION)"
 
 echo
 echo "=== KONFIGURASI CUSTOMER PORTAL ==="
