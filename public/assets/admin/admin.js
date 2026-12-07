@@ -3381,7 +3381,7 @@ setInterval(updateLastInformLabels,30000);
  const showVersion=data=>{
   if(data.version){
    version.hidden=false;
-   version.textContent='Versi terpasang: '+data.version;
+   version.textContent='Versi '+data.version;
   }
  };
 
