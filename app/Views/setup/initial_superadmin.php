@@ -16,6 +16,12 @@ h1{margin:0 0 8px;font-size:25px}
 .field{margin:0 0 18px}
 label{display:block;margin-bottom:8px;color:#91A9CB;font-size:13px;font-weight:700}
 input{display:block;width:100%;height:50px;padding:0 14px;border:1px solid #30435F;border-radius:11px;outline:none;background:#0A1120;color:#F1F5F9;font-size:15px}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:50px}
+.password-toggle{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:#91A9CB;cursor:pointer}
+.password-toggle:hover{background:rgba(145,169,203,.12);color:#F1F5F9}
+.password-toggle:focus-visible{outline:2px solid #259BD8;outline-offset:2px}
+.password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 input:focus{border-color:#259BD8;box-shadow:0 0 0 3px rgba(37,155,216,.12)}
 small{display:block;margin-top:7px;color:#7185A2;font-size:12px;line-height:1.5}
 button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321;font-size:15px;font-weight:750;cursor:pointer}
@@ -50,15 +56,46 @@ button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;backgro
 </div>
 <div class="field">
 <label for="password">Password</label>
+<div class="password-wrap">
 <input id="password" name="password" type="password" minlength="12" autocomplete="new-password" required>
+<button class="password-toggle" type="button" data-password-toggle="password" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+</div>
 <small>Minimal 12 karakter.</small>
 </div>
 <div class="field">
 <label for="password_confirmation">Konfirmasi password</label>
+<div class="password-wrap">
 <input id="password_confirmation" name="password_confirmation" type="password" minlength="12" autocomplete="new-password" required>
+<button class="password-toggle" type="button" data-password-toggle="password_confirmation" aria-label="Tampilkan konfirmasi password" aria-pressed="false" title="Tampilkan password">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+</div>
 </div>
 <button type="submit">Buat Akun Superadmin</button>
 </form>
+</section>
+<script>
+document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+        const input = document.getElementById(toggle.dataset.passwordToggle);
+        if (!input) return;
+
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        const label = toggle.dataset.passwordToggle === 'password'
+            ? 'password'
+            : 'konfirmasi password';
+        toggle.setAttribute('aria-label', (reveal ? 'Sembunyikan ' : 'Tampilkan ') + label);
+        toggle.title = reveal ? 'Sembunyikan password' : 'Tampilkan password';
+        toggle.innerHTML = reveal
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a15.8 15.8 0 01-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 004-.8"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
+});
+</script>
 </section>
 </main>
 </body>
