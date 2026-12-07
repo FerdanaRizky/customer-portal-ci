@@ -142,7 +142,7 @@ if (( ${#missing_extensions[@]} > 0 )); then
       so_file="$PHP_EXT_DIR/$ext.so"
       if [[ -s "$so_file" ]]; then
         for ini_file in "${ini_files[@]}"; do
-          if ! grep -Eq "^[[:space:]]*(zend_)?extension[[:space:]]*=[[:space:]]*['\"]?([^'\"]*/)?$ext\\.so['\"]?[[:space:]]*(;.*)?$" "$ini_file"; then
+          if ! grep -Eq "^[[:space:]]*(zend_)?extension[[:space:]]*=[[:space:]]*['\"]?([^'\"]*/)?$ext\.so['\"]?[[:space:]]*(;.*)?$" "$ini_file"; then
             printf '\n; Added by Customer Portal installer\nextension=%s.so\n' "$ext" >> "$ini_file"
             info "Mengaktifkan $ext pada $ini_file"
           fi
