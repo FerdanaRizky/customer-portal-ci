@@ -932,16 +932,16 @@ class AdminController extends BaseController
             return $r;
         }
 
-        $logFile = WRITEPATH . 'cache/application-update.log';
         $statusFile = WRITEPATH . 'cache/application-update.status';
+        $versionFile = WRITEPATH . 'cache/application-update.version';
         $status = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : 'idle';
-        $log = is_file($logFile) ? (string) file_get_contents($logFile) : '';
+        $version = is_file($versionFile) ? trim((string) file_get_contents($versionFile)) : '';
 
         return $this->json([
             'success' => true,
             'status' => $status === '0' ? 'success' : ($status !== '' && ctype_digit($status) ? 'failed' : $status),
             'exitCode' => ctype_digit($status) ? (int) $status : null,
-            'log' => mb_substr($log, -12000),
+            'version' => $version !== '' ? $version : null,
         ]);
     }
 
