@@ -56,4 +56,4 @@ if ($verify === false || ! str_contains($verify, $patched)) {
     exit(1);
 }
 
-echo "[INFO] CodeIgniter DotEnv diperbaiki: putenv opsional, \$_ENV dan \$_SERVER tetap diisi.\n";
+echo '[INFO] CodeIgniter DotEnv diperbaiki: putenv opsional, $_ENV dan $_SERVER tetap diisi.' . PHP_EOL;
