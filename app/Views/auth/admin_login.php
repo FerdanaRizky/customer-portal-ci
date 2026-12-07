@@ -268,6 +268,6 @@
 
 </main>
 
-<script src="<?= base_url('assets/admin/login.js') ?>"></script>
+<script src="<?= base_url('assets/admin/login.js?v=20261207-login-json-v2') ?>"></script>
 </body>
 </html>
