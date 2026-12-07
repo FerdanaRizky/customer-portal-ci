@@ -1,6 +1,6 @@
 <?php
 
-defined('APP_VERSION') || define('APP_VERSION', '2.2.3');
+defined('APP_VERSION') || define('APP_VERSION', '2.2.4');
 
 defined('APP_NAMESPACE') || define('APP_NAMESPACE', 'App');
 defined('COMPOSER_PATH') || define('COMPOSER_PATH', ROOTPATH . 'vendor/autoload.php');
