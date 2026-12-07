@@ -155,37 +155,75 @@ class TelegramBot
             $webhook = $webhookResponse['result'] ?? [];
             $webhookUrl = trim((string) ($webhook['url'] ?? ''));
             $lastError = trim((string) ($webhook['last_error_message'] ?? ''));
+            $lastErrorDate = (int) ($webhook['last_error_date'] ?? 0);
+            $pending = (int) ($webhook['pending_update_count'] ?? 0);
+
+            $details = [];
+            if ($lastError !== '') {
+                // The Telegram API supplies diagnostic text. Remove control characters
+                // and cap its length before returning it to the admin browser.
+                $safeError = preg_replace('/[\\x00-\\x1F\\x7F]+/u', ' ', $lastError) ?? '';
+                $safeError = trim(preg_replace('/\\s+/', ' ', $safeError) ?? $safeError);
+                if (strlen($safeError) > 240) {
+                    $safeError = substr($safeError, 0, 237) . '...';
+                }
+                $details[] = 'Error webhook: ' . $safeError;
+                if ($lastErrorDate > 0) {
+                    $details[] = 'Terakhir terjadi: ' . date('d-m-Y H:i:s', $lastErrorDate);
+                }
+            }
+
+            $details[] = 'Pending updates: ' . $pending;
 
             if (!$this->isEnabled()) {
                 return [
                     'status' => 'warning',
-                    'message' => 'Token Telegram valid, tetapi Telegram Bot belum diaktifkan.',
+                    'message' => 'Token Telegram valid, tetapi Telegram Bot belum diaktifkan. ' . implode(' · ', $details),
                 ];
             }
 
             if ($webhookUrl === '') {
                 return [
                     'status' => 'warning',
-                    'message' => 'Token valid, tetapi webhook Telegram belum terpasang. Buka Konfigurasi untuk menyelesaikannya.',
+                    'message' => 'Token valid, tetapi webhook Telegram belum terpasang. Buka Konfigurasi dan jalankan Test Token. ' . implode(' · ', $details),
                 ];
+            }
+
+            $store = new ConfigStore();
+            $baseUrl = rtrim((string) ($store->get('app_url', '') ?: config('App')->baseURL), '/');
+            $expectedWebhookUrl = $baseUrl . '/api/telegram/webhook';
+            if ($baseUrl !== '' && !hash_equals($expectedWebhookUrl, $webhookUrl)) {
+                $details[] = 'URL webhook Telegram berbeda dari URL aplikasi saat ini.';
             }
 
             if ($lastError !== '') {
                 return [
                     'status' => 'warning',
-                    'message' => 'Telegram API terhubung, tetapi webhook melaporkan kendala terakhir.',
+                    'message' => 'Telegram API terhubung, tetapi Telegram melaporkan kegagalan pengiriman ke webhook. ' . implode(' · ', $details) . ' Periksa endpoint webhook, HTTPS/SSL, dan log aplikasi.',
+                ];
+            }
+
+            if ($baseUrl !== '' && !hash_equals($expectedWebhookUrl, $webhookUrl)) {
+                return [
+                    'status' => 'warning',
+                    'message' => 'Telegram API terhubung, tetapi URL webhook tidak sesuai dengan URL aplikasi. ' . implode(' · ', $details),
                 ];
             }
 
             return [
                 'status' => 'healthy',
-                'message' => 'Telegram Bot @' . (string) ($bot['username'] ?? 'bot') . ' terhubung dan webhook tersedia.',
+                'message' => 'Telegram Bot @' . (string) ($bot['username'] ?? 'bot') . ' terhubung dan webhook tersedia. ' . implode(' · ', $details),
             ];
         } catch (Throwable $e) {
             log_message('error', 'Telegram health check failed: {error}', ['error' => $e->getMessage()]);
+            $safeError = preg_replace('/[\\x00-\\x1F\\x7F]+/u', ' ', $e->getMessage()) ?? '';
+            $safeError = trim(preg_replace('/\\s+/', ' ', $safeError) ?? $safeError);
+            if (strlen($safeError) > 180) {
+                $safeError = substr($safeError, 0, 177) . '...';
+            }
             return [
                 'status' => 'down',
-                'message' => 'Telegram API tidak dapat diakses atau token tidak valid.',
+                'message' => 'Pemeriksaan Telegram gagal: ' . ($safeError !== '' ? $safeError : 'Telegram API tidak dapat diakses.'),
             ];
         }
     }
