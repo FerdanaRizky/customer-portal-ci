@@ -28,32 +28,31 @@ $patched = "            if (function_exists('putenv')) {\n"
     . '            }';
 
 if (str_contains($source, $patched)) {
-    echo "[INFO] CodeIgniter DotEnv sudah kompatibel dengan putenv yang dinonaktifkan.\n";
-    exit(0);
-}
+    echo "[INFO] CodeIgniter DotEnv sudah kompatibel dengan putenv yang dinonaktifkan.\\n";
+} else {
+    if (! str_contains($source, $original)) {
+        fwrite(STDERR, "[ERROR] Pola DotEnv.php tidak dikenali; file vendor tidak diubah. Periksa versi CodeIgniter.\\n");
+        exit(1);
+    }
 
-if (! str_contains($source, $original)) {
-    fwrite(STDERR, "[ERROR] Pola DotEnv.php tidak dikenali; file vendor tidak diubah. Periksa versi CodeIgniter.\n");
-    exit(1);
-}
+    $updated = str_replace($original, $patched, $source, $count);
 
-$updated = str_replace($original, $patched, $source, $count);
+    if ($count !== 1) {
+        fwrite(STDERR, "[ERROR] Jumlah lokasi putenv tidak sesuai ({$count}); file vendor tidak diubah.\\n");
+        exit(1);
+    }
 
-if ($count !== 1) {
-    fwrite(STDERR, "[ERROR] Jumlah lokasi putenv tidak sesuai ({$count}); file vendor tidak diubah.\n");
-    exit(1);
-}
+    if (file_put_contents($dotenvFile, $updated, LOCK_EX) === false) {
+        fwrite(STDERR, "[ERROR] Gagal menyimpan patch DotEnv.php.\\n");
+        exit(1);
+    }
 
-if (file_put_contents($dotenvFile, $updated, LOCK_EX) === false) {
-    fwrite(STDERR, "[ERROR] Gagal menyimpan patch DotEnv.php.\n");
-    exit(1);
-}
+    $verify = file_get_contents($dotenvFile);
 
-$verify = file_get_contents($dotenvFile);
-
-if ($verify === false || ! str_contains($verify, $patched)) {
-    fwrite(STDERR, "[ERROR] Verifikasi patch DotEnv gagal.\n");
-    exit(1);
+    if ($verify === false || ! str_contains($verify, $patched)) {
+        fwrite(STDERR, "[ERROR] Verifikasi patch DotEnv gagal.\\n");
+        exit(1);
+    }
 }
 
 // Some aaPanel PHP CLI builds load PCNTL but disable individual PCNTL functions.
