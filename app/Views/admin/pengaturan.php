@@ -35,6 +35,7 @@
  <?= $this->include('admin/partials/settings_4') ?>
  <?= $this->include('admin/partials/settings_11') ?>
  <?= $this->include('admin/partials/settings_7') ?>
+ <?= $this->include('admin/partials/settings_12') ?>
 </section>
 
 <section class="settings-panel" id="settingsPanelAcs" role="tabpanel" aria-labelledby="settingsTabAcs" data-settings-panel="acs" hidden>
