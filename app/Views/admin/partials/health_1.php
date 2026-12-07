@@ -1,6 +1,6 @@
 <div class="card">
 <h2>Monitoring dan Health Check</h2>
-<p class="muted">Memeriksa koneksi database, API GenieACS, dan GOWA menggunakan device aktif Customer Portal. Pemeriksaan ini hanya membaca status dan tidak mengubah konfigurasi atau sesi WhatsApp.</p>
+<p class="muted">Memeriksa koneksi database, GenieACS, GOWA, HIOSO OLT, dan Telegram. Pemeriksaan hanya membaca status; tidak mengubah konfigurasi, sesi WhatsApp, atau webhook.</p>
 <div class="status">
 <span class="dot" id="healthOverallDot"></span>
 <div><strong id="healthOverall">Belum diperiksa</strong><div class="muted" id="healthCheckedAt">Tekan tombol untuk memulai pemeriksaan.</div></div>
