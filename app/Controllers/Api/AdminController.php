@@ -933,9 +933,8 @@ class AdminController extends BaseController
         }
 
         $statusFile = WRITEPATH . 'cache/application-update.status';
-        $versionFile = WRITEPATH . 'cache/application-update.version';
         $status = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : 'idle';
-        $version = is_file($versionFile) ? trim((string) file_get_contents($versionFile)) : '';
+        $version = defined('APP_VERSION') ? APP_VERSION : '2.2.1';
 
         return $this->json([
             'success' => true,
