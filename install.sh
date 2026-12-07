@@ -554,4 +554,4 @@ echo "6. Aktifkan SSL dan pastikan DNS domain mengarah ke server ini."
 echo "7. Pastikan URL https://$DOMAIN/ dan https://$DOMAIN/setup dapat dibuka sebelum membuat superadmin."
 echo
 "$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php" || die "Composer autoload gagal dibaca."
-info "Selesai. Buka $BASE_URL/setup untuk registrasi superadmin pertama."
+info "Selesai. Buka ${BASE_URL%/}/setup untuk registrasi superadmin pertama."
