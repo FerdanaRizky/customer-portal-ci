@@ -69,6 +69,8 @@ $routes->group('api', static function (RouteCollection $routes): void {
     $routes->get('admin/monitoring/metrics', 'Api\\AdminController::monitoringMetrics');
     $routes->get('admin/monitoring/application-logs', 'Api\\AdminController::applicationLogs');
     $routes->get('admin/settings', 'Api\\AdminController::settings');
+    $routes->post('admin/app-update', 'Api\\AdminController::startApplicationUpdate');
+    $routes->get('admin/app-update/status', 'Api\\AdminController::applicationUpdateStatus');
     $routes->put('admin/settings', 'Api\\AdminController::saveSettings');
     $routes->post('admin/telegram/test', 'Api\\AdminController::testTelegramBot');
     $routes->get('admin/telegram/token', 'Api\\AdminController::telegramBotToken');
