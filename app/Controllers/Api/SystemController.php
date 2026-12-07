@@ -12,6 +12,10 @@ class SystemController extends BaseController
 
     public function config()
     {
+        // Helper CSRF tidak termasuk helper default aplikasi (Autoload hanya url/form).
+        // Muat secara eksplisit sebelum memanggil csrf_token(), csrf_header(), dan csrf_hash().
+        helper('security');
+
         // Login membutuhkan token CSRF walaupun database pengaturan belum siap.
         // Nilai appName/logo hanya pelengkap dan tidak boleh menggagalkan autentikasi.
         $payload = [
