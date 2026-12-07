@@ -3,6 +3,7 @@
 ## v2.2.3 — Diagnostik detail webhook Telegram
 
 - **Tanggal rilis:** 8 Desember 2026
+- **Commit implementasi:** `f5af3277360afab7930dce74bfceed9e9397060e`
 - **Ringkasan:** Monitoring Telegram kini menampilkan pesan error webhook yang dilaporkan Telegram, waktu kegagalan terakhir, jumlah pending updates, dan ketidaksesuaian URL webhook dengan URL aplikasi.
 - **Perilaku pemeriksaan:** Tetap read-only; hanya memanggil getMe dan getWebhookInfo. Tidak mengirim pesan, memasang ulang webhook, menghapus antrean, atau mengubah token.
 - **Tampilan:** Indikator warning menggunakan warna kuning yang berbeda dari status gagal; cache CSS dan JavaScript diperbarui.
