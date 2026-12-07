@@ -1,5 +1,5 @@
 </main>
-<script src="<?= base_url('assets/admin/admin.js') . '?v=20261206-network-map-fiber-svg-v5' ?>"></script>
+<script src="<?= base_url('assets/admin/admin.js') . '?v=20261208-health-telegram-diagnostics-v1' ?>"></script>
 <script>
 (function(){
  const sidebar=document.getElementById('adminSidebar');
