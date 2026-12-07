@@ -3371,6 +3371,48 @@ class AdminController extends BaseController
             $record('gowa', 'warning', 'Tidak diperiksa karena database tidak tersedia.', 0);
         }
 
+        if (($checks['database']['status'] ?? 'down') === 'healthy') {
+            $started = hrtime(true);
+            try {
+                $config = new \\App\\Libraries\\ConfigStore();
+                if (
+                    trim((string) $config->get('hioso_url', '')) === '' ||
+                    !$config->hasSecret('hioso_username') ||
+                    !$config->hasSecret('hioso_password')
+                ) {
+                    $record('hioso', 'warning', 'URL atau kredensial HIOSO belum lengkap.', (int) round((hrtime(true) - $started) / 1e6));
+                } else {
+                    $result = (new \\App\\Libraries\\HiosoClient())->testConnection();
+                    $record(
+                        'hioso',
+                        !empty($result['success']) ? 'healthy' : 'down',
+                        !empty($result['success']) ? 'Koneksi dan autentikasi HIOSO berhasil.' : 'HIOSO tidak dapat diakses atau autentikasi gagal.',
+                        (int) round((hrtime(true) - $started) / 1e6)
+                    );
+                }
+            } catch (\\Throwable $e) {
+                log_message('error', 'Health check HIOSO gagal: {error}', ['error' => $e->getMessage()]);
+                $record('hioso', 'down', 'Pemeriksaan koneksi HIOSO gagal.', (int) round((hrtime(true) - $started) / 1e6));
+            }
+
+            $started = hrtime(true);
+            try {
+                $telegram = (new \\App\\Libraries\\TelegramBot())->healthCheck();
+                $record(
+                    'telegram',
+                    (string) ($telegram['status'] ?? 'down'),
+                    (string) ($telegram['message'] ?? 'Status Telegram tidak diketahui.'),
+                    (int) round((hrtime(true) - $started) / 1e6)
+                );
+            } catch (\\Throwable $e) {
+                log_message('error', 'Health check Telegram gagal: {error}', ['error' => $e->getMessage()]);
+                $record('telegram', 'down', 'Pemeriksaan Telegram gagal.', (int) round((hrtime(true) - $started) / 1e6));
+            }
+        } else {
+            $record('hioso', 'warning', 'Tidak diperiksa karena database tidak tersedia.', 0);
+            $record('telegram', 'warning', 'Tidak diperiksa karena database tidak tersedia.', 0);
+        }
+
         return $this->json([
             'success' => true,
             'status' => $overall,
