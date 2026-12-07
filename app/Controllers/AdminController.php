@@ -891,6 +891,31 @@ class AdminController extends BaseController
             $temperature = $mappedByKey['temperature']
                 ?? $mappedByKey['ont_temperature']
                 ?? $getConfiguredVirtual('temperature');
+            // PPPoE username: Vendor Profile / Virtual Parameter tetap prioritas.
+            // Jika tidak tersedia, baca parameter standar dari WANPPPConnection (TR-098)
+            // atau Device.PPP.Interface (TR-181), tanpa bergantung pada nomor instance.
+            $pppoeUsername = $getConfiguredVirtual('pppoe');
+            if (!is_scalar($pppoeUsername) || trim((string) $pppoeUsername) === '') {
+                $pppoeUsername = null;
+                foreach ($flat as $parameterPath => $parameterValue) {
+                    if (!is_scalar($parameterValue)) continue;
+                    $parameterValue = trim((string) $parameterValue);
+                    if ($parameterValue === '') continue;
+
+                    if (preg_match(
+                        '/(?:^|\\.)WANPPPConnection\\.\\d+\\.Username$/i',
+                        (string) $parameterPath
+                    ) || preg_match(
+                        '/^Device\\.PPP\\.Interface\\.\\d+\\.Username$/i',
+                        (string) $parameterPath
+                    )) {
+                        $pppoeUsername = $parameterValue;
+                        break;
+                    }
+                }
+            }
+            if (!is_scalar($pppoeUsername)) $pppoeUsername = null;
+
             $wanBridge = $getConfiguredVirtual('wanBridge');
             if ($wanBridge !== null && $wanBridge !== '') {
                 // WAN Bridge adalah Virtual Parameter ringkasan, bukan instance koneksi WAN.
@@ -1009,7 +1034,7 @@ class AdminController extends BaseController
                     'device_id' => (string) ($matched['_id'] ?? ''),
                     'product_class' => $read($info, 'ProductClass',
                         $idInfo['_ProductClass'] ?? $read($info, 'ModelName', '')),
-                    'pppoe_username' => $getConfiguredVirtual('pppoe'),
+                    'pppoe_username' => $pppoeUsername,
                     'parameter_prefix' => (string) ($vendorProfile['parameter_prefix'] ?? 'InternetGatewayDevice'),
                     'auto_refresh_intervals' => $refreshIntervals,
                     'vendor_profile' => $vendorProfile ? [
