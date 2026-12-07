@@ -133,8 +133,8 @@ if [[ -z "$COMPOSER_VERSION" ]] || ! "$PHP_BIN" -r 'exit(version_compare($argv[1
       exit(1);
     }
 
-    // Verifikasi PHAR dengan checksum SHA-384 resmi dari domain Composer.
-    $check = curl_init("https://getcomposer.org/download/latest-stable/composer.phar.sha384");
+    // Verifikasi PHAR dengan checksum SHA-256 resmi dari domain Composer.
+    $check = curl_init("https://getcomposer.org/download/latest-stable/composer.phar.sha256");
     curl_setopt_array($check, [
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_FOLLOWLOCATION => true,
@@ -150,10 +150,10 @@ if [[ -z "$COMPOSER_VERSION" ]] || ! "$PHP_BIN" -r 'exit(version_compare($argv[1
     $checkError = curl_error($check);
     curl_close($check);
     $expected = is_string($expected) ? strtolower(trim($expected)) : "";
-    $actual = hash_file("sha384", $path);
-    if ($checkHttp !== 200 || !preg_match("/^[a-f0-9]{96}$/", $expected) || !is_string($actual) || !hash_equals($expected, strtolower($actual))) {
+    $actual = hash_file("sha256", $path);
+    if ($checkHttp !== 200 || !preg_match("/^[a-f0-9]{64}$/", $expected) || !is_string($actual) || !hash_equals($expected, strtolower($actual))) {
       @unlink($path);
-      fwrite(STDERR, "Verifikasi checksum Composer gagal (HTTP {$checkHttp}): {$checkError}\\n");
+      fwrite(STDERR, "Verifikasi SHA-256 Composer gagal (HTTP {$checkHttp}): {$checkError}\\n");
       exit(1);
     }
   ' "$COMPOSER_TMP"; then
