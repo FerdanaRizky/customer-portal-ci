@@ -1,5 +1,12 @@
 # Customer Portal Version History
 
+## v2.2.4 — Stabilitas koneksi Telegram melalui IPv4
+
+- **Tanggal rilis:** 8 Desember 2026
+- **Ringkasan:** Memaksa seluruh permintaan PHP cURL ke Telegram Bot API menggunakan IPv4 pada layanan bot/notifikasi dan pemrosesan webhook, karena pengujian server menunjukkan IPv4 berhasil sedangkan IPv6 tidak dapat tersambung.
+- **Keamanan:** Verifikasi sertifikat TLS tetap aktif. Bot Token, Authorized Chat ID, URL webhook, dan konfigurasi Telegram tidak diubah.
+- **Versi aplikasi:** `APP_VERSION=2.2.4`
+
 ## v2.2.3 — Diagnostik detail webhook Telegram
 
 - **Tanggal rilis:** 8 Desember 2026
