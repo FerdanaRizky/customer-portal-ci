@@ -74,7 +74,7 @@
         <div class="sidebar-version">
             <span class="sidebar-version-label">Versi saat ini</span>
             <button type="button" class="sidebar-version-value" id="openVersionNotes" aria-haspopup="dialog" aria-controls="versionNotesModal">
-                Versi 2.2.0 <span aria-hidden="true">ⓘ</span>
+                Versi <?= esc(defined('APP_VERSION') ? APP_VERSION : '2.2.1') ?> <span aria-hidden="true">ⓘ</span>
             </button>
         </div>
         <div class="sidebar-copyright">© 2026 Pesona Data Media</div>
@@ -94,8 +94,30 @@
         <div class="version-notes-body">
             <article class="version-release latest">
                 <div class="version-release-top">
-                    <div><span class="version-release-number">Versi 2.2.0</span><span class="version-release-date">5 Desember 2026</span></div>
+                    <div><span class="version-release-number">Versi <?= esc(defined('APP_VERSION') ? APP_VERSION : '2.2.1') ?></span><span class="version-release-date">8 Desember 2026</span></div>
                     <span class="version-release-badge">Versi saat ini</span>
+                </div>
+                <h3>Penyempurnaan Customer Portal</h3>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon added">＋</span> Fitur baru</h4>
+                    <ul>
+                        <li>Update aplikasi langsung dari menu Pengaturan tanpa menjalankan perintah SSH setiap kali ada pembaruan.</li>
+                        <li>Tombol tampilkan dan sembunyikan password pada halaman login admin.</li>
+                    </ul>
+                </div>
+                <div class="version-change-group">
+                    <h4><span class="version-change-icon fixed">✓</span> Perbaikan dan perubahan</h4>
+                    <ul>
+                        <li>Pembacaan PPPoE Username dilengkapi fallback parameter standar TR-098 dan TR-181.</li>
+                        <li>Informasi versi aplikasi menggunakan satu nomor versi yang sama pada sidebar dan halaman update.</li>
+                        <li>Proses update menjaga file bawaan dan data runtime pada direktori cache.</li>
+                    </ul>
+                </div>
+            </article>
+            <article class="version-release">
+                <div class="version-release-top">
+                    <div><span class="version-release-number">Versi 2.2.0</span><span class="version-release-date">5 Desember 2026</span></div>
+                    <span class="version-release-badge archived">Versi sebelumnya</span>
                 </div>
                 <h3>Integrasi Telegram Bot dan Penyempurnaan ACS</h3>
                 <div class="version-change-group">
