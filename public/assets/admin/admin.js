@@ -3369,3 +3369,57 @@ setInterval(updateLastInformLabels,30000);
  const start=()=>{apply();new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+
+/* One-click application updater (superadmin only; backend enforces authorization). */
+(()=>{
+ const button=$('applicationUpdateButton');
+ const message=$('applicationUpdateMessage');
+ const log=$('applicationUpdateLog');
+ if(!button||!message||!log)return;
+
+ const renderStatus=data=>{
+  if(typeof data.log==='string'&&data.log!==''){
+   log.hidden=false;
+   log.textContent=data.log;
+   log.scrollTop=log.scrollHeight;
+  }
+ };
+
+ button.addEventListener('click',async()=>{
+  if(!window.confirm('Jalankan update Customer Portal dari GitHub? Proses akan memasang dependency dan menjalankan migrasi database. Pastikan backup database terbaru tersedia.'))return;
+  button.disabled=true;
+  message.textContent='Memulai proses update...';
+  log.hidden=false;
+  log.textContent='Menyiapkan proses update...';
+  try{
+   await api('/api/admin/app-update',{method:'POST',body:JSON.stringify({})});
+   const startedAt=Date.now();
+   while(Date.now()-startedAt<10*60*1000){
+    await new Promise(resolve=>window.setTimeout(resolve,2000));
+    const status=await api('/api/admin/app-update/status');
+    renderStatus(status);
+    if(status.status==='success'){
+     message.textContent='Update berhasil. Muat ulang halaman untuk menggunakan versi terbaru.';
+     showAdminToast('Customer Portal berhasil diperbarui.','success');
+     button.disabled=false;
+     button.textContent='Update Selesai';
+     return;
+    }
+    if(status.status==='failed'){
+     message.textContent='Update gagal. Periksa catatan proses di bawah sebelum mencoba kembali.';
+     showAdminToast('Update aplikasi gagal.','error');
+     button.disabled=false;
+     return;
+    }
+    message.textContent='Update sedang berjalan. Jangan tutup halaman ini...';
+   }
+   message.textContent='Proses masih berjalan lebih dari 10 menit. Periksa kembali status beberapa saat lagi.';
+   button.disabled=false;
+  }catch(error){
+   message.textContent='Gagal menjalankan update: '+error.message;
+   showAdminToast('Gagal menjalankan update: '+error.message,'error');
+   button.disabled=false;
+  }
+ });
+})();
