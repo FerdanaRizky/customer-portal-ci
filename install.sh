@@ -63,18 +63,32 @@ PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
 "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || die "PHP minimal 8.3 diperlukan. PHP terdeteksi: $PHP_VERSION"
 info "PHP CLI: $PHP_BIN ($PHP_VERSION)"
 
+info "Memeriksa ekstensi PHP yang diperlukan..."
 for ext in ctype curl fileinfo intl json mbstring mysqli openssl; do
   "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" || die "Ekstensi PHP '$ext' belum aktif pada PHP CLI $PHP_BIN."
+  info "Ekstensi PHP $ext: OK"
 done
 
 # Peringatan konfigurasi PHP ganda bersifat nonfatal; jangan mengubah php.ini server otomatis.
 if "$PHP_BIN" -r 'exit(0);' 2> >(grep -qi 'already loaded' && warn "PHP CLI memuat ekstensi lebih dari sekali. Periksa file php.ini tambahan; instalasi tetap dapat dilanjutkan." || true); then :; fi
 
+# Paksa Composer memakai PHP aaPanel yang sudah dipilih di atas. Pada aaPanel,
+# shebang /usr/bin/env php sering menunjuk ke PHP sistem yang berbeda/tidak ada.
 COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
-if [[ -z "$COMPOSER_BIN" && -x /www/server/php/84/bin/composer ]]; then COMPOSER_BIN="/www/server/php/84/bin/composer"; fi
-[[ -n "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer lalu jalankan ulang: bash install.sh"
-"$COMPOSER_BIN" --version >/dev/null 2>&1 || die "Composer tidak dapat dijalankan."
-COMPOSER_RUNTIME_VERSION="$("$COMPOSER_BIN" -vvv about 2>&1 | sed -nE 's/.*with PHP ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)"
+if [[ -z "$COMPOSER_BIN" && -x "$(dirname "$PHP_BIN")/composer" ]]; then
+  COMPOSER_BIN="$(dirname "$PHP_BIN")/composer"
+fi
+[[ -n "$COMPOSER_BIN" && -f "$COMPOSER_BIN" ]] || die "Composer tidak ditemukan. Install Composer PHAR lalu jalankan ulang: bash install.sh"
+
+composer_run() {
+  COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" "$COMPOSER_BIN" "$@"
+}
+
+info "Memeriksa Composer menggunakan PHP $PHP_VERSION..."
+COMPOSER_VERSION_OUTPUT="$(composer_run --version 2>&1)" || die "Composer ditemukan di $COMPOSER_BIN tetapi gagal dijalankan menggunakan $PHP_BIN. Detail: $COMPOSER_VERSION_OUTPUT"
+info "$COMPOSER_VERSION_OUTPUT"
+COMPOSER_RUNTIME_INFO="$(composer_run -vvv about 2>&1)" || die "Composer dapat menampilkan versi tetapi gagal menjalankan perintah about. Periksa instalasi Composer."
+COMPOSER_RUNTIME_VERSION="$(printf '%s\n' "$COMPOSER_RUNTIME_INFO" | sed -nE 's/.*with PHP ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)"
 if [[ -n "$COMPOSER_RUNTIME_VERSION" ]]; then
   "$PHP_BIN" -r 'exit(version_compare($argv[1], "8.3.0", ">=") ? 0 : 1);' "$COMPOSER_RUNTIME_VERSION" || die "Composer berjalan menggunakan PHP $COMPOSER_RUNTIME_VERSION. Gunakan Composer dengan PHP 8.3+ yang sama dengan PHP_BIN."
 fi
@@ -210,8 +224,8 @@ if git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   export GIT_CONFIG_COUNT="$((GIT_CONFIG_COUNT + 1))"
 fi
 
-info "Memasang dependency Composer..."
-COMPOSER_ALLOW_SUPERUSER=1 "$COMPOSER_BIN" install --no-dev --optimize-autoloader --working-dir="$APP_DIR"
+info "Memasang dependency Composer menggunakan PHP $PHP_VERSION..."
+composer_run install --no-interaction --no-dev --prefer-dist --optimize-autoloader --working-dir="$APP_DIR"
 
 info "Menyiapkan writable dan upload directory..."
 mkdir -p writable/cache writable/logs writable/session writable/uploads public/uploads
