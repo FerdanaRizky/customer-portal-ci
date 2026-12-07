@@ -1,7 +1,7 @@
 <?php
-namespace App\\Controllers\\Api;
+namespace App\Controllers\Api;
 
-use App\\Controllers\\BaseController;
+use App\Controllers\BaseController;
 
 class SystemController extends BaseController
 {
@@ -43,7 +43,7 @@ class SystemController extends BaseController
                     }
                 }
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('warning', 'Login config settings unavailable: {error}', [
                 'error' => $e->getMessage(),
             ]);
