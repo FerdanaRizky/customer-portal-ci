@@ -27,5 +27,13 @@
   "config": {
     "optimize-autoloader": true,
     "sort-packages": true
+  },
+  "scripts": {
+    "post-install-cmd": [
+      "@php scripts/patch-codeigniter-dotenv.php"
+    ],
+    "post-update-cmd": [
+      "@php scripts/patch-codeigniter-dotenv.php"
+    ]
   }
 }
