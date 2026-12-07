@@ -94,6 +94,48 @@
     color: #7185A2;
 }
 
+.login-password-wrap {
+    position: relative;
+}
+
+.login-password-wrap input {
+    padding-right: 58px;
+}
+
+.login-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #91A9CB;
+    cursor: pointer;
+}
+
+.login-password-toggle:hover {
+    background: rgba(145,169,203,.10);
+    color: #E7EEF7;
+}
+
+.login-password-toggle:focus-visible {
+    outline: 2px solid #259BD8;
+    outline-offset: 2px;
+}
+
+.login-password-toggle svg {
+    width: 21px;
+    height: 21px;
+    display: block;
+}
+
 .login-field input:focus {
     border-color: #259BD8;
     box-shadow: 0 0 0 3px rgba(37,155,216,.12);
@@ -207,13 +249,28 @@
 
             <div class="login-field">
                 <label for="password">Password Admin</label>
-                <input
-                    id="password"
-                    type="password"
-                    placeholder="Masukkan password admin"
-                    required
-                    autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
-                >
+                <div class="login-password-wrap">
+                    <input
+                        id="password"
+                        type="password"
+                        placeholder="Masukkan password admin"
+                        required
+                        autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
+                    >
+                    <button
+                        type="button"
+                        class="login-password-toggle"
+                        id="toggleAdminPassword"
+                        aria-label="Tampilkan password"
+                        aria-pressed="false"
+                        title="Tampilkan password"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <button type="submit" id="loginSubmit" class="login-submit">
@@ -268,6 +325,6 @@
 
 </main>
 
-<script src="<?= base_url('assets/admin/login.js?v=20261207-login-json-v2') ?>"></script>
+<script src="<?= base_url('assets/admin/login.js?v=20261208-password-toggle-v1') ?>"></script>
 </body>
 </html>
