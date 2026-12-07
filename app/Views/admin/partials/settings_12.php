@@ -7,8 +7,8 @@
         </div>
         <button type="button" id="applicationUpdateButton">Periksa &amp; Update</button>
     </div>
-    <p class="message" id="applicationUpdateMessage" role="status" aria-live="polite">Update hanya dapat dijalankan oleh Superadmin. Pastikan koneksi server ke GitHub dan database tersedia.</p>
-    <pre id="applicationUpdateLog" hidden style="max-height:260px;overflow:auto;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-top:12px"></pre>
+    <p class="message" id="applicationUpdateMessage" role="status" aria-live="polite">Periksa pembaruan dan pasang versi terbaru langsung dari aplikasi.</p>
+    <p id="applicationUpdateVersion" class="muted" style="margin:10px 0 0" hidden></p>
 </div>
 
 <?php endif; ?>
