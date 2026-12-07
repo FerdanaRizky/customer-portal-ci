@@ -1,11 +1,30 @@
+async function readJsonResponse(response, endpointLabel) {
+    const raw = await response.text();
+    try {
+        return JSON.parse(raw);
+    } catch (error) {
+        const contentType = response.headers.get('content-type') || '';
+        console.error(endpointLabel + ' returned a non-JSON response', {
+            status: response.status,
+            contentType,
+            response: raw.slice(0, 500)
+        });
+        throw new Error(
+            endpointLabel + ' tidak mengembalikan JSON (HTTP ' + response.status +
+            '). Periksa konfigurasi server atau log aplikasi.'
+        );
+    }
+}
+
 async function getCsrfHash() {
     const response = await fetch('/api/config', {
-        credentials: 'same-origin'
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
     });
-    const data = await response.json();
+    const data = await readJsonResponse(response, 'Konfigurasi keamanan');
 
     if (!response.ok || !data.csrfHash) {
-        throw new Error('Gagal mengambil token keamanan.');
+        throw new Error(data.message || 'Gagal mengambil token keamanan (HTTP ' + response.status + ').');
     }
 
     return data.csrfHash;
@@ -24,7 +43,7 @@ async function postJson(url, payload) {
         body: JSON.stringify(payload)
     });
 
-    const data = await response.json();
+    const data = await readJsonResponse(response, 'Permintaan login');
     return { response, data };
 }
 
