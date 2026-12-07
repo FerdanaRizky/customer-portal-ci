@@ -65,11 +65,106 @@ PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
 "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || die "PHP minimal 8.3 diperlukan. PHP terdeteksi: $PHP_VERSION"
 info "PHP CLI: $PHP_BIN ($PHP_VERSION)"
 
+# Deteksi lingkungan: aaPanel memakai PHP terpisah di /www/server/php/<versi>,
+# sedangkan Ubuntu/Debian biasa umumnya memakai PHP dari APT.
+AAPANEL_PHP=0
+if [[ "$PHP_BIN" == /www/server/php/*/bin/php ]]; then
+  AAPANEL_PHP=1
+fi
+PHP_MM="$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
+PHP_SHORT="${PHP_MM/./}"
+info "Lingkungan PHP: $([[ "$AAPANEL_PHP" -eq 1 ]] && echo aaPanel || echo Ubuntu/Debian/system)"
 info "Memeriksa ekstensi PHP yang diperlukan..."
-for ext in ctype curl fileinfo intl json mbstring mysqli openssl; do
-  "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" || die "Ekstensi PHP '$ext' belum aktif pada PHP CLI $PHP_BIN."
-  info "Ekstensi PHP $ext: OK"
+
+required_extensions=(ctype curl fileinfo intl json mbstring mysqli openssl)
+missing_extensions=()
+for ext in "${required_extensions[@]}"; do
+  if ! "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" 2>/dev/null; then
+    missing_extensions+=("$ext")
+  else
+    info "Ekstensi PHP $ext: OK"
+  fi
 done
+
+if (( ${#missing_extensions[@]} > 0 )); then
+  warn "Ekstensi PHP belum aktif: ${missing_extensions[*]}"
+  if [[ "$AAPANEL_PHP" -eq 0 ]]; then
+    # Pada instalasi Ubuntu/Debian standar, pasang paket yang cocok dengan
+    # versi PHP aktif. Beberapa ekstensi (ctype/fileinfo/json/openssl) biasanya
+    # sudah dikompilasi sebagai core; hanya paket modular yang dipetakan di sini.
+    command -v apt-get >/dev/null 2>&1 || die "Ekstensi PHP belum lengkap dan APT tidak tersedia. Pasang ekstensi untuk PHP $PHP_MM secara manual."
+    info "Memasang ekstensi PHP untuk PHP $PHP_MM melalui APT..."
+    apt-get update
+    apt_packages=()
+    for ext in "${missing_extensions[@]}"; do
+      case "$ext" in
+        curl) package_suffix="curl" ;;
+        intl) package_suffix="intl" ;;
+        mbstring) package_suffix="mbstring" ;;
+        mysqli) package_suffix="mysql" ;;
+        ctype|fileinfo|json|openssl) continue ;;
+        *) continue ;;
+      esac
+      versioned_package="php$PHP_MM-$package_suffix"
+      generic_package="php-$package_suffix"
+      if apt-cache show "$versioned_package" >/dev/null 2>&1; then
+        apt_packages+=("$versioned_package")
+      elif apt-cache show "$generic_package" >/dev/null 2>&1; then
+        apt_packages+=("$generic_package")
+      else
+        die "Paket APT untuk ekstensi '$ext' tidak ditemukan (PHP $PHP_MM). Periksa repository PHP/OS."
+      fi
+    done
+    if (( ${#apt_packages[@]} > 0 )); then
+      # Hilangkan duplikasi tanpa mengubah urutan.
+      mapfile -t apt_packages < <(printf '%s\n' "${apt_packages[@]}" | awk '!seen[$0]++')
+      DEBIAN_FRONTEND=noninteractive apt-get install -y "${apt_packages[@]}"
+    fi
+    missing_after_install=()
+    for ext in "${required_extensions[@]}"; do
+      if ! "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" 2>/dev/null; then
+        missing_after_install+=("$ext")
+      else
+        info "Ekstensi PHP $ext: OK"
+      fi
+    done
+    (( ${#missing_after_install[@]} == 0 )) || die "Ekstensi masih belum aktif setelah pemasangan APT: ${missing_after_install[*]}. Pastikan PHP CLI dan PHP-FPM memakai versi yang sama."
+  else
+    # aaPanel memiliki PHP build dan ABI sendiri. Jangan memasang paket APT
+    # php-<ext> karena paket tersebut untuk PHP sistem, bukan PHP aaPanel.
+    PHP_PREFIX="$(dirname "$(dirname "$PHP_BIN")")"
+    PHP_EXT_DIR="$("$PHP_BIN" -r 'echo ini_get("extension_dir");')"
+    ini_files=()
+    [[ -f "$PHP_PREFIX/etc/php.ini" ]] && ini_files+=("$PHP_PREFIX/etc/php.ini")
+    [[ -f "$PHP_PREFIX/etc/php-cli.ini" ]] && ini_files+=("$PHP_PREFIX/etc/php-cli.ini")
+    [[ -f "$PHP_PREFIX/etc/php-fpm.conf" ]] || true
+
+    for ext in "${missing_extensions[@]}"; do
+      so_file="$PHP_EXT_DIR/$ext.so"
+      if [[ -s "$so_file" ]]; then
+        for ini_file in "${ini_files[@]}"; do
+          if ! grep -Eq "^[[:space:]]*(zend_)?extension[[:space:]]*=[[:space:]]*['\"]?([^'\"]*/)?$ext\\.so['\"]?[[:space:]]*(;.*)?$" "$ini_file"; then
+            printf '\n; Added by Customer Portal installer\nextension=%s.so\n' "$ext" >> "$ini_file"
+            info "Mengaktifkan $ext pada $ini_file"
+          fi
+        done
+      else
+        die "Ekstensi '$ext' tidak tersedia pada PHP aaPanel $PHP_MM (file tidak ditemukan: $so_file). Installer tidak akan memasang paket APT yang salah atau rebuild PHP aaPanel secara paksa. Buka aaPanel > App Store > Installed > PHP $PHP_MM > Install extensions, pasang: $ext, lalu jalankan ulang bash install.sh."
+      fi
+    done
+
+    # Uji ulang setelah mengaktifkan modul pada konfigurasi PHP aaPanel.
+    missing_after_enable=()
+    for ext in "${required_extensions[@]}"; do
+      if ! "$PHP_BIN" -r "exit(extension_loaded('$ext') ? 0 : 1);" 2>/dev/null; then
+        missing_after_enable+=("$ext")
+      else
+        info "Ekstensi PHP $ext: OK"
+      fi
+    done
+    (( ${#missing_after_enable[@]} == 0 )) || die "Ekstensi PHP aaPanel masih belum aktif: ${missing_after_enable[*]}. Periksa php.ini/php-cli.ini dan restart PHP-FPM dari aaPanel."
+  fi
+fi
 
 # Peringatan konfigurasi PHP ganda bersifat nonfatal; jangan mengubah php.ini server otomatis.
 if "$PHP_BIN" -r 'exit(0);' 2> >(grep -qi 'already loaded' && warn "PHP CLI memuat ekstensi lebih dari sekali. Periksa file php.ini tambahan; instalasi tetap dapat dilanjutkan." || true); then :; fi
