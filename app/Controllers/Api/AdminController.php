@@ -870,6 +870,98 @@ class AdminController extends BaseController
         ]);
     }
 
+    /**
+     * Jalankan updater dari halaman pengaturan. Hanya superadmin yang diizinkan.
+     * Proses berjalan di background agar request web tidak timeout.
+     */
+    public function startApplicationUpdate()
+    {
+        if ($r = $this->superadminGuard()) {
+            return $r;
+        }
+
+        if (!function_exists('exec')) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Fitur update otomatis tidak tersedia karena fungsi exec() dinonaktifkan pada PHP-FPM. Hubungi administrator server untuk mengaktifkannya.',
+            ], 503);
+        }
+
+        $script = ROOTPATH . 'scripts/update-aapanel.sh';
+        $cacheDir = WRITEPATH . 'cache/';
+        $logFile = $cacheDir . 'application-update.log';
+        $statusFile = $cacheDir . 'application-update.status';
+
+        if (!is_file($script) || !is_readable($script) || !is_dir($cacheDir) || !is_writable($cacheDir)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Updater tidak ditemukan atau folder writable/cache tidak dapat ditulis oleh PHP-FPM.',
+            ], 500);
+        }
+
+        $currentStatus = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : '';
+        if ($currentStatus === 'running') {
+            return $this->json([
+                'success' => true,
+                'message' => 'Proses update sedang berjalan.',
+                'status' => 'running',
+            ]);
+        }
+
+        file_put_contents($logFile, '[' . date('Y-m-d H:i:s') . "] Memulai update dari panel...\\n", LOCK_EX);
+        if (file_put_contents($statusFile, 'running', LOCK_EX) === false) {
+            return $this->json(['success' => false, 'message' => 'Tidak dapat membuat status update.'], 500);
+        }
+
+        $command = 'nohup /bin/bash -c '
+            . escapeshellarg(
+                '/bin/bash ' . escapeshellarg($script)
+                . ' >> ' . escapeshellarg($logFile) . ' 2>&1; '
+                . 'result=$?; printf "%s" "$result" > ' . escapeshellarg($statusFile)
+            )
+            . ' >/dev/null 2>&1 < /dev/null & echo $!';
+
+        $output = [];
+        $exitCode = 0;
+        exec($command, $output, $exitCode);
+        $pid = isset($output[0]) ? (int) trim($output[0]) : 0;
+
+        if ($exitCode !== 0 || $pid <= 0) {
+            @file_put_contents($statusFile, 'failed');
+            return $this->json([
+                'success' => false,
+                'message' => 'Tidak dapat memulai proses update. Periksa izin eksekusi PHP-FPM.',
+            ], 500);
+        }
+
+        $this->audit('admin.application_update_started', null, ['pid' => $pid]);
+
+        return $this->json([
+            'success' => true,
+            'message' => 'Update dimulai. Jangan tutup halaman sampai proses selesai.',
+            'status' => 'running',
+        ]);
+    }
+
+    public function applicationUpdateStatus()
+    {
+        if ($r = $this->superadminGuard()) {
+            return $r;
+        }
+
+        $logFile = WRITEPATH . 'cache/application-update.log';
+        $statusFile = WRITEPATH . 'cache/application-update.status';
+        $status = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : 'idle';
+        $log = is_file($logFile) ? (string) file_get_contents($logFile) : '';
+
+        return $this->json([
+            'success' => true,
+            'status' => $status === '0' ? 'success' : ($status !== '' && ctype_digit($status) ? 'failed' : $status),
+            'exitCode' => ctype_digit($status) ? (int) $status : null,
+            'log' => mb_substr($log, -12000),
+        ]);
+    }
+
     public function settings()
     {
         if ($r = $this->guard()) {
