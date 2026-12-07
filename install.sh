@@ -175,11 +175,28 @@ if [[ -z "$COMPOSER_BIN" && -x "$(dirname "$PHP_BIN")/composer" ]]; then
   COMPOSER_BIN="$(dirname "$PHP_BIN")/composer"
 fi
 
+# Composer memerlukan putenv(). Pada sebagian instalasi aaPanel, fungsi ini
+# masuk disable_functions untuk PHP CLI. Jangan ubah php.ini global atau PHP-FPM:
+# buka hanya putenv untuk proses Composer ini, sambil mempertahankan daftar fungsi
+# lain yang dinonaktifkan. Proses PHP aplikasi tetap memakai konfigurasi aslinya.
+COMPOSER_DISABLE_FUNCTIONS=""
+if ! "$PHP_BIN" -r 'exit(function_exists("putenv") ? 0 : 1);' 2>/dev/null; then
+  COMPOSER_DISABLE_FUNCTIONS="$("$PHP_BIN" -r '
+    $disabled = array_filter(array_map("trim", explode(",", (string) ini_get("disable_functions"))));
+    $disabled = array_values(array_filter($disabled, static fn ($name) => strcasecmp($name, "putenv") !== 0));
+    echo implode(",", $disabled);
+  ' 2>/dev/null)" || die "Tidak dapat membaca konfigurasi disable_functions PHP."
+  if ! "$PHP_BIN" -d "disable_functions=$COMPOSER_DISABLE_FUNCTIONS" -r 'exit(function_exists("putenv") ? 0 : 1);' 2>/dev/null; then
+    die "Composer membutuhkan putenv(), tetapi PHP CLI tidak dapat mengaktifkannya hanya untuk proses Composer. Periksa konfigurasi PHP aaPanel."
+  fi
+  warn "Fungsi putenv() dinonaktifkan pada PHP CLI. Installer hanya mengaktifkannya untuk proses Composer; php.ini global dan PHP-FPM tidak diubah."
+fi
+
 # Composer lama (mis. 2.0.x) menghasilkan banyak Deprecated pada PHP 8.4.
 # Jangan bergantung pada Composer global aaPanel: bila tidak ada/terlalu lama,
 # unduh PHAR stable resmi ke /tmp dan jalankan dengan PHP_BIN yang sudah dipilih.
 composer_run() {
-  COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" -d error_reporting=8191 -d display_errors=stderr "$COMPOSER_BIN" "$@"
+  COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" -d "disable_functions=$COMPOSER_DISABLE_FUNCTIONS" -d error_reporting=8191 -d display_errors=stderr "$COMPOSER_BIN" "$@"
 }
 
 COMPOSER_MIN_VERSION="2.8.2"
