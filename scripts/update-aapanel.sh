@@ -66,9 +66,6 @@ info "Memeriksa kompatibilitas CodeIgniter..."
 info "Menjalankan migrasi database..."
 "$PHP_BIN" "$APP_DIR/spark" migrate --no-interaction
 
-info "Membersihkan cache aplikasi..."
-if [[ -d writable/cache ]]; then
-  find writable/cache -mindepth 1 -maxdepth 1 -type f ! -name 'application-update*' -delete
-fi
+info "Melewati penghapusan file cache agar file bawaan dan data runtime tidak terhapus."
 
 info "UPDATE BERHASIL. Versi aktif: $(git -c safe.directory="$APP_DIR" rev-parse --short HEAD)"
