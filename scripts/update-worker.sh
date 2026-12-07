@@ -18,11 +18,13 @@ flock -n 9 || exit 0
 
 REQUEST_TMP="$QUEUE.processing"
 mv "$QUEUE" "$REQUEST_TMP" 2>/dev/null || exit 0
+: > "$LOG"
 printf 'running' > "$STATUS"
 chmod 664 "$STATUS" 2>/dev/null || true
 {
   printf '\n[%s] Worker memulai update dari antrean panel.\n' "$(date '+%Y-%m-%d %H:%M:%S')"
   if /bin/bash "$APP_DIR/scripts/update-aapanel.sh"; then
+    git -C "$APP_DIR" -c safe.directory="$APP_DIR" rev-parse --short HEAD > "$CACHE_DIR/application-update.version"
     printf '0' > "$STATUS"
     printf '[%s] Update selesai dengan sukses.\n' "$(date '+%Y-%m-%d %H:%M:%S')"
   else
