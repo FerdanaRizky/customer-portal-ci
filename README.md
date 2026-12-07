@@ -155,10 +155,9 @@ Installer `install.sh` berada di root repository. Installer ini memeriksa PHP CL
 Masuk SSH sebagai root:
 
 ```bash
-cd /www/wwwroot/NAMA-DOMAIN
-
-git clone https://github.com/FerdanaRizky/customer-portal-ci.git .
-
+cd /www/wwwroot
+git clone https://github.com/FerdanaRizky/customer-portal-ci.git nama-domain-anda
+cd nama-domain-anda
 bash install.sh
 ```
 
