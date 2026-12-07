@@ -1779,7 +1779,7 @@ async function loadSystemHealth(){
   const data=await api('/api/admin/health');
   const status=data.status||'down';
   $('healthOverall').textContent=status==='healthy'?'Semua layanan normal':(status==='warning'?'Ada layanan perlu perhatian':'Ada layanan tidak tersedia');
-  $('healthOverallDot').className='dot '+(status==='healthy'?'ok':'bad');
+  $('healthOverallDot').className='dot '+(status==='healthy'?'ok':(status==='warning'?'warning':'bad'));
   $('healthCheckedAt').textContent='Pemeriksaan: '+(data.checkedAt||'-');
   list.replaceChildren();
   const labels={database:'Database',genieacs:'GenieACS API',gowa:'WhatsApp GOWA',hioso:'OLT HIOSO',telegram:'Telegram Bot'};
