@@ -129,6 +129,67 @@ class TelegramBot
         return $decoded;
     }
 
+    /**
+     * Pemeriksaan koneksi Telegram yang hanya membaca status API.
+     * Tidak memasang/mengubah webhook dan tidak mengirim pesan.
+     *
+     * @return array{status:string,message:string}
+     */
+    public function healthCheck(): array
+    {
+        if (!$this->isConfigured()) {
+            return [
+                'status' => 'warning',
+                'message' => 'Bot Token atau Authorized Chat ID belum dikonfigurasi.',
+            ];
+        }
+
+        try {
+            $me = $this->request('getMe');
+            $bot = $me['result'] ?? [];
+            if (empty($bot['is_bot'])) {
+                return ['status' => 'down', 'message' => 'Telegram tidak mengembalikan akun bot yang valid.'];
+            }
+
+            $webhookResponse = $this->request('getWebhookInfo');
+            $webhook = $webhookResponse['result'] ?? [];
+            $webhookUrl = trim((string) ($webhook['url'] ?? ''));
+            $lastError = trim((string) ($webhook['last_error_message'] ?? ''));
+
+            if (!$this->isEnabled()) {
+                return [
+                    'status' => 'warning',
+                    'message' => 'Token Telegram valid, tetapi Telegram Bot belum diaktifkan.',
+                ];
+            }
+
+            if ($webhookUrl === '') {
+                return [
+                    'status' => 'warning',
+                    'message' => 'Token valid, tetapi webhook Telegram belum terpasang. Buka Konfigurasi untuk menyelesaikannya.',
+                ];
+            }
+
+            if ($lastError !== '') {
+                return [
+                    'status' => 'warning',
+                    'message' => 'Telegram API terhubung, tetapi webhook melaporkan kendala terakhir.',
+                ];
+            }
+
+            return [
+                'status' => 'healthy',
+                'message' => 'Telegram Bot @' . (string) ($bot['username'] ?? 'bot') . ' terhubung dan webhook tersedia.',
+            ];
+        } catch (Throwable $e) {
+            log_message('error', 'Telegram health check failed: {error}', ['error' => $e->getMessage()]);
+            return [
+                'status' => 'down',
+                'message' => 'Telegram API tidak dapat diakses atau token tidak valid.',
+            ];
+        }
+    }
+
     /** Validate token, synchronize the webhook secret, and verify Telegram's stored webhook URL. */
     public function test(): array
     {
