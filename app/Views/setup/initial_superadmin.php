@@ -75,7 +75,6 @@ button{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;backgro
 </div>
 <button type="submit">Buat Akun Superadmin</button>
 </form>
-</section>
 <script>
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
     toggle.addEventListener('click', () => {
