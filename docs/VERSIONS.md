@@ -3,7 +3,7 @@
 ## v2.2.2 — Monitoring OLT dan Telegram
 
 - **Tanggal rilis:** 8 Desember 2026
-- **Commit implementasi:** `c7278d2a91e86f8e0eb94be2bd544d322ecaaef9`
+- **Commit implementasi:** `56603420cbcd07f1c06c1eba3764fc83f78fe751`
 - **Ringkasan:** Memperluas Monitoring dan Health Check dengan pemeriksaan koneksi HIOSO OLT dan Telegram Bot, serta tombol Konfigurasi langsung menuju pengaturan masing-masing layanan.
 - **Perilaku pemeriksaan:** HIOSO menggunakan request GET read-only. Telegram hanya memanggil getMe dan getWebhookInfo; pemeriksaan tidak mengirim pesan, memasang ulang webhook, atau mengubah konfigurasi.
 - **Tampilan:** Status warning dibedakan dari normal dan gagal. Tombol Konfigurasi tetap tersedia saat layanan belum terhubung.
