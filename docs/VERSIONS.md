@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.2 — Monitoring OLT dan Telegram
+
+- **Tanggal rilis:** 8 Desember 2026
+- **Commit implementasi:** `c7278d2a91e86f8e0eb94be2bd544d322ecaaef9`
+- **Ringkasan:** Memperluas Monitoring dan Health Check dengan pemeriksaan koneksi HIOSO OLT dan Telegram Bot, serta tombol Konfigurasi langsung menuju pengaturan masing-masing layanan.
+- **Perilaku pemeriksaan:** HIOSO menggunakan request GET read-only. Telegram hanya memanggil getMe dan getWebhookInfo; pemeriksaan tidak mengirim pesan, memasang ulang webhook, atau mengubah konfigurasi.
+- **Tampilan:** Status warning dibedakan dari normal dan gagal. Tombol Konfigurasi tetap tersedia saat layanan belum terhubung.
+- **Versi aplikasi:** `APP_VERSION=2.2.2`
+
 Dokumen ini mencatat setiap versi stabil yang dijadikan titik pemulihan (rollback). Setiap rilis berikutnya wajib menambahkan entri baru tanpa menghapus riwayat versi sebelumnya.
 
 ## v2.2.0 — Integrasi Telegram Bot dan penyempurnaan ACS
