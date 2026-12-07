@@ -880,66 +880,49 @@ class AdminController extends BaseController
             return $r;
         }
 
-        if (!function_exists('exec')) {
-            return $this->json([
-                'success' => false,
-                'message' => 'Fitur update otomatis tidak tersedia karena fungsi exec() dinonaktifkan pada PHP-FPM. Hubungi administrator server untuk mengaktifkannya.',
-            ], 503);
-        }
-
-        $script = ROOTPATH . 'scripts/update-aapanel.sh';
         $cacheDir = WRITEPATH . 'cache/';
-        $logFile = $cacheDir . 'application-update.log';
+        $queueFile = $cacheDir . 'application-update.request';
         $statusFile = $cacheDir . 'application-update.status';
+        $logFile = $cacheDir . 'application-update.log';
 
-        if (!is_file($script) || !is_readable($script) || !is_dir($cacheDir) || !is_writable($cacheDir)) {
+        if (!is_dir($cacheDir) || !is_writable($cacheDir)) {
             return $this->json([
                 'success' => false,
-                'message' => 'Updater tidak ditemukan atau folder writable/cache tidak dapat ditulis oleh PHP-FPM.',
+                'message' => 'Folder writable/cache tidak dapat ditulis oleh PHP-FPM.',
             ], 500);
         }
 
-        $currentStatus = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : '';
-        if ($currentStatus === 'running') {
+        $status = is_file($statusFile) ? trim((string) file_get_contents($statusFile)) : '';
+        if ($status === 'running' || is_file($queueFile)) {
             return $this->json([
                 'success' => true,
-                'message' => 'Proses update sedang berjalan.',
-                'status' => 'running',
+                'message' => 'Permintaan update sudah berjalan atau sedang menunggu worker server.',
+                'status' => $status === 'running' ? 'running' : 'queued',
             ]);
         }
 
-        file_put_contents($logFile, '[' . date('Y-m-d H:i:s') . "] Memulai update dari panel...\\n", LOCK_EX);
-        if (file_put_contents($statusFile, 'running', LOCK_EX) === false) {
-            return $this->json(['success' => false, 'message' => 'Tidak dapat membuat status update.'], 500);
+        if (is_file($statusFile) && ctype_digit($status)) {
+            @unlink($statusFile);
         }
 
-        $command = 'nohup /bin/bash -c '
-            . escapeshellarg(
-                '/bin/bash ' . escapeshellarg($script)
-                . ' >> ' . escapeshellarg($logFile) . ' 2>&1; '
-                . 'result=$?; printf "%s" "$result" > ' . escapeshellarg($statusFile)
-            )
-            . ' >/dev/null 2>&1 < /dev/null & echo $!';
+        $request = json_encode([
+            'requestedAt' => date(DATE_ATOM),
+            'requestedBy' => (string) (session('admin.username') ?? 'superadmin'),
+        ], JSON_UNESCAPED_SLASHES);
 
-        $output = [];
-        $exitCode = 0;
-        exec($command, $output, $exitCode);
-        $pid = isset($output[0]) ? (int) trim($output[0]) : 0;
-
-        if ($exitCode !== 0 || $pid <= 0) {
-            @file_put_contents($statusFile, 'failed');
+        if (file_put_contents($queueFile, $request, LOCK_EX) === false) {
             return $this->json([
                 'success' => false,
-                'message' => 'Tidak dapat memulai proses update. Periksa izin eksekusi PHP-FPM.',
+                'message' => 'Gagal memasukkan permintaan update ke antrean.',
             ], 500);
         }
 
-        $this->audit('admin.application_update_started', null, ['pid' => $pid]);
+        $this->audit('admin.application_update_queued');
 
         return $this->json([
             'success' => true,
-            'message' => 'Update dimulai. Jangan tutup halaman sampai proses selesai.',
-            'status' => 'running',
+            'message' => 'Permintaan update masuk antrean. Worker server akan memprosesnya otomatis.',
+            'status' => 'queued',
         ]);
     }
 
