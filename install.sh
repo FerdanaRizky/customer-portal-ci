@@ -72,7 +72,6 @@ if [[ "$PHP_BIN" == /www/server/php/*/bin/php ]]; then
   AAPANEL_PHP=1
 fi
 PHP_MM="$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
-PHP_SHORT="${PHP_MM/./}"
 info "Lingkungan PHP: $([[ "$AAPANEL_PHP" -eq 1 ]] && echo aaPanel || echo Ubuntu/Debian/system)"
 info "Memeriksa ekstensi PHP yang diperlukan..."
 
@@ -107,9 +106,9 @@ if (( ${#missing_extensions[@]} > 0 )); then
       esac
       versioned_package="php$PHP_MM-$package_suffix"
       generic_package="php-$package_suffix"
-      if apt-cache show "$versioned_package" >/dev/null 2>&1; then
+      if apt-cache show "$versioned_package" 2>/dev/null | grep -q '^Package:'; then
         apt_packages+=("$versioned_package")
-      elif apt-cache show "$generic_package" >/dev/null 2>&1; then
+      elif apt-cache show "$generic_package" 2>/dev/null | grep -q '^Package:'; then
         apt_packages+=("$generic_package")
       else
         die "Paket APT untuk ekstensi '$ext' tidak ditemukan (PHP $PHP_MM). Periksa repository PHP/OS."
