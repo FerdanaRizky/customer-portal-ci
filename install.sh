@@ -527,6 +527,12 @@ configure_aapanel_nginx() {
 
 configure_aapanel_nginx
 
+# Pasang worker cron agar tombol update panel tidak bergantung pada exec()/proc_open() PHP-FPM.
+if [[ -f "$APP_DIR/scripts/install-update-worker.sh" ]]; then
+  info "Memasang worker update otomatis untuk tombol Pengaturan > App..."
+  /bin/bash "$APP_DIR/scripts/install-update-worker.sh" || die "Worker update otomatis gagal dipasang. Instalasi dihentikan agar tombol update tidak tampil tanpa worker."
+fi
+
 info "Menjalankan migrasi database..."
 MIGRATION_LOG="$(mktemp /tmp/customer-portal-migrate.XXXXXX.log)"
 if ! "$PHP_BIN" spark migrate --no-interaction 2>&1 | tee "$MIGRATION_LOG"; then
