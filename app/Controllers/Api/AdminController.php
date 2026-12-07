@@ -3374,7 +3374,7 @@ class AdminController extends BaseController
         if (($checks['database']['status'] ?? 'down') === 'healthy') {
             $started = hrtime(true);
             try {
-                $config = new \\App\\Libraries\\ConfigStore();
+                $config = new \App\Libraries\ConfigStore();
                 if (
                     trim((string) $config->get('hioso_url', '')) === '' ||
                     !$config->hasSecret('hioso_username') ||
@@ -3382,7 +3382,7 @@ class AdminController extends BaseController
                 ) {
                     $record('hioso', 'warning', 'URL atau kredensial HIOSO belum lengkap.', (int) round((hrtime(true) - $started) / 1e6));
                 } else {
-                    $result = (new \\App\\Libraries\\HiosoClient())->testConnection();
+                    $result = (new \App\Libraries\HiosoClient())->testConnection();
                     $record(
                         'hioso',
                         !empty($result['success']) ? 'healthy' : 'down',
@@ -3390,21 +3390,21 @@ class AdminController extends BaseController
                         (int) round((hrtime(true) - $started) / 1e6)
                     );
                 }
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Health check HIOSO gagal: {error}', ['error' => $e->getMessage()]);
                 $record('hioso', 'down', 'Pemeriksaan koneksi HIOSO gagal.', (int) round((hrtime(true) - $started) / 1e6));
             }
 
             $started = hrtime(true);
             try {
-                $telegram = (new \\App\\Libraries\\TelegramBot())->healthCheck();
+                $telegram = (new \App\Libraries\TelegramBot())->healthCheck();
                 $record(
                     'telegram',
                     (string) ($telegram['status'] ?? 'down'),
                     (string) ($telegram['message'] ?? 'Status Telegram tidak diketahui.'),
                     (int) round((hrtime(true) - $started) / 1e6)
                 );
-            } catch (\\Throwable $e) {
+            } catch (\Throwable $e) {
                 log_message('error', 'Health check Telegram gagal: {error}', ['error' => $e->getMessage()]);
                 $record('telegram', 'down', 'Pemeriksaan Telegram gagal.', (int) round((hrtime(true) - $started) / 1e6));
             }
