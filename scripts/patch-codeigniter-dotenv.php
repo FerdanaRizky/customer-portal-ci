@@ -56,4 +56,48 @@ if ($verify === false || ! str_contains($verify, $patched)) {
     exit(1);
 }
 
+// Some aaPanel PHP CLI builds load PCNTL but disable individual PCNTL functions.
+// CI4 4.7.6 checks only extension_loaded('pcntl') before calling these functions,
+// which can cause a fatal error during migrations. Treat PCNTL as unavailable
+// unless every function required by SignalTrait is callable.
+$signalTraitFile = dirname(__DIR__) . '/vendor/codeigniter4/framework/system/CLI/SignalTrait.php';
+
+if (is_file($signalTraitFile)) {
+    $signalSource = file_get_contents($signalTraitFile);
+    if ($signalSource === false) {
+        fwrite(STDERR, "[ERROR] Tidak dapat membaca CodeIgniter SignalTrait.php.\\n");
+        exit(1);
+    }
+
+    $signalOriginal = "self::\$isPcntlAvailable = extension_loaded('pcntl');";
+    $signalPatched = "self::\$isPcntlAvailable = extension_loaded('pcntl')"
+        . " && function_exists('pcntl_async_signals')"
+        . " && function_exists('pcntl_signal')"
+        . " && function_exists('pcntl_sigprocmask');";
+
+    if (! str_contains($signalSource, $signalPatched)) {
+        if (! str_contains($signalSource, $signalOriginal)) {
+            fwrite(STDERR, "[ERROR] Pola SignalTrait.php tidak dikenali; file vendor tidak diubah.\\n");
+            exit(1);
+        }
+
+        $signalUpdated = str_replace($signalOriginal, $signalPatched, $signalSource, $signalCount);
+        if ($signalCount !== 1 || file_put_contents($signalTraitFile, $signalUpdated, LOCK_EX) === false) {
+            fwrite(STDERR, "[ERROR] Gagal menerapkan patch kompatibilitas PCNTL.\\n");
+            exit(1);
+        }
+    }
+
+    $signalVerify = file_get_contents($signalTraitFile);
+    if ($signalVerify === false || ! str_contains($signalVerify, $signalPatched)) {
+        fwrite(STDERR, "[ERROR] Verifikasi patch PCNTL gagal.\\n");
+        exit(1);
+    }
+
+    echo "[INFO] CodeIgniter SignalTrait kompatibel: fungsi PCNTL yang dinonaktifkan akan dilewati.\\n";
+} else {
+    fwrite(STDERR, "[ERROR] CodeIgniter SignalTrait.php tidak ditemukan: {$signalTraitFile}\\n");
+    exit(1);
+}
+
 echo '[INFO] CodeIgniter DotEnv diperbaiki: putenv opsional, $_ENV dan $_SERVER tetap diisi.' . PHP_EOL;
