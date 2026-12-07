@@ -2589,11 +2589,31 @@ class AdminController extends BaseController
                     $genericVirtualPaths = json_decode((string) ($genericProfile['parameter_paths'] ?? ''), true);
                     $vendorVirtualPaths = is_array($vendorVirtualPaths) ? $vendorVirtualPaths : [];
                     $genericVirtualPaths = is_array($genericVirtualPaths) ? $genericVirtualPaths : [];
+
+                    // Vendor Profile paths may be saved as a string or as a list
+                    // of alternatives. Normalize both formats without casting an
+                    // array to string (which otherwise turns this endpoint into HTTP 502).
+                    $normalizeConfiguredPaths = static function ($value): string {
+                        $paths = [];
+                        $collect = static function ($item) use (&$collect, &$paths): void {
+                            if (is_string($item) || is_numeric($item)) {
+                                $candidate = trim((string) $item);
+                                if ($candidate !== '') $paths[] = $candidate;
+                                return;
+                            }
+                            if (is_array($item)) {
+                                foreach ($item as $nested) $collect($nested);
+                            }
+                        };
+                        $collect($value);
+                        return implode(',', array_values(array_unique($paths)));
+                    };
+
                     $effectiveVirtualPaths = [];
                     foreach (['pppoe','wanBridge','rxPower','temperature','activeDevices','superAdmin','superPassword','userAdmin','userPassword'] as $virtualKey) {
-                        $vendorPath = trim((string) ($vendorVirtualPaths[$virtualKey] ?? ''));
-                        $genericPath = trim((string) ($genericVirtualPaths[$virtualKey] ?? ''));
-                        $globalPath = trim((string) ($virtualParameters[$virtualKey] ?? ''));
+                        $vendorPath = $normalizeConfiguredPaths($vendorVirtualPaths[$virtualKey] ?? '');
+                        $genericPath = $normalizeConfiguredPaths($genericVirtualPaths[$virtualKey] ?? '');
+                        $globalPath = $normalizeConfiguredPaths($virtualParameters[$virtualKey] ?? '');
                         $effectiveVirtualPaths[$virtualKey] = $vendorPath !== '' ? $vendorPath : ($genericPath !== '' ? $genericPath : $globalPath);
                     }
                     $mappedParameters = [];
@@ -2619,7 +2639,7 @@ class AdminController extends BaseController
                         foreach ($effectivePaths as $parameterKey => $parameterPathValue) {
                             $definition = $parameterDefinitionByKey[(string) $parameterKey] ?? null;
                             $resolved = null;
-                            foreach (array_filter(array_map('trim', explode(',', (string) $parameterPathValue))) as $configuredPath) {
+                            foreach (array_filter(array_map('trim', explode(',', $normalizeConfiguredPaths($parameterPathValue)))) as $configuredPath) {
                                 $resolved = $readMappedPath($device, $configuredPath);
                                 if ($resolved !== null && $resolved !== '') break;
                             }
