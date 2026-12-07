@@ -1782,12 +1782,12 @@ async function loadSystemHealth(){
   $('healthOverallDot').className='dot '+(status==='healthy'?'ok':'bad');
   $('healthCheckedAt').textContent='Pemeriksaan: '+(data.checkedAt||'-');
   list.replaceChildren();
-  const labels={database:'Database',genieacs:'GenieACS API',gowa:'WhatsApp GOWA'};
+  const labels={database:'Database',genieacs:'GenieACS API',gowa:'WhatsApp GOWA',hioso:'OLT HIOSO',telegram:'Telegram Bot'};
   Object.entries(data.checks||{}).forEach(([key,item])=>{
    const row=document.createElement('div');
    row.className='status';
    const dot=document.createElement('span');
-   dot.className='dot '+(item.status==='healthy'?'ok':'bad');
+   dot.className='dot '+(item.status==='healthy'?'ok':(item.status==='warning'?'warning':'bad'));
    const body=document.createElement('div');
    const title=document.createElement('strong');
    title.textContent=labels[key]||key;
@@ -1796,6 +1796,23 @@ async function loadSystemHealth(){
    detail.textContent=(item.message||healthLabel(item.status))+' · '+Number(item.durationMs||0)+' ms · '+healthLabel(item.status);
    body.append(title,detail);
    row.append(dot,body);
+   if(key==='hioso'||key==='telegram'){
+    const configButton=document.createElement('button');
+    configButton.type='button';
+    configButton.className='secondary';
+    configButton.textContent='Konfigurasi';
+    configButton.setAttribute('aria-label','Buka konfigurasi '+labels[key]);
+    configButton.style.cssText='margin-left:auto;white-space:nowrap;flex:none';
+    configButton.addEventListener('click',()=>{
+     const settingsTab=document.querySelector('.tab[data-tab="settings"]');
+     if(settingsTab)settingsTab.click();
+     window.setTimeout(()=>{
+      const target=document.getElementById(key==='hioso'?'hiosoSettingsCard':'telegramBotSettings');
+      if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+     },120);
+    });
+    row.appendChild(configButton);
+   }
    list.appendChild(row);
   });
   $('healthRuntime').textContent='PHP '+(data.runtime?.phpVersion||'-')+' · Environment '+(data.runtime?.environment||'-');
