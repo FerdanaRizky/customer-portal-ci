@@ -49,7 +49,9 @@ if (( ${#missing_error_views[@]} > 0 )); then
   printf ' - %s\n' "${missing_error_views[@]}" >&2
   die "File aplikasi tidak lengkap. Unduh ulang repository Customer Portal sebelum instalasi."
 fi
-[[ ! -e .env ]] || { warn "File .env sudah ada dan tidak akan ditimpa."; die "Jika instalasi sebelumnya gagal, periksa/cadangkan .env lalu jalankan ulang setelah memperbaiki konfigurasi."; }
+if [[ -e .env ]]; then
+  warn "File .env sudah ada. Installer akan membuat salinan cadangan sebelum menulis konfigurasi baru."
+fi
 
 PHP_BIN="${PHP_BIN:-}"
 if [[ -z "$PHP_BIN" ]]; then
@@ -88,6 +90,8 @@ composer_run() {
 
 COMPOSER_MIN_VERSION="2.7.0"
 COMPOSER_VERSION=""
+COMPOSER_TMP=""
+trap '[[ -z "${COMPOSER_TMP:-}" ]] || rm -f "$COMPOSER_TMP"' EXIT
 if [[ -n "$COMPOSER_BIN" && -f "$COMPOSER_BIN" ]]; then
   COMPOSER_VERSION_OUTPUT="$(composer_run --version --no-ansi 2>&1 || true)"
   COMPOSER_VERSION="$(printf '%s\n' "$COMPOSER_VERSION_OUTPUT" | sed -nE 's/^Composer version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1)"
@@ -125,7 +129,31 @@ if [[ -z "$COMPOSER_VERSION" ]] || ! "$PHP_BIN" -r 'exit(version_compare($argv[1
     fclose($out);
     if (!$ok || $http !== 200 || !is_file($path) || filesize($path) < 100000) {
       @unlink($path);
-      fwrite(STDERR, "Unduhan Composer gagal (HTTP {$http}): {$error}\n");
+      fwrite(STDERR, "Unduhan Composer gagal (HTTP {$http}): {$error}\\n");
+      exit(1);
+    }
+
+    // Verifikasi PHAR dengan checksum SHA-384 resmi dari domain Composer.
+    $check = curl_init("https://getcomposer.org/download/latest-stable/composer.phar.sha384");
+    curl_setopt_array($check, [
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_CONNECTTIMEOUT => 20,
+      CURLOPT_TIMEOUT => 30,
+      CURLOPT_FAILONERROR => true,
+      CURLOPT_SSL_VERIFYPEER => true,
+      CURLOPT_SSL_VERIFYHOST => 2,
+      CURLOPT_USERAGENT => "CustomerPortal-Installer",
+    ]);
+    $expected = curl_exec($check);
+    $checkHttp = (int) curl_getinfo($check, CURLINFO_RESPONSE_CODE);
+    $checkError = curl_error($check);
+    curl_close($check);
+    $expected = is_string($expected) ? strtolower(trim($expected)) : "";
+    $actual = hash_file("sha384", $path);
+    if ($checkHttp !== 200 || !preg_match("/^[a-f0-9]{96}$/", $expected) || !is_string($actual) || !hash_equals($expected, strtolower($actual))) {
+      @unlink($path);
+      fwrite(STDERR, "Verifikasi checksum Composer gagal (HTTP {$checkHttp}): {$checkError}\\n");
       exit(1);
     }
   ' "$COMPOSER_TMP"; then
@@ -257,6 +285,13 @@ ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
   echo "gowa.password = $(env_quote "$GOWA_PASSWORD")"
   echo "gowa.deviceId = $(env_quote "$GOWA_DEVICE_ID")"
 } > .env
+# Simpan konfigurasi sebelumnya agar instalasi ulang setelah kegagalan tetap aman.
+# Backup dibuat hanya setelah seluruh input dan koneksi DB/GOWA tervalidasi.
+if [[ -e "$APP_DIR/.env" ]]; then
+  ENV_BACKUP="$APP_DIR/.env.backup.$(date +%Y%m%d%H%M%S)"
+  cp -a "$APP_DIR/.env" "$ENV_BACKUP"
+  info "Konfigurasi .env sebelumnya dicadangkan ke: $ENV_BACKUP"
+fi
 # PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
 # dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
 if getent group www >/dev/null 2>&1; then
