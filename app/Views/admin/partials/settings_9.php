@@ -1,4 +1,4 @@
-<div class="card">
+<div class="card" id="hiosoSettingsCard">
     <div class="settings-card-heading">
         <div><h2>Manajemen HIOSO OLT</h2><p class="muted">Kelola alamat server dan kredensial koneksi HIOSO untuk integrasi perangkat OLT.</p></div>
         <div class="connection-actions">
