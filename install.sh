@@ -226,6 +226,8 @@ fi
 
 info "Memasang dependency Composer menggunakan PHP $PHP_VERSION..."
 composer_run install --no-interaction --no-dev --prefer-dist --optimize-autoloader --working-dir="$APP_DIR"
+info "Memastikan CodeIgniter kompatibel dengan konfigurasi PHP server..."
+"$PHP_BIN" "$APP_DIR/scripts/patch-codeigniter-dotenv.php"
 
 info "Menyiapkan writable dan upload directory..."
 mkdir -p writable/cache writable/logs writable/session writable/uploads public/uploads
