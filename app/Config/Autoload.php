@@ -11,5 +11,7 @@ class Autoload extends AutoloadConfig
     ];
     public $classmap = [];
     public $files = [];
-    public $helpers = ['url', 'form'];
+    // Security helper menyediakan csrf_token(), csrf_hash(), dan csrf_header().
+    // Muat secara global agar endpoint API maupun filter keamanan selalu tersedia.
+    public $helpers = ['url', 'form', 'security'];
 }
