@@ -1,5 +1,12 @@
 # Customer Portal Version History
 
+## v2.2.5 — Perbaikan status webhook Telegram setelah pemulihan
+
+- **Tanggal rilis:** 8 Desember 2026
+- **Ringkasan:** Aplikasi mencatat waktu update webhook terakhir yang berhasil diproses. Monitoring tidak lagi menampilkan error Telegram lama sebagai gangguan aktif apabila ada pemrosesan webhook yang berhasil setelah waktu error tersebut.
+- **Keamanan dan perilaku:** Tidak mengubah token, URL webhook, secret header, atau antrean Telegram. Error baru tetap ditampilkan sebagai warning sampai ada update berikutnya yang berhasil diproses.
+- **Versi aplikasi:** `APP_VERSION=2.2.5`
+
 ## v2.2.4 — Stabilitas koneksi Telegram melalui IPv4
 
 - **Tanggal rilis:** 8 Desember 2026
