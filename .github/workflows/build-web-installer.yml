@@ -19,8 +19,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          VERSION="$(sed -nE "s/.*APP_VERSION', '([^']+)'.*/\\1/p" app/Config/Constants.php | head -n1)"
-          [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || { echo "APP_VERSION is invalid"; exit 1; }
+          VERSION="$(sed -nE "s/.*APP_VERSION', '([^']+)'.*/\1/p" app/Config/Constants.php | head -n1)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "APP_VERSION is invalid"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -54,9 +54,9 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           ASSET="$RUNNER_TEMP/customer-portal-${VERSION}-aapanel.zip"
           cd "$GITHUB_WORKSPACE"
-          zip -qr "$ASSET" . \\
-            -x './.git/*' './.github/*' './.env' './.env.*' \\
-               './writable/cache/*' './writable/logs/*' './writable/session/*' './writable/uploads/*' \\
+          zip -qr "$ASSET" . \
+            -x './.git/*' './.github/*' './.env' './.env.*' \
+               './writable/cache/*' './writable/logs/*' './writable/session/*' './writable/uploads/*' \
                './public/uploads/*' './vendor/bin/*'
           test -s "$ASSET"
           sha256sum "$ASSET" > "$ASSET.sha256"
