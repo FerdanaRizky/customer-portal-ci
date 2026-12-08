@@ -110,7 +110,7 @@ class SetupController extends BaseController
 
         return view('setup/initial_superadmin', [
             'setupChecks' => $checks,
-            'canCreateAdmin' => count(array_filter($checks, static fn ($check) => ! $check['ok'] && ! $check['manual'])) === 0
+            'canCreateAdmin' => count(array_filter($checks, static fn ($check) => ! $check['ok'])) === 0
                 && is_file(ROOTPATH . 'vendor/autoload.php')
                 && extension_loaded('mysqli')
                 && strlen((string) env('encryption.key', '')) >= 32,
