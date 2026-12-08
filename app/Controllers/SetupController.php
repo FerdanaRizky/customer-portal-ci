@@ -108,7 +108,14 @@ class SetupController extends BaseController
             // Tetap tampilkan halaman diagnostik agar masalah DB dapat dijelaskan.
         }
 
+        $needsConfiguration = trim((string) env('app.baseURL', '')) === ''
+            || trim((string) env('database.default.database', '')) === ''
+            || trim((string) env('database.default.username', '')) === ''
+            || strlen((string) env('encryption.key', '')) < 32
+            || trim((string) env('gowa.baseURL', '')) === '';
+
         return view('setup/initial_superadmin', [
+            'needsConfiguration' => $needsConfiguration,
             'setupChecks' => $checks,
             'canCreateAdmin' => count(array_filter($checks, static fn ($check) => ! $check['ok'])) === 0
                 && is_file(ROOTPATH . 'vendor/autoload.php')
@@ -145,6 +152,116 @@ class SetupController extends BaseController
 
         return redirect()->to(site_url('setup'))
             ->with('success', 'Proses migrasi selesai. Muat ulang halaman untuk memeriksa status komponen.');
+    }
+
+
+    /**
+     * Configure the application from the browser after validating MySQL and GOWA.
+     */
+    public function configure()
+    {
+        if (! extension_loaded('mysqli') || ! extension_loaded('curl')) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Ekstensi mysqli dan curl harus diaktifkan melalui aaPanel terlebih dahulu.');
+        }
+
+        $baseUrl = rtrim(trim((string) $this->request->getPost('base_url')), '/') . '/';
+        $dbHost = trim((string) $this->request->getPost('db_host'));
+        $dbPort = (int) $this->request->getPost('db_port');
+        $dbName = trim((string) $this->request->getPost('db_name'));
+        $dbUser = trim((string) $this->request->getPost('db_user'));
+        $dbPass = (string) $this->request->getPost('db_pass');
+        $gowaUrl = rtrim(trim((string) $this->request->getPost('gowa_url')), '/');
+        $gowaUser = trim((string) $this->request->getPost('gowa_user'));
+        $gowaPass = (string) $this->request->getPost('gowa_pass');
+        $gowaDevice = trim((string) $this->request->getPost('gowa_device'));
+        $loginPath = trim((string) $this->request->getPost('admin_login_path'));
+
+        $baseParts = parse_url($baseUrl);
+        $gowaParts = parse_url($gowaUrl);
+        if (! is_array($baseParts) || ! in_array(strtolower((string) ($baseParts['scheme'] ?? '')), ['https', 'http'], true) || empty($baseParts['host'])) {
+            return redirect()->back()->withInput()->with('setup_error', 'URL aplikasi tidak valid. Gunakan alamat domain lengkap.');
+        }
+        if ($dbHost === '' || $dbName === '' || $dbUser === '' || $dbPass === '' || $dbPort < 1 || $dbPort > 65535) {
+            return redirect()->back()->withInput()->with('setup_error', 'Seluruh kolom database wajib diisi dan port harus valid.');
+        }
+        if (! is_array($gowaParts) || ! in_array(strtolower((string) ($gowaParts['scheme'] ?? '')), ['https', 'http'], true) || empty($gowaParts['host']) || $gowaUser === '' || $gowaPass === '' || ! preg_match('/^[A-Za-z0-9._-]{1,64}$/', $gowaDevice) || str_contains($gowaUser, ':')) {
+            return redirect()->back()->withInput()->with('setup_error', 'URL, Basic Auth, dan Device ID GOWA harus diisi dengan format yang benar.');
+        }
+        if ($loginPath === '') {
+            $loginPath = 'panel-' . bin2hex(random_bytes(8));
+        }
+        if (! preg_match('/^[A-Za-z0-9_-]{12,64}$/', $loginPath)) {
+            return redirect()->back()->withInput()->with('setup_error', 'Path login admin harus 12–64 karakter.');
+        }
+
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $mysqli = @new \\mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
+        if ($mysqli->connect_errno) {
+            log_message('error', 'Setup DB validation failed: {code}', ['code' => $mysqli->connect_errno]);
+            return redirect()->back()->withInput()->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
+        }
+        $mysqli->close();
+
+        $ch = curl_init($gowaUrl . '/devices/' . rawurlencode($gowaDevice) . '/status');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_USERPWD => $gowaUser . ':' . $gowaPass,
+            CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
+            CURLOPT_HTTPHEADER => ['Accept: application/json', 'X-Device-Id: ' . $gowaDevice],
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $gowaBody = curl_exec($ch);
+        $gowaHttp = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        $gowaData = is_string($gowaBody) ? json_decode($gowaBody, true) : null;
+        $gowaStatus = is_array($gowaData) && is_array($gowaData['results'] ?? null) ? $gowaData['results'] : $gowaData;
+        $gowaLoggedIn = is_array($gowaStatus) && filter_var($gowaStatus['is_logged_in'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if ($gowaHttp < 200 || $gowaHttp >= 300 || ! $gowaLoggedIn) {
+            return redirect()->back()->withInput()->with('setup_error', 'GOWA belum berhasil diverifikasi atau device belum login. Periksa URL, Basic Auth, Device ID, dan status sesi WhatsApp.');
+        }
+
+        $quote = static fn (string $value): string => "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $value) . "'";
+        $envContent = implode(PHP_EOL, [
+            'CI_ENVIRONMENT = production',
+            'app.baseURL = ' . $quote($baseUrl),
+            'app.forceGlobalSecureRequests = true',
+            'admin.loginPath = ' . $quote($loginPath),
+            'encryption.key = ' . $quote(bin2hex(random_bytes(32))),
+            'database.default.hostname = ' . $quote($dbHost),
+            'database.default.database = ' . $quote($dbName),
+            'database.default.username = ' . $quote($dbUser),
+            'database.default.password = ' . $quote($dbPass),
+            'database.default.DBDriver = MySQLi',
+            'database.default.port = ' . $dbPort,
+            'gowa.baseURL = ' . $quote($gowaUrl),
+            'gowa.username = ' . $quote($gowaUser),
+            'gowa.password = ' . $quote($gowaPass),
+            'gowa.deviceId = ' . $quote($gowaDevice),
+            '',
+        ]);
+
+        $envPath = ROOTPATH . '.env';
+        if (! is_writable(ROOTPATH) && (! is_file($envPath) || ! is_writable($envPath))) {
+            return redirect()->back()->withInput()->with('setup_error', 'PHP-FPM tidak memiliki izin menulis file konfigurasi. Atur permission melalui aaPanel.');
+        }
+        if (is_file($envPath)) {
+            $backup = $envPath . '.backup-' . date('Ymd-His');
+            if (! @copy($envPath, $backup)) {
+                return redirect()->back()->withInput()->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
+            }
+            @chmod($backup, 0600);
+        }
+        $temporary = $envPath . '.setup-' . bin2hex(random_bytes(6));
+        if (file_put_contents($temporary, $envContent, LOCK_EX) === false || ! @rename($temporary, $envPath)) {
+            @unlink($temporary);
+            return redirect()->back()->withInput()->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan izin tulis PHP-FPM tersedia.');
+        }
+        @chmod($envPath, 0640);
+        log_message('info', 'Initial application environment configured through web setup.');
+        return redirect()->to(site_url('setup'))->with('success', 'Konfigurasi berhasil disimpan. Koneksi database dan GOWA tervalidasi. Lanjutkan pemeriksaan dan migrasi database.');
     }
 
     public function create()
