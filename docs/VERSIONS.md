@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.8 — Paket distribusi aaPanel tanpa Composer di server
+
+- **Tanggal rilis:** 9 Desember 2026
+- **Ringkasan:** Menambahkan workflow GitHub Actions untuk membangun paket ZIP rilis dengan dependency Composer produksi di dalam `vendor/`, sehingga server tidak perlu menjalankan Composer atau SSH.
+- **Validasi paket:** Composer manifest, instalasi dependency terkunci, keberadaan `vendor/autoload.php`, dan syntax PHP diperiksa sebelum paket diterbitkan.
+- **Isi paket:** Source aplikasi dan vendor produksi. File `.env`, cache, log, session, uploads, serta direktori `.git` tidak disertakan.
+- **Instalasi:** ZIP diunggah dan diekstrak melalui File Manager aaPanel; website, PHP, ekstensi, database, SSL, dan permission awal tetap disiapkan melalui aaPanel.
+- **Versi aplikasi:** `APP_VERSION=2.2.8`
+
 ## v2.2.7 — Konfigurasi awal melalui web setup
 
 - **Tanggal rilis:** 9 Desember 2026
