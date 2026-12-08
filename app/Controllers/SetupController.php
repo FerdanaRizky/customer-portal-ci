@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Controllers;
+namespace App\Controllers;
 
 class SetupController extends BaseController
 {
@@ -57,7 +57,7 @@ class SetupController extends BaseController
             $dbDetail = $dbOk ? 'Koneksi database berhasil' : $dbDetail;
             $migrationsReady = $dbOk && $db->tableExists('migrations');
             $adminsReady = $dbOk && $db->tableExists('admins');
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Setup database diagnostic failed: {error}', ['error' => $e->getMessage()]);
             $dbDetail = 'Gagal terhubung. Periksa konfigurasi database pada .env dan log aplikasi.';
         }
@@ -104,7 +104,7 @@ class SetupController extends BaseController
             if ($db->tableExists('admins') && $db->table('admins')->countAllResults() > 0) {
                 return redirect()->to($this->adminLoginUrl());
             }
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             // Tetap tampilkan halaman diagnostik agar masalah DB dapat dijelaskan.
         }
 
@@ -137,7 +137,7 @@ class SetupController extends BaseController
         try {
             service('migrations')->latest();
             log_message('info', 'Initial setup migration check completed.');
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Initial setup migration failed: {error}', ['error' => $e->getMessage()]);
             return redirect()->to(site_url('setup'))
                 ->with('setup_error', 'Migrasi gagal. Data tidak dihapus. Periksa log aplikasi dan pastikan user database memiliki izin CREATE, ALTER, INDEX, dan INSERT.');
@@ -159,7 +159,7 @@ class SetupController extends BaseController
         $password = (string) $this->request->getPost('password');
         $passwordConfirmation = (string) $this->request->getPost('password_confirmation');
         $phoneInput = trim((string) $this->request->getPost('whatsapp_phone'));
-        $phone = preg_replace('/\\D+/', '', $phoneInput);
+        $phone = preg_replace('/\D+/', '', $phoneInput);
 
         if (str_starts_with($phone, '0')) {
             $phone = '62' . substr($phone, 1);
@@ -204,7 +204,7 @@ class SetupController extends BaseController
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
             log_message('info', 'Initial superadmin account created.');
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Initial superadmin creation failed: {error}', ['error' => $e->getMessage()]);
             return redirect()->back()->withInput()
                 ->with('setup_error', 'Akun superadmin gagal dibuat. Periksa struktur database dan log aplikasi.');
