@@ -53,11 +53,15 @@ jobs:
           set -Eeuo pipefail
           VERSION="${{ steps.version.outputs.version }}"
           ASSET="$RUNNER_TEMP/customer-portal-${VERSION}-aapanel.zip"
+          STAGE="$RUNNER_TEMP/customer-portal-package"
+          mkdir -p "$STAGE"
           cd "$GITHUB_WORKSPACE"
-          zip -qr "$ASSET" . \
-            -x './.git/*' './.github/*' './.env' './.env.*' \
-               './writable/cache/*' './writable/logs/*' './writable/session/*' './writable/uploads/*' \
-               './public/uploads/*' './vendor/bin/*'
+          git archive HEAD | tar -x -C "$STAGE"
+          cp -a vendor "$STAGE/vendor"
+          find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
+          find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
+          cd "$STAGE"
+          zip -qr "$ASSET" .
           test -s "$ASSET"
           sha256sum "$ASSET" > "$ASSET.sha256"
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
