@@ -44,6 +44,26 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <div class="alert"><?= esc($error) ?></div>
 <?php endforeach; ?>
 
+<?php if (session()->getFlashdata('success')): ?>
+<div class="alert" style="border-color:#287b61;background:#15392f;color:#c9ffeb"><?= esc(session()->getFlashdata('success')) ?></div>
+<?php endif; ?>
+
+<section style="margin:0 0 24px;padding:16px;border:1px solid #30435F;border-radius:12px;background:#0A1120">
+<h2 style="margin:0 0 12px;font-size:16px">Pemeriksaan instalasi</h2>
+<p style="margin:0 0 14px;color:#91A9CB;font-size:12px;line-height:1.5">Halaman ini memeriksa komponen aplikasi dan database. Password maupun isi rahasia .env tidak pernah ditampilkan.</p>
+<?php foreach (($setupChecks ?? []) as $check): ?>
+<div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid #223252;font-size:12px">
+<div><strong><?= esc($check['label']) ?></strong><div style="margin-top:4px;color:#91A9CB"><?= esc($check['detail']) ?></div></div>
+<span style="flex:none;color:<?= $check['ok'] ? '#4ade80' : '#fbbf24' ?>;font-weight:800"><?= $check['ok'] ? 'SIAP' : 'PERLU' ?></span>
+</div>
+<?php endforeach; ?>
+<form method="post" action="<?= site_url('setup/repair') ?>" style="margin-top:14px">
+<?= csrf_field() ?>
+<button type="submit" style="width:100%;height:46px;border:1px solid #3477A8;border-radius:10px;background:#163b59;color:#e7f4ff;font-weight:700;cursor:pointer">Periksa & Jalankan Migrasi Database</button>
+</form>
+<p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Jika ekstensi PHP atau Composer belum tersedia, instal melalui aaPanel atau jalankan install.sh dari terminal server. PHP-FPM dan izin sistem operasi tidak dapat dipasang dengan aman dari browser.</p>
+</section>
+
 <form method="post" action="<?= site_url('setup') ?>" autocomplete="off">
 <?= csrf_field() ?>
 <div class="field">
