@@ -195,7 +195,7 @@ class SetupController extends BaseController
         }
 
         mysqli_report(MYSQLI_REPORT_OFF);
-        $mysqli = @new \\mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
+        $mysqli = @new \mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
         if ($mysqli->connect_errno) {
             log_message('error', 'Setup DB validation failed: {code}', ['code' => $mysqli->connect_errno]);
             return redirect()->back()->withInput()->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
