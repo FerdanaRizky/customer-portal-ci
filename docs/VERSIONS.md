@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.9 — Panduan instalasi utama tanpa SSH
+
+- **Tanggal:** 9 Desember 2026
+- **Perubahan:** README mengutamakan paket ZIP GitHub Releases, upload dan ekstraksi melalui aaPanel, serta konfigurasi `/setup` di browser.
+- **Dokumentasi:** Metode `git clone` dan `bash install.sh` tetap tersedia sebagai alternatif manual; persyaratan PHP disesuaikan dengan PHP 8.3+.
+- **Versi aplikasi:** `APP_VERSION=2.2.9`
+
+
 ## v2.2.8 — Paket distribusi aaPanel tanpa Composer di server
 
 - **Tanggal rilis:** 9 Desember 2026
