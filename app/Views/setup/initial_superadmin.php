@@ -48,6 +48,31 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <div class="alert" style="border-color:#287b61;background:#15392f;color:#c9ffeb"><?= esc(session()->getFlashdata('success')) ?></div>
 <?php endif; ?>
 
+
+<?php if (! empty($needsConfiguration)): ?>
+<section style="margin:0 0 24px;padding:18px;border:1px solid #3477A8;border-radius:12px;background:#0A1120">
+<h2 style="margin:0 0 8px;font-size:17px">Langkah 1 — Konfigurasi aplikasi</h2>
+<p style="margin:0 0 16px;color:#91A9CB;font-size:12px;line-height:1.6">Isi database yang sudah dibuat di aaPanel dan kredensial GOWA. Sistem menguji koneksi sebelum menyimpan .env.</p>
+<form method="post" action="<?= site_url('setup/configure') ?>" autocomplete="off">
+<?= csrf_field() ?>
+<div class="field"><label for="base_url">URL aplikasi *</label><input id="base_url" name="base_url" type="url" placeholder="https://portal.domainanda.com" required></div>
+<h3 style="font-size:14px">Database MySQL</h3>
+<div class="field"><label for="db_host">Host *</label><input id="db_host" name="db_host" value="localhost" required></div>
+<div class="field"><label for="db_port">Port *</label><input id="db_port" name="db_port" type="number" min="1" max="65535" value="3306" required></div>
+<div class="field"><label for="db_name">Nama database *</label><input id="db_name" name="db_name" required></div>
+<div class="field"><label for="db_user">Username database *</label><input id="db_user" name="db_user" required></div>
+<div class="field"><label for="db_pass">Password database *</label><input id="db_pass" name="db_pass" type="password" autocomplete="new-password" required></div>
+<h3 style="font-size:14px">WhatsApp Gateway (GOWA)</h3>
+<div class="field"><label for="gowa_url">URL GOWA *</label><input id="gowa_url" name="gowa_url" type="url" placeholder="https://wa.domainanda.com" required></div>
+<div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" required></div>
+<div class="field"><label for="gowa_pass">Password Basic Auth *</label><input id="gowa_pass" name="gowa_pass" type="password" autocomplete="new-password" required></div>
+<div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" required></div>
+<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" placeholder="Kosongkan untuk dibuat otomatis"><small>12–64 karakter. Simpan URL login yang dibuat.</small></div>
+<button type="submit">Uji Koneksi & Simpan Konfigurasi</button>
+</form>
+</section>
+<?php endif; ?>
+
 <section style="margin:0 0 24px;padding:16px;border:1px solid #30435F;border-radius:12px;background:#0A1120">
 <h2 style="margin:0 0 12px;font-size:16px">Pemeriksaan instalasi</h2>
 <p style="margin:0 0 14px;color:#91A9CB;font-size:12px;line-height:1.5">Halaman ini memeriksa komponen aplikasi dan database. Password maupun isi rahasia .env tidak pernah ditampilkan.</p>
