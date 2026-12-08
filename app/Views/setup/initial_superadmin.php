@@ -93,6 +93,7 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <div class="alert">Akun superadmin belum dapat dibuat. Selesaikan pemeriksaan komponen dan jalankan migrasi database di atas, lalu muat ulang halaman ini.</div>
 <?php endif; ?>
 
+<?php if (empty($needsConfiguration) && ! empty($canCreateAdmin)): ?>
 <form method="post" action="<?= site_url('setup') ?>" autocomplete="off">
 <?= csrf_field() ?>
 <div class="field">
@@ -125,6 +126,9 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 </div>
 <button type="submit" <?= empty($canCreateAdmin) ? 'disabled style="opacity:.45;cursor:not-allowed"' : '' ?>>Buat Akun Superadmin</button>
 </form>
+<?php elseif (empty($needsConfiguration)): ?>
+<div class="alert">Selesaikan seluruh pemeriksaan instalasi dan migrasi database sebelum membuat akun superadmin.</div>
+<?php endif; ?>
 <script>
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
     toggle.addEventListener('click', () => {
