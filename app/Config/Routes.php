@@ -10,6 +10,7 @@ $routes->get('/', 'PortalController::index');
 $routes->get('login', 'PortalController::index');
 $routes->get('setup', 'SetupController::index');
 $routes->post('setup', 'SetupController::create');
+$routes->post('setup/repair', 'SetupController::repair');
 $routes->get('auth', 'Api\\AuthController::showLoginWithToken');
 $routes->post('auth', 'Api\\AuthController::loginWithToken');
 // URL login admin dibuat unik saat instalasi dan disimpan di .env.
