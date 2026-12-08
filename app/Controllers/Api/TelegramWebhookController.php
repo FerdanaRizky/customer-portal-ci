@@ -109,6 +109,16 @@ final class TelegramWebhookController extends BaseController
             // Telegram can retry a failed update instead of silently dropping it.
             return $this->response->setStatusCode(500)->setBody('processing failed');
         }
+        // Record the latest update that was processed without an exception.
+        // This lets Monitoring distinguish an old Telegram delivery error from
+        // a webhook that has since recovered.
+        try {
+            $store->set('telegram_webhook_last_success_at', (string) time());
+        } catch (\\Throwable $e) {
+            log_message('warning', 'Unable to record Telegram webhook success timestamp: {error}', [
+                'error' => $e->getMessage(),
+            ]);
+        }
         return $this->response->setStatusCode(200)->setBody('ok');
     }
 
