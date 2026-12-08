@@ -1,0 +1,77 @@
+name: Build Web Installer Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build PHP package with Composer dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Read application version
+        id: version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          VERSION="$(sed -nE "s/.*APP_VERSION', '([^']+)'.*/\\1/p" app/Config/Constants.php | head -n1)"
+          [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || { echo "APP_VERSION is invalid"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, ctype, fileinfo, intl, mbstring, mysqli, openssl
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate and install production dependencies
+        run: |
+          set -Eeuo pipefail
+          composer validate --strict
+          composer install --no-dev --no-interaction --prefer-dist --no-progress --no-ansi --optimize-autoloader
+          test -s vendor/autoload.php
+          php -l scripts/patch-codeigniter-dotenv.php
+
+      - name: Check application PHP syntax
+        run: |
+          set -Eeuo pipefail
+          find app public -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          php -l spark
+
+      - name: Build aaPanel web-install package
+        id: package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          ASSET="$RUNNER_TEMP/customer-portal-${VERSION}-aapanel.zip"
+          cd "$GITHUB_WORKSPACE"
+          zip -qr "$ASSET" . \\
+            -x './.git/*' './.github/*' './.env' './.env.*' \\
+               './writable/cache/*' './writable/logs/*' './writable/session/*' './writable/uploads/*' \\
+               './public/uploads/*' './vendor/bin/*'
+          test -s "$ASSET"
+          sha256sum "$ASSET" > "$ASSET.sha256"
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          echo "checksum=$ASSET.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          TAG="${{ steps.version.outputs.tag }}"
+          VERSION="${{ steps.version.outputs.version }}"
+          gh release create "$TAG" \
+            "${{ steps.package.outputs.asset }}" \
+            "${{ steps.package.outputs.checksum }}" \
+            --title "Customer Portal $VERSION — aaPanel Web Installer" \
+            --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/). Upload ZIP melalui File Manager aaPanel, ekstrak ke folder aplikasi, arahkan Document Root ke public/, lalu buka /setup. File .env, data writable, dan uploads tidak disertakan. Persyaratan PHP dan database tetap harus disiapkan melalui aaPanel."
