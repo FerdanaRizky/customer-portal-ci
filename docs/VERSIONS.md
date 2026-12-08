@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.7 — Konfigurasi awal melalui web setup
+
+- **Tanggal rilis:** 9 Desember 2026
+- **Ringkasan:** Wizard `/setup` menerima URL aplikasi, kredensial MySQL, dan konfigurasi GOWA melalui browser. Koneksi database dan status device GOWA diuji sebelum file `.env` dibuat.
+- **Keamanan:** Encryption key dibuat otomatis; `.env` ditulis atomik, permission dibatasi, dan file konfigurasi lama dicadangkan. Browser tidak menjalankan shell atau Composer.
+- **Prasyarat:** Website/PHP dan ekstensi PHP, database beserta user, serta `vendor/autoload.php` harus tersedia dari aaPanel/paket aplikasi.
+- **Versi aplikasi:** `APP_VERSION=2.2.7`
+
 ## v2.2.6 — Wizard pemeriksaan instalasi pertama
 
 - **Tanggal rilis:** 9 Desember 2026
