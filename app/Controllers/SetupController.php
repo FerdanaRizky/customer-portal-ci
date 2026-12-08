@@ -49,18 +49,26 @@ class SetupController extends BaseController
         $dbOk = false;
         $dbDetail = 'Koneksi database belum berhasil';
         $migrationsReady = false;
+        $adminsReady = false;
         try {
             $db = db_connect();
             $db->initialize();
             $dbOk = $db->connID !== false;
             $dbDetail = $dbOk ? 'Koneksi database berhasil' : $dbDetail;
             $migrationsReady = $dbOk && $db->tableExists('migrations');
+            $adminsReady = $dbOk && $db->tableExists('admins');
         } catch (\\Throwable $e) {
             log_message('error', 'Setup database diagnostic failed: {error}', ['error' => $e->getMessage()]);
             $dbDetail = 'Gagal terhubung. Periksa konfigurasi database pada .env dan log aplikasi.';
         }
 
         $checks[] = ['label' => 'Koneksi MySQL', 'ok' => $dbOk, 'detail' => $dbDetail, 'manual' => true];
+        $checks[] = [
+            'label' => 'Tabel admins',
+            'ok' => $adminsReady,
+            'detail' => $adminsReady ? 'Tabel akun admin tersedia' : 'Struktur akun admin belum tersedia',
+            'manual' => false,
+        ];
         $checks[] = [
             'label' => 'Tabel pencatatan migrasi',
             'ok' => $migrationsReady,
