@@ -10,8 +10,8 @@ Dokumen ini menjelaskan pemasangan dari nol pada **domain baru** maupun **server
 
 ### Teknologi
 
-- PHP 8.1 atau lebih baru (disarankan PHP 8.2+).
-- CodeIgniter 4 melalui Composer.
+- PHP 8.3 atau lebih baru (disarankan PHP 8.4).
+- CodeIgniter 4; paket ZIP rilis sudah menyertakan dependency Composer produksi.
 - MySQL/MariaDB untuk data aplikasi.
 - GenieACS NBI melalui HTTP API.
 - WhatsApp menggunakan instance GOWA yang sudah berjalan.
@@ -32,195 +32,74 @@ Dokumen ini menjelaskan pemasangan dari nol pada **domain baru** maupun **server
 
 ---
 
-## 2. Persyaratan server
+## 2. Persyaratan instalasi (aaPanel tanpa SSH)
 
-### Sistem operasi dan layanan
+- Domain sudah mengarah ke server dan website sudah dibuat melalui **aaPanel → Website**.
+- PHP **8.3 atau lebih baru** (disarankan 8.4), dengan ekstensi `curl`, `ctype`, `fileinfo`, `intl`, `mbstring`, `mysqli`, dan `openssl` aktif pada PHP website.
+- MySQL/MariaDB, database dan user khusus aplikasi (dibuat dari **aaPanel → Database**).
+- SSL/HTTPS aktif.
+- Layanan WhatsApp GOWA sudah berjalan, kredensial Basic Auth tersedia, dan device yang akan dipakai sudah login.
+- GenieACS NBI sudah tersedia untuk dikonfigurasi dari panel admin setelah instalasi.
 
-Disarankan:
+**Tidak perlu SSH, Git, Composer, Node.js, atau Docker untuk memasang Customer Portal dari paket ZIP rilis.** Pengaturan website, PHP, ekstensi, database, SSL, dan izin file awal tetap dilakukan melalui antarmuka aaPanel. Wizard web tidak menginstal atau mengubah layanan server.
 
-- Ubuntu 22.04 LTS atau Ubuntu 24.04 LTS.
-- aaPanel dengan Nginx dan PHP-FPM, atau server Nginx/Apache yang dikelola sendiri.
-- MySQL 5.7+/MariaDB yang kompatibel dengan driver MySQLi.
-- Composer 2.
-- Git.
-- DNS domain sudah diarahkan ke alamat IP server.
+## 3. Instalasi utama: ZIP rilis melalui aaPanel (tanpa SSH)
 
-### PHP
+### 3.1 Unduh paket aplikasi
 
-Pilih PHP 8.2 atau lebih baru bila tersedia. Source project menetapkan PHP minimal 8.1; versi PHP CLI dan PHP-FPM website harus sama agar ekstensi dan perilaku aplikasi konsisten.
+1. Buka [GitHub Releases](https://github.com/FerdanaRizky/customer-portal-ci/releases).
+2. Unduh paket `customer-portal-X.Y.Z-aapanel.zip` untuk versi yang ingin dipasang.
+3. Jika paket belum tersedia, buka [GitHub Actions](https://github.com/FerdanaRizky/customer-portal-ci/actions), jalankan workflow **Build Web Installer Release** secara manual, tunggu hingga berhasil, lalu kembali ke Releases.
+4. Paket rilis sudah memuat folder `vendor/`, sehingga **Composer tidak diperlukan pada server**.
 
-Ekstensi PHP yang harus aktif:
+**Catatan:** ZIP hanya tersedia setelah workflow build berhasil. Jangan mengunduh ZIP source otomatis GitHub sebagai pengganti paket rilis, karena ZIP source biasa tidak menyertakan `vendor/`.
 
-- `curl`
-- `fileinfo`
-- `intl`
-- `json`
-- `mbstring`
-- `mysqli`
-- `openssl`
+### 3.2 Buat website dan database
 
-Aktifkan ekstensi pada **PHP CLI dan PHP website/PHP-FPM**. Pada aaPanel, periksa versi PHP website dan menu ekstensi PHP. Jangan hanya mengaktifkan ekstensi pada versi PHP yang tidak digunakan website.
+1. Arahkan DNS domain/subdomain ke IP server.
+2. Di **aaPanel → Website → Add site**, buat website, misalnya `portal.domainanda.com`.
+3. Pilih PHP 8.3 atau lebih baru dan aktifkan ekstensi yang tercantum pada persyaratan.
+4. Aktifkan SSL dan pastikan HTTPS berfungsi.
+5. Di **aaPanel → Database**, buat database, username, dan password khusus Customer Portal. Simpan informasi ini untuk wizard setup. Jangan gunakan akun MySQL root.
 
-Periksa PHP CLI:
+### 3.3 Upload dan ekstrak ZIP
 
-```bash
-php -v
-php --ini
-php -m | grep -Ei 'curl|fileinfo|intl|json|mbstring|mysqli|openssl'
-```
+1. Buka **aaPanel → Files / File Manager**.
+2. Masuk ke folder website, contoh `/www/wwwroot/portal.domainanda.com`.
+3. Upload paket `customer-portal-X.Y.Z-aapanel.zip`, lalu ekstrak **isi paket** ke folder aplikasi tersebut.
+4. Pastikan pada root aplikasi terdapat `app/`, `public/`, `writable/`, `vendor/`, dan `spark`. Jangan sampai seluruh isi berada dalam satu subfolder tambahan.
+5. Pada pengaturan website aaPanel, ubah **Document Root** menjadi `/www/wwwroot/portal.domainanda.com/public`.
+6. Pastikan aturan rewrite CodeIgniter mengarahkan URL yang bukan file/folder ke `/index.php?$query_string`.
+7. Melalui aaPanel, pastikan PHP-FPM dapat membaca source dan menulis `.env`, `writable/`, serta `public/uploads/`. Jika open_basedir aktif, izinkan root aplikasi dan `/tmp`.
 
-Jika aaPanel memiliki beberapa versi PHP, tentukan binary yang sesuai. Contoh PHP 8.4:
+**Keamanan:** Jangan mengarahkan Document Root ke root repository. Folder `app/`, `vendor/`, `writable/`, dan file `.env` tidak boleh diakses langsung dari internet.
 
-```bash
-/www/server/php/84/bin/php -v
-/www/server/php/84/bin/php -m
-```
+### 3.4 Selesaikan konfigurasi melalui browser
 
-Composer harus dapat dijalankan dari terminal:
+1. Buka `https://portal.domainanda.com/setup`.
+2. Isi URL aplikasi, host/port/nama database, username dan password database.
+3. Isi URL GOWA, Basic Auth, dan Device ID WhatsApp yang sudah terhubung.
+4. Simpan konfigurasi setelah uji koneksi database dan GOWA berhasil. Wizard membuat `.env` dan encryption key.
+5. Jalankan **migrasi database** dari halaman setup.
+6. Setelah pemeriksaan persyaratan berhasil, buat akun **Superadmin pertama**.
+7. Login ke panel admin, kemudian atur koneksi GenieACS dan uji OTP WhatsApp.
 
-```bash
-composer --version
-git --version
-```
+Jika muncul HTTP 500, periksa **aaPanel → Website → Logs** dan pengaturan PHP. Penyebab umum: `vendor/` tidak ada, ekstensi belum aktif, Document Root salah, atau izin tulis belum sesuai.
 
-### Layanan eksternal yang dibutuhkan
+Panduan tambahan: [docs/WEB-INSTALL.md](docs/WEB-INSTALL.md).
 
-Siapkan sebelum instalasi:
+## 4. Alternatif instalasi manual (SSH, untuk administrator server)
 
-1. GenieACS.
-2. WA Gateway, sara pakai repo ini https://github.com/aldinokemal/go-whatsapp-web-multidevice agar langsung menyesuaikan konfig.
-3. Username dan password Basic Auth GOWA.
-4. ID device GOWA yang akan dipakai Customer Portal. Device dipilih dari menu WhatsApp setelah konfigurasi tersimpan.
-
-Pastikan firewall mengizinkan koneksi **keluar** dari server Customer Portal menuju GenieACS NBI dan GOWA. Jangan membuka MySQL atau GenieACS NBI ke internet publik tanpa pembatasan akses.
-
----
-
-## 3. Persiapan domain dan database
-
-Contoh nilai pada panduan ini (ganti sesuai server):
-
-| Pengaturan | Contoh |
-|---|---|
-| Domain | `portal.domainanda.com` |
-| Folder aplikasi | `/www/wwwroot/portal.domainanda.com` |
-| Document root | `/www/wwwroot/portal.domainanda.com/public` |
-| Database | `customer_portal` |
-| User database | `customer_portal_user` |
-| Database host | `localhost` |
-| HTTPS | Aktif |
-
-### 3.1 Arahkan DNS
-
-Buat record DNS domain atau subdomain:
-
-- Type: `A`
-- Name/Host: `portal` (atau nama subdomain yang digunakan)
-- Value: IP publik server
-- Proxy/CDN: boleh digunakan jika konfigurasi SSL dan akses API sudah sesuai.
-
-Tunggu sampai DNS mengarah ke server yang benar.
-
-### 3.2 Buat website di aaPanel
-
-1. Masuk aaPanel.
-2. Buka **Website → Add site**.
-3. Masukkan domain, misalnya `portal.domainanda.com`.
-4. Pilih PHP 8.2/8.3/8.4 yang sudah memiliki ekstensi wajib.
-5. Buat website dan catat folder root yang dibuat aaPanel.
-6. Aktifkan SSL pada website dan pastikan HTTPS dapat diakses.
-
-Buat website terlebih dahulu sebelum menjalankan installer. Installer akan mencoba menemukan file virtual host Nginx aaPanel berdasarkan nama domain.
-
-### 3.3 Buat database MySQL
-
-Di aaPanel:
-
-1. Buka **Database → Add database**.
-2. Buat database, username, dan password khusus Customer Portal.
-3. Host database umumnya `localhost`.
-4. Berikan user tersebut hak akses penuh ke database Customer Portal saja.
-5. Simpan nama database, username, dan password untuk dimasukkan ke installer.
-
-Jangan memakai database aplikasi lain. Jangan memakai user MySQL root untuk koneksi aplikasi.
-
----
-
-## 4. Instalasi otomatis (direkomendasikan untuk aaPanel)
-
-Installer `install.sh` berada di root repository. Installer ini memeriksa PHP CLI dan ekstensi, memvalidasi koneksi MySQL, membuat file `.env`, memasang dependency Composer, menyiapkan folder writable, mengatur `open_basedir` pada `public/.user.ini`, mencoba menyesuaikan virtual host Nginx aaPanel, lalu menjalankan migrasi database.
-
-### 4.1 Clone repository
-
-Masuk SSH sebagai root:
+Metode ini **opsional**. Gunakan hanya jika ingin memasang langsung dari source GitHub dan mengelola server melalui terminal. Paket ZIP rilis dan wizard web pada bagian 3 tetap merupakan metode utama.
 
 ```bash
 cd /www/wwwroot
-git clone https://github.com/FerdanaRizky/customer-portal-ci.git nama-domain-anda
-cd nama-domain-anda
+git clone https://github.com/FerdanaRizky/customer-portal-ci.git portal.domainanda.com
+cd portal.domainanda.com
 bash install.sh
 ```
 
-Ganti `portal.domainanda.com` dengan domain/folder aplikasi yang sebenarnya.
-
-Pastikan folder yang digunakan benar:
-
-```bash
-pwd
-ls -la
-```
-
-Di root aplikasi harus terlihat antara lain `app/`, `public/`, `writable/`, `composer.json`, `spark`, dan `install.sh`.
-
-### 4.2 Jalankan installer
-
-```bash
-bash install.sh
-```
-
-Installer harus dijalankan sebagai root karena perlu memeriksa dan menyesuaikan permission serta konfigurasi virtual host aaPanel.
-
-Installer akan meminta:
-
-1. Domain aplikasi, tanpa `https://` (contoh `portal.domainanda.com`).
-2. Host database (umumnya `localhost`).
-3. Nama database.
-4. Username database.
-5. Password database (diketik secara tersembunyi).
-
-Installer akan menguji koneksi database sebelum membuat `.env`. Jika validasi gagal, periksa kembali host, nama database, username, password, port, dan hak akses user MySQL.
-
-Jika PHP CLI tidak ditemukan atau versi yang dipilih tidak sesuai, jalankan dengan binary PHP yang benar. Contoh:
-
-```bash
-PHP_BIN=/www/server/php/84/bin/php bash install.sh
-```
-
-Jika Composer tidak ditemukan pada PATH, tentukan binary Composer:
-
-```bash
-PHP_BIN=/www/server/php/84/bin/php COMPOSER_BIN=/usr/bin/composer bash install.sh
-```
-
-Sesuaikan lokasi binary dengan hasil pemeriksaan server.
-
-### 4.3 Proses yang dilakukan installer
-
-Installer menjalankan proses berikut:
-
-- Memeriksa struktur repository dan template error CodeIgniter.
-- Memeriksa PHP minimal 8.1 dan ekstensi `curl`, `fileinfo`, `intl`, `json`, `mbstring`, `mysqli`, serta `openssl`.
-- Memvalidasi koneksi database melalui PHP CLI.
-- Membuat `.env` berisi environment production, URL HTTPS, encryption key acak, dan koneksi MySQL.
-- Menjalankan `composer install --no-dev --optimize-autoloader`.
-- Membuat folder cache, log, session, dan upload di `writable/`.
-- Menulis konfigurasi `open_basedir` pada `public/.user.ini` agar mencakup seluruh direktori aplikasi dan `/tmp`.
-- Jika virtual host Nginx aaPanel sudah tersedia, mencoba mengatur document root ke folder `public` dan aturan rewrite CodeIgniter. File virtual host dicadangkan sebelum perubahan.
-- Menjalankan `php spark migrate --no-interaction`.
-
-Installer **tidak** membuat akun superadmin, tidak memasang GenieACS/GOWA, dan tidak menghubungkan device WhatsApp. Langkah tersebut dilakukan setelah instalasi melalui browser dan panel admin.
-
-> Installer menolak berjalan jika file `.env` sudah ada. Ini untuk mencegah konfigurasi lama tertimpa. Jika instalasi perlu diulang, cadangkan dan periksa `.env` terlebih dahulu; jangan menghapusnya tanpa memahami konfigurasi yang tersimpan.
+Installer CLI memerlukan PHP dan Composer yang sesuai serta dapat mengatur `.env`, permission, web server, dan migrasi. **Jangan jalankan installer CLI pada instalasi yang sudah dikonfigurasi melalui `/setup`**, dan jangan menimpa file `.env` atau database lama.
 
 ---
 
@@ -304,9 +183,9 @@ Jika aaPanel mengaktifkan pembatasan `open_basedir` di tingkat website/PHP-FPM, 
 
 ## 7. Buat akun superadmin pertama
 
-Setelah installer selesai:
+Setelah konfigurasi database dan migrasi melalui `/setup` selesai:
 
-1. Pastikan website sudah menggunakan HTTPS.
+1. Pastikan website sudah menggunakan HTTPS dan wizard `/setup` sudah menyelesaikan konfigurasi serta migrasi.
 2. Buka `https://portal.domainanda.com/setup`.
 3. Isi username superadmin (3–80 karakter; huruf, angka, titik, underscore, dan tanda hubung).
 4. Buat password minimal 12 karakter dan konfirmasi password.
@@ -434,7 +313,7 @@ Jika file log belum ada, periksa daftar file di `writable/logs/`. Periksa juga e
 
 ---
 
-## 11. Update aplikasi dari GitHub
+## 11. Update aplikasi dari GitHub (opsional untuk instalasi berbasis Git)
 
 Sebelum update:
 
@@ -475,14 +354,14 @@ Branch `v1.0.0` disiapkan sebagai titik pemulihan. Lakukan pengembangan normal p
 
 ### Kembali ke versi stabil v1.0.0
 
-> Perintah berikut mengembalikan source code dan membuang perubahan lokal yang belum dicadangkan. Backup terlebih dahulu. Perintah ini tidak mengembalikan database ke kondisi lama.
+> Perintah berikut beralih ke snapshot source versi lama dalam mode detached HEAD. Pastikan working tree bersih dan buat backup terlebih dahulu. Perintah ini tidak mengembalikan database ke kondisi lama.
 
 ```bash
 cd /www/wwwroot/portal.domainanda.com
 
 git fetch origin
 git status
-git reset --hard origin/v1.0.0
+git switch --detach origin/v1.0.0
 
 composer install --no-dev --optimize-autoloader
 php spark cache:clear
@@ -522,6 +401,8 @@ Masukkan password saat diminta. Jangan menulis password database langsung pada c
 ---
 
 ## 14. Troubleshooting
+
+Untuk instalasi ZIP melalui aaPanel, periksa log website/PHP dari panel dan pengaturan wizard terlebih dahulu. Contoh perintah terminal berikut hanya untuk instalasi manual yang memiliki akses SSH.
 
 ### A. Installer mengatakan PHP CLI tidak ditemukan
 
