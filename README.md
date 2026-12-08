@@ -2,7 +2,9 @@
 
 Aplikasi Customer Portal berbasis PHP native menggunakan CodeIgniter 4, sebagai pengganti aplikasi Customer Portal Node.js/Docker.
 
-Dokumen ini menjelaskan pemasangan dari nol pada **domain baru** maupun **server Ubuntu/aaPanel baru**, konfigurasi layanan GenieACS dan WhatsApp GOWA, pemeriksaan setelah instalasi, backup, update, dan pemulihan versi.
+**Metode instalasi utama: melalui aaPanel dan browser tanpa SSH.** Gunakan paket ZIP rilis yang sudah menyertakan dependency `vendor/`, unggah melalui File Manager aaPanel, lalu selesaikan konfigurasi melalui halaman `/setup`. Panduan SSH tetap tersedia sebagai metode alternatif untuk administrator server.
+
+Dokumen ini menjelaskan persiapan server, instalasi tanpa SSH, konfigurasi GenieACS dan WhatsApp GOWA, pemeriksaan setelah instalasi, backup, update, dan pemulihan versi.
 
 ---
 
@@ -156,28 +158,29 @@ Untuk Apache, aktifkan `mod_rewrite` dan gunakan aturan rewrite pada `public/.ht
 
 ## 6. Permission dan konfigurasi PHP-FPM
 
-Folder `writable/` harus dapat ditulis oleh user PHP-FPM. Pada instalasi aaPanel, user/group yang umum digunakan adalah `www`. Sesuaikan dengan user worker PHP-FPM server.
+Untuk instalasi ZIP tanpa SSH, pengaturan permission dilakukan melalui **aaPanel → Files / File Manager** dan pengaturan website/PHP. Pastikan:
 
-Contoh untuk aaPanel:
+- User PHP-FPM dapat membaca seluruh source aplikasi dan folder `vendor/`.
+- User PHP-FPM dapat membuat dan menulis file `.env` selama wizard setup dijalankan.
+- Folder `writable/` dan `public/uploads/` dapat ditulis oleh PHP-FPM.
+- Setelah setup selesai, permission `.env` dibatasi agar tidak dapat dibaca pengguna lain.
+- Document Root tetap menunjuk ke folder `public/`, bukan root aplikasi.
+- Jika `open_basedir` aktif, allow-list mencakup root aplikasi dan `/tmp`.
+
+Nama user PHP-FPM pada aaPanel umumnya `www`, tetapi periksa konfigurasi website yang digunakan. Jangan mengubah permission seluruh root aplikasi menjadi writable; cukup berikan hak tulis pada file/folder yang memang diperlukan.
+
+Jika pengaturan PHP atau open_basedir perlu diubah, lakukan melalui panel aaPanel. Restart/reload PHP-FPM dari aaPanel jika perubahan memerlukannya. Langkah ini tidak membutuhkan SSH.
+
+**Alternatif melalui terminal (opsional):** jika administrator memilih metode SSH, contoh perintah untuk folder writable adalah:
 
 ```bash
 cd /www/wwwroot/portal.domainanda.com
-chown -R www:www writable
-find writable -type d -exec chmod 775 {} \;
-find writable -type f -exec chmod 664 {} \;
+chown -R www:www writable public/uploads
+find writable public/uploads -type d -exec chmod 775 {} \\;
+find writable public/uploads -type f -exec chmod 664 {} \\;
 ```
 
-File `.env` berisi password database dan encryption key. Batasi permission file tersebut. Installer mengatur permission berdasarkan group `www` bila group tersebut tersedia.
-
-Periksa `public/.user.ini`:
-
-```bash
-cat public/.user.ini
-```
-
-Pastikan `open_basedir` mengizinkan direktori root aplikasi dan `/tmp`, bukan hanya folder `public`. Pastikan PHP-FPM mengizinkan pembacaan `.user.ini` (`user_ini.filename` tidak dinonaktifkan). Setelah mengubah konfigurasi PHP, reload/restart PHP-FPM dari aaPanel.
-
-Jika aaPanel mengaktifkan pembatasan `open_basedir` di tingkat website/PHP-FPM, sesuaikan juga pembatasan tersebut. Pengaturan server yang lebih ketat dapat mengalahkan atau membatasi konfigurasi aplikasi.
+File `.env` berisi password database dan encryption key. Jangan pernah meletakkannya di dalam folder `public/`, mengunggahnya ke GitHub, atau membagikannya melalui chat.
 
 ---
 
