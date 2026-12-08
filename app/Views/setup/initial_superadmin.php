@@ -64,6 +64,10 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Jika ekstensi PHP atau Composer belum tersedia, instal melalui aaPanel atau jalankan install.sh dari terminal server. PHP-FPM dan izin sistem operasi tidak dapat dipasang dengan aman dari browser.</p>
 </section>
 
+<?php if (empty($canCreateAdmin)): ?>
+<div class="alert">Akun superadmin belum dapat dibuat. Selesaikan pemeriksaan komponen dan jalankan migrasi database di atas, lalu muat ulang halaman ini.</div>
+<?php endif; ?>
+
 <form method="post" action="<?= site_url('setup') ?>" autocomplete="off">
 <?= csrf_field() ?>
 <div class="field">
@@ -94,7 +98,7 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 </button>
 </div>
 </div>
-<button type="submit">Buat Akun Superadmin</button>
+<button type="submit" <?= empty($canCreateAdmin) ? 'disabled style="opacity:.45;cursor:not-allowed"' : '' ?>>Buat Akun Superadmin</button>
 </form>
 <script>
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
