@@ -159,6 +159,13 @@ class TelegramBot
             $lastError = trim((string) ($webhook['last_error_message'] ?? ''));
             $lastErrorDate = (int) ($webhook['last_error_date'] ?? 0);
             $pending = (int) ($webhook['pending_update_count'] ?? 0);
+            $store = new ConfigStore();
+            $lastSuccessfulDelivery = (int) $store->get('telegram_webhook_last_success_at', '0');
+            // Telegram keeps last_error_message as historical diagnostic data.
+            // Treat it as recovered only when this application has processed a
+            // later webhook update successfully.
+            $hasActiveWebhookError = $lastError !== ''
+                && !($lastErrorDate > 0 && $lastSuccessfulDelivery > $lastErrorDate);
 
             $details = [];
             if ($lastError !== '') {
@@ -169,9 +176,12 @@ class TelegramBot
                 if (strlen($safeError) > 240) {
                     $safeError = substr($safeError, 0, 237) . '...';
                 }
-                $details[] = 'Error webhook: ' . $safeError;
+                $details[] = ($hasActiveWebhookError ? 'Error webhook terakhir: ' : 'Catatan error webhook sebelumnya: ') . $safeError;
                 if ($lastErrorDate > 0) {
-                    $details[] = 'Terakhir terjadi: ' . date('d-m-Y H:i:s', $lastErrorDate);
+                    $details[] = 'Waktu error: ' . date('d-m-Y H:i:s', $lastErrorDate);
+                }
+                if (!$hasActiveWebhookError && $lastSuccessfulDelivery > $lastErrorDate) {
+                    $details[] = 'Webhook berhasil diproses kembali: ' . date('d-m-Y H:i:s', $lastSuccessfulDelivery);
                 }
             }
 
@@ -198,10 +208,10 @@ class TelegramBot
                 $details[] = 'URL webhook Telegram berbeda dari URL aplikasi saat ini.';
             }
 
-            if ($lastError !== '') {
+            if ($hasActiveWebhookError) {
                 return [
                     'status' => 'warning',
-                    'message' => 'Telegram API terhubung, tetapi Telegram melaporkan kegagalan pengiriman ke webhook. ' . implode(' · ', $details) . ' Periksa endpoint webhook, HTTPS/SSL, dan log aplikasi.',
+                    'message' => 'Telegram API terhubung, tetapi ada kegagalan pengiriman webhook yang belum diikuti pemrosesan update yang berhasil. ' . implode(' · ', $details) . ' Periksa endpoint webhook, HTTPS/SSL, dan log aplikasi.',
                 ];
             }
 
