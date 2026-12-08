@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.6 — Wizard pemeriksaan instalasi pertama
+
+- **Tanggal rilis:** 9 Desember 2026
+- **Ringkasan:** Halaman `/setup` kini menampilkan pemeriksaan ekstensi PHP, Composer, encryption key, koneksi MySQL, tabel inti, dan konfigurasi WhatsApp Gateway tanpa membocorkan kredensial.
+- **Migrasi:** Menambahkan aksi migrasi CodeIgniter dari halaman setup. Migrasi menggunakan sistem migrasi aplikasi dan tidak menjalankan penghapusan tabel atau data.
+- **Keamanan:** Pembuatan superadmin ditahan sampai dependency, encryption key, dan skema akun admin siap. Komponen tingkat server yang tidak aman dipasang melalui browser tetap diarahkan ke aaPanel atau installer CLI.
+- **Versi aplikasi:** `APP_VERSION=2.2.6`
+
 ## v2.2.5 — Perbaikan status webhook Telegram setelah pemulihan
 
 - **Tanggal rilis:** 8 Desember 2026
