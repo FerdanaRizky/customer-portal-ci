@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.10 — Penyesuaian paket instalasi aaPanel dan open_basedir
+
+- **Tanggal:** 9 Desember 2026
+- **Perubahan:** Panduan dan catatan paket ZIP menetapkan Site Directory ke root proyek serta Running Directory ke `/public`.
+- **Perbaikan instalasi:** Menghindari pembatasan `open_basedir` yang hanya mengizinkan folder `public/` sehingga Composer `vendor/autoload.php` gagal dimuat.
+- **Catatan:** Website, PHP, ekstensi, database, SSL, permission, dan rewrite tetap disiapkan melalui aaPanel. Paket tidak mengubah konfigurasi virtual host panel.
+- **Versi aplikasi:** `APP_VERSION=2.2.10`
+
+# Customer Portal Version History
+
 ## v2.2.9 — Panduan instalasi utama tanpa SSH
 
 - **Tanggal:** 9 Desember 2026
