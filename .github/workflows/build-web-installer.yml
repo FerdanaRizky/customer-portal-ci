@@ -1,6 +1,8 @@
 name: Build Web Installer Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       publish_release:
@@ -91,7 +93,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub release
-        if: ${{ inputs.publish_release }}
+        if: ${{ inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
