@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.9 — Instalasi web tanpa SSH dan perbaikan lingkungan PHP
+
+- **Tanggal rilis:** 10 Desember 2026
+- **Ringkasan:** Memperluas wizard `/setup` untuk memeriksa PHP minimal 8.3, seluruh ekstensi wajib, dependency Composer di dalam paket `vendor/`, permission direktori, Document Root, dan konfigurasi `open_basedir`.
+- **Perbaikan web:** Menambahkan aksi perbaikan `open_basedir` melalui `public/.user.ini` dengan backup file sebelumnya. Wizard mengunci proses migrasi dan pembuatan Superadmin sampai pemeriksaan lingkungan selesai.
+- **Ekstensi PHP:** Wizard menampilkan ekstensi yang belum aktif dan panduan pemasangan melalui aaPanel App Store; tidak mengunduh modul biner atau menjalankan perintah shell dari request web.
+- **Alur instalasi:** Upload dan ekstrak paket ZIP melalui File Manager aaPanel, lalu selesaikan konfigurasi database, GOWA, migrasi, dan Superadmin melalui browser. SSH dan Composer di server tidak diperlukan.
+- **Versi aplikasi:** `APP_VERSION=2.2.9`
+
+
 ## v2.2.8 — Paket distribusi aaPanel tanpa Composer di server
 
 - **Tanggal rilis:** 9 Desember 2026
