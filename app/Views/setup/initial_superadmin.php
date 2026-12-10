@@ -82,11 +82,54 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <span style="flex:none;color:<?= $check['ok'] ? '#4ade80' : '#fbbf24' ?>;font-weight:800"><?= $check['ok'] ? 'SIAP' : 'PERLU' ?></span>
 </div>
 <?php endforeach; ?>
+
+<?php
+$missingPhpExtensions = [];
+$openBasedirCheck = null;
+foreach (($setupChecks ?? []) as $setupCheck) {
+    if (str_starts_with($setupCheck['label'], 'Ekstensi PHP: ') && empty($setupCheck['ok'])) {
+        $missingPhpExtensions[] = substr($setupCheck['label'], strlen('Ekstensi PHP: '));
+    }
+    if ($setupCheck['label'] === 'Konfigurasi open_basedir') {
+        $openBasedirCheck = $setupCheck;
+    }
+}
+?>
+
+<?php if ($openBasedirCheck && empty($openBasedirCheck['ok'])): ?>
+<div style="margin-top:14px;padding:15px;border:1px solid #8b6b36;border-radius:11px;background:#302817">
+<strong style="font-size:13px">Perbaikan open_basedir</strong>
+<p style="margin:8px 0 12px;color:#e8d8b5;font-size:12px;line-height:1.6">PHP belum diizinkan membaca seluruh folder aplikasi. Sistem dapat mencoba memperbarui <code>public/.user.ini</code> agar root aplikasi dan folder temporary diizinkan. File lama akan dicadangkan terlebih dahulu.</p>
+<?php if (empty($openBasedirCheck['manual'])): ?>
+<form method="post" action="<?= site_url('setup/repair-open-basedir') ?>">
+<?= csrf_field() ?>
+<button type="submit" style="width:100%;height:44px;border:1px solid #9a7b42;border-radius:9px;background:#59451f;color:#fff2d2;font-weight:750;cursor:pointer">Perbaiki open_basedir dari Web</button>
+</form>
+<?php else: ?>
+<p style="margin:0;color:#ffd9a3;font-size:12px;line-height:1.6">PHP-FPM tidak memiliki izin mengubah <code>public/.user.ini</code>. Buka aaPanel &gt; Files, edit file tersebut, dan pastikan <code>open_basedir</code> mengizinkan folder root aplikasi serta <code>/tmp/</code>. Jika pengaturan berasal dari konfigurasi PHP-FPM, ubah dari aaPanel Website &gt; Site Directory.</p>
+<?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php if ($missingPhpExtensions !== []): ?>
+<div style="margin-top:14px;padding:15px;border:1px solid #8b4141;border-radius:11px;background:#321f29">
+<strong style="font-size:13px">Ekstensi PHP belum aktif</strong>
+<p style="margin:8px 0;color:#ffd9df;font-size:12px;line-height:1.6">PHP website yang sedang berjalan belum memuat: <strong><?= esc(implode(', ', $missingPhpExtensions)) ?></strong>.</p>
+<ol style="margin:8px 0 0;padding-left:19px;color:#e7d5dc;font-size:12px;line-height:1.8">
+<li>Buka aaPanel &gt; App Store &gt; Installed.</li>
+<li>Pilih PHP <?= esc(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION) ?> yang digunakan website.</li>
+<li>Buka Settings &gt; Install extensions, lalu pasang ekstensi yang tercantum di atas.</li>
+<li>Reload/restart PHP dari aaPanel, kembali ke halaman ini, lalu periksa ulang.</li>
+</ol>
+<p style="margin:10px 0 0;color:#d5b8c4;font-size:11px;line-height:1.5">Ekstensi PHP adalah modul biner server. Aplikasi web tidak akan mengunduh atau memasang file .so secara otomatis karena harus cocok dengan versi dan ABI PHP. Proses pemasangan tetap dilakukan melalui aaPanel, tanpa SSH.</p>
+</div>
+<?php endif; ?>
+
 <form method="post" action="<?= site_url('setup/repair') ?>" style="margin-top:14px">
 <?= csrf_field() ?>
 <button type="submit" style="width:100%;height:46px;border:1px solid #3477A8;border-radius:10px;background:#163b59;color:#e7f4ff;font-weight:700;cursor:pointer">Periksa & Jalankan Migrasi Database</button>
 </form>
-<p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Jika ekstensi PHP atau Composer belum tersedia, instal melalui aaPanel atau jalankan install.sh dari terminal server. PHP-FPM dan izin sistem operasi tidak dapat dipasang dengan aman dari browser.</p>
+<p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Paket rilis sudah membawa dependency Composer di dalam folder vendor. Tidak perlu menjalankan Composer atau install.sh melalui SSH. Semua pemeriksaan dan konfigurasi aplikasi dilakukan dari halaman web; komponen PHP tingkat server dipasang melalui antarmuka aaPanel.</p>
 </section>
 
 <?php if (empty($canCreateAdmin)): ?>
