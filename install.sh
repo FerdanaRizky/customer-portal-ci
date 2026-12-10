@@ -368,6 +368,7 @@ fi
 
 # Configure aaPanel Nginx vhost for CodeIgniter front-controller routing.
 configure_aapanel_nginx() {
+  [[ -n "$DOMAIN" ]] || { warn "Domain tidak terdeteksi; lewati perubahan vhost Nginx otomatis."; return 0; }
   local vhost="/www/server/panel/vhost/nginx/$DOMAIN.conf"
   local nginx_bin backup tmp
   [[ -d /www/server/panel/vhost/nginx ]] || { warn "Folder vhost aaPanel tidak ditemukan; lewati konfigurasi Nginx otomatis."; return 0; }
