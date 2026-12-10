@@ -57,6 +57,8 @@ jobs:
           mkdir -p "$STAGE"
           cd "$GITHUB_WORKSPACE"
           git archive HEAD | tar -x -C "$STAGE"
+          # New releases use the browser wizard; keep the legacy CLI installer in source only.
+          rm -f "$STAGE/install.sh"
           cp -a vendor "$STAGE/vendor"
           find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
           find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
