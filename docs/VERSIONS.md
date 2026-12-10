@@ -3,6 +3,8 @@
 ## v2.2.9 — Instalasi web tanpa SSH dan perbaikan lingkungan PHP
 
 - **Tanggal rilis:** 10 Desember 2026
+- **Commit implementasi:** `5fb81e04b59cb21256cf4fdcf20419f502041a05`
+- **Branch pengembangan:** `feature/web-installer-v2.2.8`
 - **Ringkasan:** Memperluas wizard `/setup` untuk memeriksa PHP minimal 8.3, seluruh ekstensi wajib, dependency Composer di dalam paket `vendor/`, permission direktori, Document Root, dan konfigurasi `open_basedir`.
 - **Perbaikan web:** Menambahkan aksi perbaikan `open_basedir` melalui `public/.user.ini` dengan backup file sebelumnya. Wizard mengunci proses migrasi dan pembuatan Superadmin sampai pemeriksaan lingkungan selesai.
 - **Ekstensi PHP:** Wizard menampilkan ekstensi yang belum aktif dan panduan pemasangan melalui aaPanel App Store; tidak mengunduh modul biner atau menjalankan perintah shell dari request web.
