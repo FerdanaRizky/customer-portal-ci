@@ -126,3 +126,4 @@ jobs:
               "${{ steps.package.outputs.latest_checksum }}" \
               --title "Customer Portal $VERSION — aaPanel Web Installer" \
               --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. File customer-portal-latest.zip selalu menunjuk ke paket pada release ini. Paket menyertakan dependency Composer produksi (vendor/)."
+          fi
