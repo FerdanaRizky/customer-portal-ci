@@ -266,9 +266,8 @@ Tidak perlu menjalankan Composer melalui SSH.
    panels.forEach((panel,i)=>panel.hidden=i!==stage);
    indicators.forEach((item,i)=>{item.classList.toggle('active',i===stage);item.classList.toggle('done',i<stage);});
    back.hidden=stage===0;next.hidden=stage===2;
-   actions.hidden=stage===2;
-   if(stage===2) panels[2].appendChild(actions);
-   else form.appendChild(actions);
+   actions.hidden=false;
+   form.appendChild(actions);
   }
   function validate(panel){
    for(const input of panel.querySelectorAll('input,select,textarea')){
