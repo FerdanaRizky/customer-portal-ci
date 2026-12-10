@@ -33,6 +33,10 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <body>
 <main class="wrap">
 <section class="card">
+<?php
+$setupConfigOld = (array) session()->getFlashdata('setup_config_old');
+$setupOld = (array) session()->getFlashdata('setup_old');
+?>
 <h1>Konfigurasi Awal</h1>
 <p class="intro">Buat akun superadmin pertama untuk Customer Portal. Akun pertama otomatis memperoleh hak superadmin dan nomor WhatsApp ini digunakan untuk menerima OTP login.</p>
 
@@ -55,19 +59,19 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <p style="margin:0 0 16px;color:#91A9CB;font-size:12px;line-height:1.6">Isi database yang sudah dibuat di aaPanel dan kredensial GOWA. Sistem menguji koneksi sebelum menyimpan .env.</p>
 <form method="post" action="<?= site_url('setup/configure') ?>" autocomplete="off">
 <?= csrf_field() ?>
-<div class="field"><label for="base_url">URL aplikasi *</label><input id="base_url" name="base_url" type="url" placeholder="https://portal.domainanda.com" required></div>
+<div class="field"><label for="base_url">URL aplikasi *</label><input id="base_url" name="base_url" type="url" value="<?= esc($setupConfigOld['base_url'] ?? '') ?>" placeholder="https://portal.domainanda.com" required></div>
 <h3 style="font-size:14px">Database MySQL</h3>
-<div class="field"><label for="db_host">Host *</label><input id="db_host" name="db_host" value="localhost" required></div>
-<div class="field"><label for="db_port">Port *</label><input id="db_port" name="db_port" type="number" min="1" max="65535" value="3306" required></div>
-<div class="field"><label for="db_name">Nama database *</label><input id="db_name" name="db_name" required></div>
-<div class="field"><label for="db_user">Username database *</label><input id="db_user" name="db_user" required></div>
+<div class="field"><label for="db_host">Host *</label><input id="db_host" name="db_host" value="<?= esc($setupConfigOld['db_host'] ?? 'localhost') ?>" required></div>
+<div class="field"><label for="db_port">Port *</label><input id="db_port" name="db_port" type="number" min="1" max="65535" value="<?= esc($setupConfigOld['db_port'] ?? '3306') ?>" required></div>
+<div class="field"><label for="db_name">Nama database *</label><input id="db_name" name="db_name" value="<?= esc($setupConfigOld['db_name'] ?? '') ?>" required></div>
+<div class="field"><label for="db_user">Username database *</label><input id="db_user" name="db_user" value="<?= esc($setupConfigOld['db_user'] ?? '') ?>" required></div>
 <div class="field"><label for="db_pass">Password database *</label><input id="db_pass" name="db_pass" type="password" autocomplete="new-password" required></div>
 <h3 style="font-size:14px">WhatsApp Gateway (GOWA)</h3>
-<div class="field"><label for="gowa_url">URL GOWA *</label><input id="gowa_url" name="gowa_url" type="url" placeholder="https://wa.domainanda.com" required></div>
-<div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" required></div>
+<div class="field"><label for="gowa_url">URL GOWA *</label><input id="gowa_url" name="gowa_url" type="url" value="<?= esc($setupConfigOld['gowa_url'] ?? '') ?>" placeholder="https://wa.domainanda.com" required></div>
+<div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" value="<?= esc($setupConfigOld['gowa_user'] ?? '') ?>" required></div>
 <div class="field"><label for="gowa_pass">Password Basic Auth *</label><input id="gowa_pass" name="gowa_pass" type="password" autocomplete="new-password" required></div>
-<div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" required></div>
-<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" placeholder="Kosongkan untuk dibuat otomatis"><small>12–64 karakter. Simpan URL login yang dibuat.</small></div>
+<div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" value="<?= esc($setupConfigOld['gowa_device'] ?? '') ?>" required></div>
+<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" value="<?= esc($setupConfigOld['admin_login_path'] ?? '') ?>" placeholder="Kosongkan untuk dibuat otomatis"><small>12–64 karakter. Simpan URL login yang dibuat.</small></div>
 <button type="submit">Uji Koneksi & Simpan Konfigurasi</button>
 </form>
 </section>
@@ -183,11 +187,11 @@ Tidak perlu menjalankan Composer melalui SSH.
 <?= csrf_field() ?>
 <div class="field">
 <label for="username">Username superadmin <span class="required-star" aria-label="wajib diisi">*</span></label>
-<input id="username" name="username" type="text" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" value="<?= esc(old('username')) ?>" autocomplete="username" required>
+<input id="username" name="username" type="text" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" value="<?= esc($setupOld['username'] ?? '') ?>" autocomplete="username" required>
 </div>
 <div class="field">
 <label for="whatsapp_phone">Nomor WhatsApp untuk OTP <span class="required-star" aria-label="wajib diisi">*</span></label>
-<input id="whatsapp_phone" name="whatsapp_phone" type="tel" inputmode="tel" maxlength="24" placeholder="628xxxxxxxxxx" value="<?= esc(old('whatsapp_phone')) ?>" autocomplete="tel" required>
+<input id="whatsapp_phone" name="whatsapp_phone" type="tel" inputmode="tel" maxlength="24" placeholder="628xxxxxxxxxx" value="<?= esc($setupOld['whatsapp_phone'] ?? '') ?>" autocomplete="tel" required>
 <small>Gunakan nomor WhatsApp aktif. Contoh: 628123456789. Nomor 08... juga akan dikonversi otomatis ke 62.</small>
 </div>
 <div class="field">
