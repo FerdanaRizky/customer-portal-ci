@@ -53,6 +53,7 @@ jobs:
           fi
           php -l scripts/patch-codeigniter-dotenv.php
           php -l public/setup-preflight.php
+          bash -n scripts/configure-aapanel-nginx.sh
 
       - name: Check application PHP syntax
         run: |
@@ -71,8 +72,9 @@ jobs:
           mkdir -p "$STAGE"
           cd "$GITHUB_WORKSPACE"
           git archive HEAD | tar -x -C "$STAGE"
-          # New releases use the browser wizard; keep the legacy CLI installer in source only.
+          # Keep the root-only Nginx helper in the web package; the legacy full CLI installer stays source-only.
           rm -f "$STAGE/install.sh"
+          test -s "$STAGE/scripts/configure-aapanel-nginx.sh"
           cp -a vendor "$STAGE/vendor"
           find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
           find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
@@ -105,4 +107,4 @@ jobs:
             "${{ steps.package.outputs.asset }}" \
             "${{ steps.package.outputs.checksum }}" \
             --title "Customer Portal $VERSION — aaPanel Web Installer" \
-            --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/), sehingga Composer dan SSH di server tidak diperlukan. Upload ZIP melalui File Manager aaPanel, ekstrak ke folder aplikasi, arahkan Document Root ke public/, lalu selesaikan wizard /setup melalui browser. Preflight memeriksa open_basedir sebelum Composer dan mencoba memperbaiki public/.user.ini secara otomatis bila PHP-FPM mengizinkan; konfigurasi database, GOWA, migrasi, serta Superadmin dilakukan melalui web. Ekstensi biner PHP yang belum tersedia dipasang melalui App Store aaPanel. File .env, data writable, dan uploads tidak disertakan."
+            --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/), sehingga Composer dan SSH di server tidak diperlukan. Upload ZIP melalui File Manager aaPanel dan ekstrak ke folder aplikasi. Jalankan bash scripts/configure-aapanel-nginx.sh domain-anda dari Terminal aaPanel sebagai root untuk mengatur Document Root dan URL Rewrite dengan backup serta validasi nginx -t. Setelah itu selesaikan wizard /setup melalui browser. Preflight memeriksa open_basedir sebelum Composer dan mencoba memperbaiki public/.user.ini secara otomatis bila PHP-FPM mengizinkan; konfigurasi database, GOWA, migrasi, serta Superadmin dilakukan melalui web. Ekstensi biner PHP yang belum tersedia dipasang melalui App Store aaPanel. File .env, data writable, dan uploads tidak disertakan."

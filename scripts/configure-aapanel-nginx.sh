@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+info(){ printf '[AAPANEL-NGINX] %s\n' "$*"; }
+fail(){ printf '[AAPANEL-NGINX] ERROR: %s\n' "$*" >&2; exit 1; }
+[[ "$EUID" -eq 0 ]] || fail "Jalankan dengan sudo/root."
+DOMAIN="$1"
+if [[ "$#" -ge 2 && -n "$2" ]]; then APP_DIR="$2"; else APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"; fi
+[[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || fail "Penggunaan: bash scripts/configure-aapanel-nginx.sh domain-anda.com [app-root]"
+DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
+APP_DIR="$(realpath -e "$APP_DIR")"
+[[ -s "$APP_DIR/public/index.php" ]] || fail "public/index.php tidak ditemukan di $APP_DIR"
+VHOST="/www/server/panel/vhost/nginx/$DOMAIN.conf"
+[[ -s "$VHOST" ]] || fail "Vhost aaPanel tidak ditemukan: $VHOST. Buat website di aaPanel dahulu."
+NGINX_BIN=""
+for candidate in /www/server/nginx/sbin/nginx "$(command -v nginx || true)"; do
+  if [[ -n "$candidate" && -x "$candidate" ]]; then NGINX_BIN="$candidate"; break; fi
+done
+[[ -n "$NGINX_BIN" ]] || fail "Binary Nginx tidak ditemukan."
+command -v python3 >/dev/null 2>&1 || fail "Python 3 diperlukan."
+BACKUP="$VHOST.backup-customer-portal-$(date +%Y%m%d%H%M%S)"
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+cp -a "$VHOST" "$BACKUP"
+cp "$VHOST" "$TMP"
+DOMAIN="$DOMAIN" APP_ROOT="$APP_DIR" VHOST_TMP="$TMP" python3 <<'PY'
+import os, re
+from pathlib import Path
+path = Path(os.environ["VHOST_TMP"])
+domain = os.environ["DOMAIN"]
+root = os.environ["APP_ROOT"].rstrip("/") + "/public"
+text = path.read_text()
+def close_brace(source, opening):
+    depth, quote, escaped, comment = 0, None, False, False
+    for i in range(opening, len(source)):
+        ch = source[i]
+        if comment:
+            if ch == "\n": comment = False
+            continue
+        if quote:
+            if escaped: escaped = False
+            elif ch == "\\": escaped = True
+            elif ch == quote: quote = None
+            continue
+        if ch in ("'", '"'): quote = ch
+        elif ch == "#": comment = True
+        elif ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0: return i
+    raise RuntimeError("Kurung kurawal konfigurasi Nginx tidak seimbang.")
+servers = []
+for m in re.finditer(r"\bserver\s*\{", text):
+    op = text.find("{", m.start())
+    cl = close_brace(text, op)
+    block = text[m.start():cl + 1]
+    if re.search(r"(?m)^\s*server_name\s+[^;]*\b" + re.escape(domain) + r"\b[^;]*;", block):
+        servers.append((op, cl, block))
+if len(servers) != 1:
+    raise RuntimeError(f"Harus ditemukan satu blok server untuk {domain}; ditemukan {len(servers)}.")
+op, cl, block = servers[0]
+body = block[block.find("{") + 1:-1]
+depth, line_start, roots = 0, 0, []
+for i, ch in enumerate(body):
+    if ch == "\n": line_start = i + 1
+    if depth == 0 and i == line_start:
+        m = re.match(r"\s*root\s+[^;]+;", body[i:])
+        if m: roots.append((i, i + m.end()))
+    if ch == "{": depth += 1
+    elif ch == "}": depth -= 1
+if roots:
+    a, b = roots[0]
+    body = body[:a] + "    root " + root + ";" + body[b:]
+else:
+    body = "\n    root " + root + ";" + body
+lm = re.search(r"(?m)^[ \t]*location\s+/\s*\{", body)
+route = "try_files $uri $uri/ /index.php?$query_string;"
+if lm:
+    lo = body.find("{", lm.start())
+    lc = close_brace(body, lo)
+    loc = body[lm.start():lc + 1]
+    if re.search(r"(?m)^\s*try_files\s+[^;]*;", loc):
+        loc = re.sub(r"(?m)^([ \t]*)try_files\s+[^;]*;", lambda x: x.group(1) + route, loc, count=1)
+    else:
+        k = loc.rfind("}")
+        loc = loc[:k] + "        " + route + "\n    " + loc[k:]
+    body = body[:lm.start()] + loc + body[lc + 1:]
+else:
+    body = body.rstrip() + "\n\n    location / {\n        " + route + "\n    }\n"
+path.write_text(text[:op + 1] + body + text[cl:])
+PY
+if ! "$NGINX_BIN" -t; then
+  cp -a "$BACKUP" "$VHOST"
+  "$NGINX_BIN" -t || true
+  fail "Validasi Nginx gagal. Konfigurasi dipulihkan; backup: $BACKUP"
+fi
+if ! "$NGINX_BIN" -s reload; then
+  cp -a "$BACKUP" "$VHOST"
+  "$NGINX_BIN" -t && "$NGINX_BIN" -s reload || true
+  fail "Reload Nginx gagal. Konfigurasi dipulihkan; backup: $BACKUP"
+fi
+info "Document Root: $APP_DIR/public"
+info "Rewrite CodeIgniter aktif untuk $DOMAIN"
+info "Backup: $BACKUP"
+info "Uji: https://$DOMAIN/setup"

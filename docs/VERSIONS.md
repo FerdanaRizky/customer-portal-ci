@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.13 — Konfigurasi Nginx aaPanel untuk URL Rewrite
+
+- **Tanggal:** 10 Desember 2026
+- **Perbaikan:** Menambahkan helper root-only untuk mengatur Document Root ke `public/` dan memasang `try_files` CodeIgniter pada virtual host Nginx aaPanel.
+- **Keamanan:** Helper hanya mengubah vhost yang cocok dengan domain, membuat backup sebelum perubahan, menguji konfigurasi dengan `nginx -t`, dan memulihkan backup jika validasi atau reload gagal.
+- **Paket aaPanel:** Menyertakan `scripts/configure-aapanel-nginx.sh`. Helper dijalankan satu kali dari Terminal aaPanel setelah paket diekstrak; wizard web tetap menangani konfigurasi database, GOWA, migrasi, dan Superadmin.
+- **Batasan:** Konfigurasi Nginx membutuhkan hak root sehingga tidak dijalankan dari PHP-FPM/browser. Website/domain harus sudah dibuat di aaPanel.
+- **Versi aplikasi:** `APP_VERSION=2.2.13`
+
+
 ## v2.2.12 — Preflight open_basedir sebelum Composer
 
 - **Tanggal:** 10 Desember 2026
