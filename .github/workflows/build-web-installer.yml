@@ -58,6 +58,9 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git archive HEAD | tar -x -C "$STAGE"
           cp -a vendor "$STAGE/vendor"
+          # Empty placeholder: the browser setup wizard writes secrets here.
+          : > "$STAGE/.env"
+          chmod 640 "$STAGE/.env"
           find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
           find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
           cd "$STAGE"
