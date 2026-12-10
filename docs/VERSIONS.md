@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.11 — Penyempurnaan wizard instalasi tanpa login
+
+- **Tanggal:** 10 Desember 2026
+- **Perubahan:** Alur `/setup` ditata menjadi konfigurasi aplikasi, pemeriksaan sistem, migrasi database, dan pembuatan akun superadmin.
+- **Pemeriksaan:** Status ekstensi PHP, Composer vendor, encryption key, koneksi MySQL, tabel inti, catatan migrasi, konfigurasi GOWA, izin file konfigurasi, dan folder writable.
+- **Keamanan:** Tidak menambahkan login untuk konfigurasi. Rahasia tidak ditampilkan di status. Migrasi resmi CodeIgniter dipakai tanpa reset database; konfigurasi lama dicadangkan sebelum ditulis.
+- **Antarmuka:** Wizard responsif, indikator progres, status tiap komponen, formulir bertahap, dan kontrol tampil/sembunyikan password.
+- **Versi aplikasi:** `APP_VERSION=2.2.11`
+
+
 ## v2.2.10 — Penyesuaian paket instalasi aaPanel dan open_basedir
 
 - **Tanggal:** 9 Desember 2026
