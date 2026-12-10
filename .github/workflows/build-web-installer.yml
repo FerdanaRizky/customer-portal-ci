@@ -98,8 +98,8 @@ jobs:
           set -Eeuo pipefail
           TAG="${{ steps.version.outputs.tag }}"
           VERSION="${{ steps.version.outputs.version }}"
-          gh release create "$TAG" \\
-            "${{ steps.package.outputs.asset }}" \\
-            "${{ steps.package.outputs.checksum }}" \\
-            --title "Customer Portal $VERSION — aaPanel Web Installer" \\
+          gh release create "$TAG" \
+            "${{ steps.package.outputs.asset }}" \
+            "${{ steps.package.outputs.checksum }}" \
+            --title "Customer Portal $VERSION — aaPanel Web Installer" \
             --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/), sehingga Composer dan SSH di server tidak diperlukan. Upload ZIP melalui File Manager aaPanel, ekstrak ke folder aplikasi, arahkan Document Root ke public/, lalu selesaikan wizard /setup melalui browser. Wizard memeriksa PHP, ekstensi, permission, Document Root, dan open_basedir; konfigurasi database, GOWA, migrasi, serta Superadmin dilakukan melalui web. Ekstensi biner PHP yang belum tersedia dipasang melalui App Store aaPanel. File .env, data writable, dan uploads tidak disertakan."
