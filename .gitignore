@@ -16,3 +16,9 @@
 *.sqlite-wal
 *.sqlite-shm
 .DS_Store
+
+# Temporary configuration files created by browser setup
+/.env.backup-*
+/.env.setup-*
+/public/.user.ini.backup-*
+/public/.user.ini.setup-*
