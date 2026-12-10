@@ -1,9 +1,13 @@
 /vendor/
 /public/.user.ini
 /public/.user.ini.bak.*
+/public/.user.ini.backup-*
+/public/.user.ini.setup-*
 /public/uploads/*
 !/public/uploads/index.html
 /.env
+/.env.backup-*
+/.env.setup-*
 /writable/cache/*
 !/writable/cache/.gitkeep
 /writable/logs/*
