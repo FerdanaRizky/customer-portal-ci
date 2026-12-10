@@ -33,6 +33,10 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <body>
 <main class="wrap">
 <section class="card">
+<?php
+$setupConfigOld = (array) session()->getFlashdata('setup_config_old');
+$setupOld = (array) session()->getFlashdata('setup_old');
+?>
 <h1>Konfigurasi Awal</h1>
 <p class="intro">Buat akun superadmin pertama untuk Customer Portal. Akun pertama otomatis memperoleh hak superadmin dan nomor WhatsApp ini digunakan untuk menerima OTP login.</p>
 
@@ -55,19 +59,19 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <p style="margin:0 0 16px;color:#91A9CB;font-size:12px;line-height:1.6">Isi database yang sudah dibuat di aaPanel dan kredensial GOWA. Sistem menguji koneksi sebelum menyimpan .env.</p>
 <form method="post" action="<?= site_url('setup/configure') ?>" autocomplete="off">
 <?= csrf_field() ?>
-<div class="field"><label for="base_url">URL aplikasi *</label><input id="base_url" name="base_url" type="url" placeholder="https://portal.domainanda.com" required></div>
+<div class="field"><label for="base_url">URL aplikasi *</label><input id="base_url" name="base_url" type="url" value="<?= esc($setupConfigOld['base_url'] ?? '') ?>" placeholder="https://portal.domainanda.com" required></div>
 <h3 style="font-size:14px">Database MySQL</h3>
-<div class="field"><label for="db_host">Host *</label><input id="db_host" name="db_host" value="localhost" required></div>
-<div class="field"><label for="db_port">Port *</label><input id="db_port" name="db_port" type="number" min="1" max="65535" value="3306" required></div>
-<div class="field"><label for="db_name">Nama database *</label><input id="db_name" name="db_name" required></div>
-<div class="field"><label for="db_user">Username database *</label><input id="db_user" name="db_user" required></div>
+<div class="field"><label for="db_host">Host *</label><input id="db_host" name="db_host" value="<?= esc($setupConfigOld['db_host'] ?? 'localhost') ?>" required></div>
+<div class="field"><label for="db_port">Port *</label><input id="db_port" name="db_port" type="number" min="1" max="65535" value="<?= esc($setupConfigOld['db_port'] ?? '3306') ?>" required></div>
+<div class="field"><label for="db_name">Nama database *</label><input id="db_name" name="db_name" value="<?= esc($setupConfigOld['db_name'] ?? '') ?>" required></div>
+<div class="field"><label for="db_user">Username database *</label><input id="db_user" name="db_user" value="<?= esc($setupConfigOld['db_user'] ?? '') ?>" required></div>
 <div class="field"><label for="db_pass">Password database *</label><input id="db_pass" name="db_pass" type="password" autocomplete="new-password" required></div>
 <h3 style="font-size:14px">WhatsApp Gateway (GOWA)</h3>
-<div class="field"><label for="gowa_url">URL GOWA *</label><input id="gowa_url" name="gowa_url" type="url" placeholder="https://wa.domainanda.com" required></div>
-<div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" required></div>
+<div class="field"><label for="gowa_url">URL GOWA *</label><input id="gowa_url" name="gowa_url" type="url" value="<?= esc($setupConfigOld['gowa_url'] ?? '') ?>" placeholder="https://wa.domainanda.com" required></div>
+<div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" value="<?= esc($setupConfigOld['gowa_user'] ?? '') ?>" required></div>
 <div class="field"><label for="gowa_pass">Password Basic Auth *</label><input id="gowa_pass" name="gowa_pass" type="password" autocomplete="new-password" required></div>
-<div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" required></div>
-<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" placeholder="Kosongkan untuk dibuat otomatis"><small>12–64 karakter. Simpan URL login yang dibuat.</small></div>
+<div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" value="<?= esc($setupConfigOld['gowa_device'] ?? '') ?>" required></div>
+<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" value="<?= esc($setupConfigOld['admin_login_path'] ?? '') ?>" placeholder="Kosongkan untuk dibuat otomatis"><small>12–64 karakter. Simpan URL login yang dibuat.</small></div>
 <button type="submit">Uji Koneksi & Simpan Konfigurasi</button>
 </form>
 </section>
@@ -82,11 +86,96 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <span style="flex:none;color:<?= $check['ok'] ? '#4ade80' : '#fbbf24' ?>;font-weight:800"><?= $check['ok'] ? 'SIAP' : 'PERLU' ?></span>
 </div>
 <?php endforeach; ?>
+
+<?php
+$missingPhpExtensions = [];
+$openBasedirCheck = null;
+$documentRootCheck = null;
+$writableCheck = null;
+$vendorCheck = null;
+$phpVersionCheck = null;
+foreach (($setupChecks ?? []) as $setupCheck) {
+    if (str_starts_with($setupCheck['label'], 'Ekstensi PHP: ') && empty($setupCheck['ok'])) {
+        $missingPhpExtensions[] = substr($setupCheck['label'], strlen('Ekstensi PHP: '));
+    }
+    if ($setupCheck['label'] === 'Konfigurasi open_basedir') {
+        $openBasedirCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Document Root') {
+        $documentRootCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Permission direktori writable') {
+        $writableCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Composer dependencies') {
+        $vendorCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Versi PHP') {
+        $phpVersionCheck = $setupCheck;
+    }
+}
+?>
+
+<?php if ($openBasedirCheck && empty($openBasedirCheck['ok'])): ?>
+<div style="margin-top:14px;padding:15px;border:1px solid #8b6b36;border-radius:11px;background:#302817">
+<strong style="font-size:13px">Perbaikan open_basedir</strong>
+<p style="margin:8px 0 12px;color:#e8d8b5;font-size:12px;line-height:1.6">PHP belum diizinkan membaca seluruh folder aplikasi. Sistem dapat mencoba memperbarui <code>public/.user.ini</code> agar root aplikasi dan folder temporary diizinkan. File lama akan dicadangkan terlebih dahulu.</p>
+<?php if (empty($openBasedirCheck['manual'])): ?>
+<form method="post" action="<?= site_url('setup/repair-open-basedir') ?>">
+<?= csrf_field() ?>
+<button type="submit" style="width:100%;height:44px;border:1px solid #9a7b42;border-radius:9px;background:#59451f;color:#fff2d2;font-weight:750;cursor:pointer">Perbaiki open_basedir dari Web</button>
+</form>
+<?php else: ?>
+<p style="margin:0;color:#ffd9a3;font-size:12px;line-height:1.6">PHP-FPM tidak memiliki izin mengubah <code>public/.user.ini</code>. Buka aaPanel &gt; Files, edit file tersebut, dan pastikan <code>open_basedir</code> mengizinkan folder root aplikasi serta <code>/tmp/</code>. Jika pengaturan berasal dari konfigurasi PHP-FPM, ubah dari aaPanel Website &gt; Site Directory.</p>
+<?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php if ($missingPhpExtensions !== []): ?>
+<div style="margin-top:14px;padding:15px;border:1px solid #8b4141;border-radius:11px;background:#321f29">
+<strong style="font-size:13px">Ekstensi PHP belum aktif</strong>
+<p style="margin:8px 0;color:#ffd9df;font-size:12px;line-height:1.6">PHP website yang sedang berjalan belum memuat: <strong><?= esc(implode(', ', $missingPhpExtensions)) ?></strong>.</p>
+<ol style="margin:8px 0 0;padding-left:19px;color:#e7d5dc;font-size:12px;line-height:1.8">
+<li>Buka aaPanel &gt; App Store &gt; Installed.</li>
+<li>Pilih PHP <?= esc(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION) ?> yang digunakan website.</li>
+<li>Buka Settings &gt; Install extensions, lalu pasang ekstensi yang tercantum di atas.</li>
+<li>Reload/restart PHP dari aaPanel, kembali ke halaman ini, lalu periksa ulang.</li>
+</ol>
+<p style="margin:10px 0 0;color:#d5b8c4;font-size:11px;line-height:1.5">Ekstensi PHP adalah modul biner server. Aplikasi web tidak akan mengunduh atau memasang file .so secara otomatis karena harus cocok dengan versi dan ABI PHP. Proses pemasangan tetap dilakukan melalui aaPanel, tanpa SSH.</p>
+</div>
+<?php endif; ?>
+
+<?php if ($phpVersionCheck && empty($phpVersionCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b4141;border-radius:10px;background:#321f29;color:#ffd9df;font-size:12px;line-height:1.6">
+<strong>Versi PHP belum didukung.</strong> Pilih PHP 8.3 atau lebih baru pada pengaturan website di aaPanel, kemudian muat ulang halaman ini.
+</div>
+<?php endif; ?>
+
+<?php if ($documentRootCheck && empty($documentRootCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b6b36;border-radius:10px;background:#302817;color:#e8d8b5;font-size:12px;line-height:1.6">
+<strong>Document Root belum tepat.</strong> Di aaPanel &gt; Website &gt; Settings &gt; Site Directory, arahkan Document Root ke:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(FCPATH) ?></code>
+Jangan arahkan Document Root ke root proyek.
+</div>
+<?php endif; ?>
+
+<?php if ($writableCheck && empty($writableCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b6b36;border-radius:10px;background:#302817;color:#e8d8b5;font-size:12px;line-height:1.6">
+<strong>Permission direktori belum siap.</strong> Melalui aaPanel &gt; Files, pastikan PHP-FPM dapat menulis folder:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(WRITEPATH) ?></code>
+Gunakan pemilik/grup worker PHP website (umumnya <code>www</code>) dan permission direktori yang sesuai; jangan memberi permission 777 ke seluruh proyek.
+</div>
+<?php endif; ?>
+
+<?php if ($vendorCheck && empty($vendorCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b4141;border-radius:10px;background:#321f29;color:#ffd9df;font-size:12px;line-height:1.6">
+<strong>Dependency aplikasi tidak lengkap.</strong> Upload dan ekstrak ulang paket rilis lengkap yang menyertakan folder <code>vendor</code>:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(ROOTPATH . 'vendor/autoload.php') ?></code>
+Tidak perlu menjalankan Composer melalui SSH.
+</div>
+<?php endif; ?>
+
 <form method="post" action="<?= site_url('setup/repair') ?>" style="margin-top:14px">
 <?= csrf_field() ?>
 <button type="submit" style="width:100%;height:46px;border:1px solid #3477A8;border-radius:10px;background:#163b59;color:#e7f4ff;font-weight:700;cursor:pointer">Periksa & Jalankan Migrasi Database</button>
 </form>
-<p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Jika ekstensi PHP atau Composer belum tersedia, instal melalui aaPanel atau jalankan install.sh dari terminal server. PHP-FPM dan izin sistem operasi tidak dapat dipasang dengan aman dari browser.</p>
+<p style="margin:12px 0 0;color:#7185A2;font-size:11px;line-height:1.5">Paket rilis sudah membawa dependency Composer di dalam folder vendor. Tidak perlu menjalankan Composer atau install.sh melalui SSH. Semua pemeriksaan dan konfigurasi aplikasi dilakukan dari halaman web; komponen PHP tingkat server dipasang melalui antarmuka aaPanel.</p>
 </section>
 
 <?php if (empty($canCreateAdmin)): ?>
@@ -98,11 +187,11 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <?= csrf_field() ?>
 <div class="field">
 <label for="username">Username superadmin <span class="required-star" aria-label="wajib diisi">*</span></label>
-<input id="username" name="username" type="text" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" value="<?= esc(old('username')) ?>" autocomplete="username" required>
+<input id="username" name="username" type="text" minlength="3" maxlength="80" pattern="[A-Za-z0-9._-]+" value="<?= esc($setupOld['username'] ?? '') ?>" autocomplete="username" required>
 </div>
 <div class="field">
 <label for="whatsapp_phone">Nomor WhatsApp untuk OTP <span class="required-star" aria-label="wajib diisi">*</span></label>
-<input id="whatsapp_phone" name="whatsapp_phone" type="tel" inputmode="tel" maxlength="24" placeholder="628xxxxxxxxxx" value="<?= esc(old('whatsapp_phone')) ?>" autocomplete="tel" required>
+<input id="whatsapp_phone" name="whatsapp_phone" type="tel" inputmode="tel" maxlength="24" placeholder="628xxxxxxxxxx" value="<?= esc($setupOld['whatsapp_phone'] ?? '') ?>" autocomplete="tel" required>
 <small>Gunakan nomor WhatsApp aktif. Contoh: 628123456789. Nomor 08... juga akan dikonversi otomatis ke 62.</small>
 </div>
 <div class="field">
