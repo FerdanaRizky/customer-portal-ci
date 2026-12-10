@@ -3,12 +3,9 @@
 /**
  * Runs before Composer/CodeIgniter so a restrictive open_basedir setting
  * cannot prevent the browser setup wizard from starting.
- *
- * Returns true only when the project root is accessible. Otherwise this
- * script renders a small recovery page and exits the request.
  */
 
-$projectRoot = rtrim(str_replace('\\\\', '/', dirname(__DIR__)), '/') . '/';
+$projectRoot = rtrim(str_replace('\\', '/', dirname(__DIR__)), '/') . '/';
 $openBasedir = trim((string) ini_get('open_basedir'));
 
 if ($openBasedir === '') {
@@ -16,7 +13,7 @@ if ($openBasedir === '') {
 }
 
 $normalizePath = static function (string $path): string {
-    $path = str_replace('\\\\', '/', trim($path));
+    $path = str_replace('\\', '/', trim($path));
     return rtrim($path, '/') . '/';
 };
 
@@ -28,7 +25,7 @@ $isAllowed = static function (string $target, string $allowedList) use ($normali
             continue;
         }
         $allowed = $normalizePath($allowed);
-        if ($target === $allowed || str_starts_with($target, $allowed)) {
+        if (str_starts_with($target, $allowed)) {
             return true;
         }
     }
@@ -53,9 +50,10 @@ foreach (explode(PATH_SEPARATOR, $openBasedir) as $path) {
         $configuredPaths[] = $path;
     }
 }
-if (preg_match_all('/^\\s*open_basedir\\s*=\\s*(.*?)\\s*$/mi', $userIniContent, $matches)) {
+
+if (preg_match_all('/^\s*open_basedir\s*=\s*(.*?)\s*$/mi', $userIniContent, $matches)) {
     foreach ($matches[1] as $value) {
-        $value = trim($value, " \\t\\n\\r\\0\\x0B\\\"'");
+        $value = trim($value, " \t\n\r\0\x0B\"'");
         foreach (explode(PATH_SEPARATOR, $value) as $path) {
             $path = trim($path);
             if ($path !== '') {
@@ -78,8 +76,8 @@ $retryRequested = isset($_GET['setup_preflight_retry']) && (string) $_GET['setup
 $repairApplied = false;
 $repairError = '';
 
-if ($canEditUserIni) {
-    $updatedLines = preg_replace('/^\\s*open_basedir\\s*=.*(?:\\r?\\n|$)/mi', '', $userIniContent);
+if ($canEditUserIni && ! $retryRequested) {
+    $updatedLines = preg_replace('/^\s*open_basedir\s*=.*(?:\r?\n|$)/mi', '', $userIniContent);
     $updatedLines = is_string($updatedLines) ? rtrim($updatedLines) : rtrim($userIniContent);
     $updatedContent = ($updatedLines !== '' ? $updatedLines . PHP_EOL . PHP_EOL : '')
         . 'open_basedir = "' . $newOpenBasedir . '"' . PHP_EOL;
@@ -97,13 +95,10 @@ if ($canEditUserIni) {
         @unlink($temporaryFile);
         $repairError = 'PHP-FPM tidak dapat memperbarui public/.user.ini. Periksa izin tulis atau atribut immutable.';
     }
+} elseif ($retryRequested) {
+    $repairError = 'Konfigurasi .user.ini sudah diperbarui, tetapi PHP-FPM masih membatasi akses ke folder proyek. Kemungkinan open_basedir dikunci pada level pool/server atau perubahan belum diterapkan oleh PHP-FPM.';
 } else {
     $repairError = 'PHP-FPM tidak memiliki izin menulis public/.user.ini. Pembatasan mungkin ditetapkan pada konfigurasi pool PHP-FPM.';
-}
-
-if ($retryRequested) {
-    $repairApplied = false;
-    $repairError = 'Konfigurasi .user.ini sudah diperbarui, tetapi PHP-FPM masih membatasi akses ke folder proyek. Kemungkinan open_basedir dikunci pada level pool/server atau perubahan belum diterapkan oleh PHP-FPM.';
 }
 
 $cacheTtl = max(1, (int) ini_get('user_ini.cache_ttl'));
@@ -124,15 +119,13 @@ $message = $retryRequested
     : ($repairApplied
         ? 'Sistem telah menambahkan folder utama aplikasi ke allow-list open_basedir pada public/.user.ini. Menunggu PHP-FPM membaca konfigurasi baru.'
         : $repairError);
-$escapedMessage = htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
-$escapedRetryUrl = htmlspecialchars($retryUrl, ENT_QUOTES, 'UTF-8');
 
 echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
 echo '<meta name="robots" content="noindex,nofollow"><title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title>';
-echo '<style>body{margin:0;background:#f4f6fa;color:#172033;font:15px/1.6 system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}.card{box-sizing:border-box;width:min(92%,620px);background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 12px 36px #17203312}h1{font-size:22px;margin:0 0 12px}.muted{color:#64748b}.status{padding:14px;border-radius:10px;background:#eff6ff;color:#1e40af;margin:18px 0}.error{background:#fff7ed;color:#9a3412}.small{font-size:13px}.bar{height:6px;background:#e2e8f0;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:#2563eb;animation:load ' . (int) $waitSeconds . 's linear forwards}@keyframes load{to{width:100%}}a{color:#2563eb}</style></head><body><main class="card">';
+echo '<style>body{margin:0;background:#f4f6fa;color:#172033;font:15px/1.6 system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}.card{box-sizing:border-box;width:min(92%,620px);background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 12px 36px #17203312}h1{font-size:22px;margin:0 0 12px}.muted{color:#64748b}.status{padding:14px;border-radius:10px;background:#eff6ff;color:#1e40af;margin:18px 0}.error{background:#fff7ed;color:#9a3412}.small{font-size:13px}.bar{height:6px;background:#e2e8f0;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:#2563eb;animation:load ' . (int) $waitSeconds . 's linear forwards}@keyframes load{to{width:100%}}</style></head><body><main class="card">';
 echo '<h1>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</h1>';
 echo '<p class="muted">Pemeriksaan awal dilakukan sebelum Composer dan CodeIgniter dimuat agar wizard instalasi tetap dapat dibuka.</p>';
-echo '<div class="status' . ($retryRequested || ! $repairApplied ? ' error' : '') . '">' . $escapedMessage . '</div>';
+echo '<div class="status' . ($retryRequested || ! $repairApplied ? ' error' : '') . '">' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
 
 if (! $retryRequested && $repairApplied) {
     echo '<p>Halaman akan memeriksa ulang secara otomatis setelah cache konfigurasi PHP (' . $waitSeconds . ' detik).</p><div class="bar"><span></span></div>';
