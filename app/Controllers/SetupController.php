@@ -77,8 +77,18 @@ class SetupController extends BaseController
         }
 
         $openBasedir = trim((string) ini_get('open_basedir'));
-        $openBasedirOk = $this->pathAllowedByOpenBasedir(ROOTPATH, $openBasedir)
-            && $this->pathAllowedByOpenBasedir(sys_get_temp_dir(), $openBasedir);
+        $openBasedirPaths = [ROOTPATH, sys_get_temp_dir()];
+        $uploadTemporaryPath = trim((string) ini_get('upload_tmp_dir'));
+        if ($uploadTemporaryPath !== '') {
+            $openBasedirPaths[] = $uploadTemporaryPath;
+        }
+        $openBasedirOk = true;
+        foreach ($openBasedirPaths as $requiredPath) {
+            if (! $this->pathAllowedByOpenBasedir($requiredPath, $openBasedir)) {
+                $openBasedirOk = false;
+                break;
+            }
+        }
         $userIniPath = FCPATH . '.user.ini';
         $userIniWritable = is_dir(FCPATH) && is_writable(FCPATH)
             && (! is_file($userIniPath) || is_writable($userIniPath));
@@ -240,6 +250,10 @@ class SetupController extends BaseController
             rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR,
             rtrim($temporaryPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR,
         ];
+        $uploadTemporaryPath = trim((string) ini_get('upload_tmp_dir'));
+        if ($uploadTemporaryPath !== '') {
+            $requiredPaths[] = rtrim($uploadTemporaryPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        }
         $allowList = implode(PATH_SEPARATOR, array_values(array_unique(array_merge($existingPaths, $requiredPaths))));
         $directive = 'open_basedir = "' . str_replace('"', '\\"', $allowList) . '"';
         $updatedContent = preg_replace('/^[ \\t]*open_basedir[ \\t]*=.*$/mi', '', $currentContent);
@@ -313,8 +327,11 @@ class SetupController extends BaseController
         if ($missingExtensions !== []) {
             return redirect()->to(site_url('setup'))->with('setup_error', 'Aktifkan ekstensi PHP berikut melalui aaPanel terlebih dahulu: ' . implode(', ', $missingExtensions) . '.');
         }
-        if (! $this->pathAllowedByOpenBasedir(ROOTPATH, trim((string) ini_get('open_basedir')))
-            || ! $this->pathAllowedByOpenBasedir(sys_get_temp_dir(), trim((string) ini_get('open_basedir')))) {
+        $currentOpenBasedir = trim((string) ini_get('open_basedir'));
+        $uploadTemporaryPath = trim((string) ini_get('upload_tmp_dir'));
+        if (! $this->pathAllowedByOpenBasedir(ROOTPATH, $currentOpenBasedir)
+            || ! $this->pathAllowedByOpenBasedir(sys_get_temp_dir(), $currentOpenBasedir)
+            || ($uploadTemporaryPath !== '' && ! $this->pathAllowedByOpenBasedir($uploadTemporaryPath, $currentOpenBasedir))) {
             return redirect()->to(site_url('setup'))->with('setup_error', 'Perbaiki open_basedir terlebih dahulu sebelum menyimpan konfigurasi aplikasi.');
         }
 
