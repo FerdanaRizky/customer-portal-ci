@@ -4,6 +4,44 @@ namespace App\Controllers;
 
 class SetupController extends BaseController
 {
+    private function requiredPhpExtensions(): array
+    {
+        return ['ctype', 'curl', 'fileinfo', 'intl', 'json', 'mbstring', 'mysqli', 'openssl'];
+    }
+
+    private function setupLocked(): bool
+    {
+        if (is_file(WRITEPATH . 'cache/setup.lock')) {
+            return true;
+        }
+        try {
+            $db = db_connect();
+            return $db->tableExists('admins') && $db->table('admins')->countAllResults() > 0;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    private function pathAllowedByOpenBasedir(string $target, string $openBasedir): bool
+    {
+        if ($openBasedir === '') {
+            return true;
+        }
+        $targetPath = realpath($target) ?: $target;
+        foreach (explode(PATH_SEPARATOR, $openBasedir) as $allowedPath) {
+            $allowedPath = trim($allowedPath);
+            if ($allowedPath === '') {
+                continue;
+            }
+            $allowedReal = realpath($allowedPath) ?: $allowedPath;
+            $allowedReal = rtrim($allowedReal, DIRECTORY_SEPARATOR);
+            if ($targetPath === $allowedReal || str_starts_with($targetPath, $allowedReal . DIRECTORY_SEPARATOR)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function adminLoginUrl(): string
     {
         $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
@@ -20,14 +58,56 @@ class SetupController extends BaseController
     private function setupChecks(): array
     {
         $checks = [];
-        foreach (['mysqli', 'curl', 'mbstring', 'intl', 'fileinfo', 'openssl', 'json'] as $extension) {
+        $phpVersionOk = version_compare(PHP_VERSION, '8.3.0', '>=');
+        $checks[] = [
+            'label' => 'Versi PHP',
+            'ok' => $phpVersionOk,
+            'detail' => 'PHP ' . PHP_VERSION . ($phpVersionOk ? ' memenuhi syarat minimal 8.3' : ' belum memenuhi syarat minimal 8.3'),
+            'manual' => ! $phpVersionOk,
+        ];
+
+        foreach ($this->requiredPhpExtensions() as $extension) {
+            $active = extension_loaded($extension);
             $checks[] = [
                 'label' => 'Ekstensi PHP: ' . $extension,
-                'ok' => extension_loaded($extension),
-                'detail' => extension_loaded($extension) ? 'Aktif' : 'Belum aktif pada PHP yang menjalankan website',
-                'manual' => ! extension_loaded($extension),
+                'ok' => $active,
+                'detail' => $active ? 'Aktif pada PHP website' : 'Belum aktif pada PHP-FPM website',
+                'manual' => ! $active,
             ];
         }
+
+        $openBasedir = trim((string) ini_get('open_basedir'));
+        $openBasedirOk = $this->pathAllowedByOpenBasedir(ROOTPATH, $openBasedir)
+            && $this->pathAllowedByOpenBasedir(sys_get_temp_dir(), $openBasedir);
+        $userIniPath = FCPATH . '.user.ini';
+        $userIniWritable = is_dir(FCPATH) && is_writable(FCPATH)
+            && (! is_file($userIniPath) || is_writable($userIniPath));
+        $checks[] = [
+            'label' => 'Konfigurasi open_basedir',
+            'ok' => $openBasedirOk,
+            'detail' => $openBasedirOk
+                ? ($openBasedir === '' ? 'Tidak dibatasi; root aplikasi dan temporary directory dapat diakses' : 'Root aplikasi dan temporary directory sudah diizinkan')
+                : 'Pembatasan PHP belum mengizinkan root aplikasi dan temporary directory',
+            'manual' => ! $userIniWritable,
+        ];
+
+        $writableOk = is_dir(WRITEPATH) && is_writable(WRITEPATH);
+        $checks[] = [
+            'label' => 'Permission direktori writable',
+            'ok' => $writableOk,
+            'detail' => $writableOk ? 'Direktori writable dapat ditulis PHP-FPM' : 'PHP-FPM belum dapat menulis direktori writable',
+            'manual' => ! $writableOk,
+        ];
+
+        $documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath((string) $_SERVER['DOCUMENT_ROOT']) : false;
+        $publicRoot = realpath(FCPATH);
+        $documentRootOk = $documentRoot !== false && $publicRoot !== false && $documentRoot === $publicRoot;
+        $checks[] = [
+            'label' => 'Document Root',
+            'ok' => $documentRootOk,
+            'detail' => $documentRootOk ? 'Document Root mengarah ke folder public' : 'Arahkan Document Root website ke folder aplikasi/public',
+            'manual' => ! $documentRootOk,
+        ];
 
         $autoload = ROOTPATH . 'vendor/autoload.php';
         $checks[] = [
@@ -98,16 +178,11 @@ class SetupController extends BaseController
 
     public function index()
     {
-        $checks = $this->setupChecks();
-        try {
-            $db = db_connect();
-            if ($db->tableExists('admins') && $db->table('admins')->countAllResults() > 0) {
-                return redirect()->to($this->adminLoginUrl());
-            }
-        } catch (\Throwable $e) {
-            // Tetap tampilkan halaman diagnostik agar masalah DB dapat dijelaskan.
+        if ($this->setupLocked()) {
+            return redirect()->to($this->adminLoginUrl());
         }
 
+        $checks = $this->setupChecks();
         $needsConfiguration = trim((string) env('app.baseURL', '')) === ''
             || trim((string) env('database.default.database', '')) === ''
             || trim((string) env('database.default.username', '')) === ''
