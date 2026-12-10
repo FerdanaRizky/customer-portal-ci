@@ -2,9 +2,9 @@ name: Customer Portal CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
-    branches: [main]
+    branches: ['review/v2.2.8-web-installer']
 
 permissions:
   contents: read
