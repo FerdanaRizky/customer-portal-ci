@@ -39,9 +39,11 @@ Jangan menaruh repository lain di direktori aplikasi ini. Jalankan installer dar
 bash install.sh
 ```
 
-Installer akan meminta domain, host dan port database, nama database, username, serta password. Installer juga meminta URL, username/password Basic Auth, dan ID device GOWA yang sudah login. Installer memeriksa endpoint status device; proses instalasi dihentikan jika device tidak dapat diverifikasi atau belum login. Konfigurasi GOWA diperlukan karena OTP WhatsApp wajib untuk login superadmin pertama. Password tidak ditampilkan saat diketik. Installer menguji koneksi database sebelum membuat `.env`, membuat kunci enkripsi baru, memasang dependency Composer, menyiapkan permission writable/upload, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, lalu menjalankan migrasi.
+Installer SSH hanya menyiapkan kebutuhan teknis aplikasi: memeriksa PHP dan ekstensi, memasang dependency Composer, menyiapkan folder writable/upload, membuat placeholder `.env` kosong yang dapat ditulis PHP-FPM, mengatur open_basedir lokal, mencoba mengatur Document Root dan rewrite Nginx aaPanel, serta memasang worker update. Installer **tidak meminta atau menyimpan** domain, kredensial database, kredensial GOWA, encryption key, maupun akun Superadmin. Installer juga tidak menjalankan migrasi database.
 
-Jika proses berhenti setelah `.env` dibuat, jangan menghapus atau membuat ulang kunci enkripsi secara sembarangan. Cadangkan `.env` dan periksa pesan error sebelum melanjutkan.
+Setelah script selesai, buka `https://portal.domainanda.com/setup` melalui browser. Masukkan URL aplikasi, host/port/nama database/user/password MySQL, URL dan Basic Auth GOWA, serta Device ID. Wizard menguji koneksi sebelum menyimpan konfigurasi ke `.env`, membuat encryption key secara otomatis, menjalankan migrasi CodeIgniter, lalu menyediakan formulir pembuatan akun Superadmin. Tidak diperlukan login untuk membuka wizard konfigurasi pertama.
+
+Jika konfigurasi web gagal, wizard menampilkan status komponen tanpa menampilkan isi rahasia. Periksa permission file `.env` dan folder `writable/` melalui aaPanel; jangan menghapus atau mengganti encryption key setelah aplikasi mulai menyimpan konfigurasi terenkripsi.
 
 ## Konfigurasi website
 
@@ -105,6 +107,6 @@ Jangan menghapus atau menimpa `.env`, `writable/`, `public/uploads/`, maupun dat
 
 ## URL login admin unik
 
-Saat menjalankan `bash install.sh`, installer meminta kode URL login admin. Installer membuat kode acak sebagai nilai awal; Anda dapat menerima nilai tersebut atau menggantinya dengan kode 12-64 karakter (huruf, angka, tanda hubung, atau garis bawah). Simpan URL tersebut dengan aman karena menjadi satu-satunya alamat untuk membuka halaman login admin.
+Pada langkah konfigurasi web `/setup`, path login admin dapat dikosongkan agar sistem membuat kode acak, atau diisi dengan kode 12-64 karakter (huruf, angka, tanda hubung, atau garis bawah). Simpan URL tersebut dengan aman karena menjadi satu-satunya alamat untuk membuka halaman login admin.
 
 Nilai disimpan pada `.env` sebagai `admin.loginPath`. Contoh: `admin.loginPath = 'panel-xxxxxxxxxxxxxxxx'`, sehingga halaman login berada di `https://domain-anda/panel-xxxxxxxxxxxxxxxx`. Alamat lama `/admin/login` dan `/admin` tidak lagi menampilkan halaman login. Halaman dan API admin lainnya tetap menggunakan autentikasi admin seperti biasa.
