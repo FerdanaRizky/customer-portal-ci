@@ -237,6 +237,7 @@ Tidak perlu menjalankan Composer melalui SSH.
 (function(){
  const form=document.querySelector('form[action*="setup/configure"]');
  if(form){
+  form.noValidate=true;
   const nodes=[...form.children];
   const panels=[0,1,2].map(()=>document.createElement('div'));
   panels.forEach((panel,i)=>{panel.className='setup-step-panel';panel.hidden=i!==0;});
@@ -280,7 +281,8 @@ Tidak perlu menjalankan Composer melalui SSH.
   next.addEventListener('click',()=>{if(validate(panels[stage]))show(stage+1);});
   form.addEventListener('submit',event=>{
    for(let i=0;i<2;i++){
-    if(!validate(panels[i])){event.preventDefault();show(i);return;}
+    const invalid=[...panels[i].querySelectorAll('input,select,textarea')].find(input=>!input.checkValidity());
+    if(invalid){event.preventDefault();show(i);invalid.reportValidity();invalid.focus();return;}
    }
   });
   let savedStage=0;
