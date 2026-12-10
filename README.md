@@ -67,45 +67,33 @@ Pastikan juga rewrite CodeIgniter aktif. Jika belum, gunakan preset CodeIgniter 
 
 Terakhir, buka pengaturan ACS untuk mengisi alamat GenieACS NBI dan uji koneksinya.
 
-## 3. Instalasi alternatif melalui SSH
+## 3. Instalasi melalui SSH
 
-Gunakan cara ini jika administrator ingin memasang aplikasi melalui Terminal. Pastikan website dan database sudah dibuat di aaPanel.
+Gunakan cara ini jika ingin mengunduh dan mengekstrak aplikasi melalui Terminal. Pastikan website dan database sudah dibuat di aaPanel.
 
-Jika hanya ingin mengunduh paket ZIP release terbaru melalui SSH, jalankan:
+Jalankan perintah berikut sebagai root. Ganti `portal.domainanda.com` sesuai domain website:
 
 ```bash
 cd /www/wwwroot
+
 wget -O customer-portal-latest.zip https://github.com/FerdanaRizky/customer-portal-ci/releases/latest/download/customer-portal-latest.zip
+
+mkdir -p portal.domainanda.com
+unzip -q customer-portal-latest.zip -d portal.domainanda.com
 ```
 
-Untuk instalasi langsung dari source repository, jalankan perintah berikut sebagai root. Ganti nama folder sesuai domain:
+File ZIP tersebut selalu berisi paket dari release terbaru. Nama file tetap `customer-portal-latest.zip`, sedangkan nomor versi aplikasi di dalamnya mengikuti versi release.
 
-```bash
-cd /www/wwwroot
-git clone https://github.com/FerdanaRizky/customer-portal-ci.git portal.domainanda.com
-cd portal.domainanda.com
-bash install.sh
-```
+Setelah selesai diekstrak:
 
-Ikuti pertanyaan yang muncul di terminal, seperti domain, database, dan pengaturan GOWA.
+1. Atur **Site Directory** aaPanel ke `/www/wwwroot/portal.domainanda.com`.
+2. Atur **Running Directory** ke `/public`.
+3. Pastikan PHP 8.3 atau lebih baru dan URL Rewrite CodeIgniter aktif.
+4. Buka `https://portal.domainanda.com/setup` melalui browser.
+5. Isi konfigurasi database dan GOWA, jalankan migrasi jika diminta, lalu buat akun Superadmin.
+6. Isi alamat GenieACS NBI pada pengaturan ACS.
 
-Jika PHP aaPanel tidak terdeteksi otomatis, contoh gunakan PHP 8.4:
-
-```bash
-PHP_BIN=/www/server/php/84/bin/php bash install.sh
-```
-
-Sesuaikan angka `84` dengan versi PHP yang tersedia di server.
-
-Setelah proses selesai, buka:
-
-```text
-https://portal.domainanda.com/setup
-```
-
-Lanjutkan pembuatan akun Superadmin melalui browser.
-
-**Jangan jalankan installer SSH untuk memasang ulang aplikasi yang sudah digunakan tanpa backup database dan file `.env`.**
+**Penting:** Cara ini untuk instalasi baru. Jangan mengekstrak paket di atas aplikasi yang sudah berjalan tanpa backup database, file `.env`, dan file upload. Untuk update aplikasi yang sudah digunakan, ikuti petunjuk update pada bagian 4.
 
 ## 4. Cara update ke versi terbaru
 
