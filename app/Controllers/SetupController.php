@@ -274,7 +274,7 @@ class SetupController extends BaseController
 
         if ($blocking !== []) {
             return redirect()->to(site_url('setup'))
-                ->with('setup_error', 'Komponen wajib belum siap. Perbaiki Composer, ekstensi PHP, encryption key, atau koneksi database terlebih dahulu.');
+                ->with('setup_error', 'Komponen wajib belum siap. Periksa versi PHP, ekstensi, open_basedir, Composer vendor, encryption key, dan koneksi database terlebih dahulu.');
         }
 
         try {
@@ -306,6 +306,10 @@ class SetupController extends BaseController
         ));
         if ($missingExtensions !== []) {
             return redirect()->to(site_url('setup'))->with('setup_error', 'Aktifkan ekstensi PHP berikut melalui aaPanel terlebih dahulu: ' . implode(', ', $missingExtensions) . '.');
+        }
+        if (! $this->pathAllowedByOpenBasedir(ROOTPATH, trim((string) ini_get('open_basedir')))
+            || ! $this->pathAllowedByOpenBasedir(sys_get_temp_dir(), trim((string) ini_get('open_basedir')))) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Perbaiki open_basedir terlebih dahulu sebelum menyimpan konfigurasi aplikasi.');
         }
 
         $baseUrl = rtrim(trim((string) $this->request->getPost('base_url')), '/') . '/';
