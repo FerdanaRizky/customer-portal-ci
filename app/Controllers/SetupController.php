@@ -193,11 +193,20 @@ class SetupController extends BaseController
         }
 
         $checks = $this->setupChecks();
+        $databaseCheck = current(array_filter($checks, static fn (array $check): bool => $check['label'] === 'Koneksi MySQL'));
         $needsConfiguration = trim((string) env('app.baseURL', '')) === ''
+            || trim((string) env('database.default.hostname', '')) === ''
             || trim((string) env('database.default.database', '')) === ''
             || trim((string) env('database.default.username', '')) === ''
+            || trim((string) env('database.default.password', '')) === ''
             || strlen((string) env('encryption.key', '')) < 32
-            || trim((string) env('gowa.baseURL', '')) === '';
+            || trim((string) env('gowa.baseURL', '')) === ''
+            || trim((string) env('gowa.username', '')) === ''
+            || trim((string) env('gowa.password', '')) === ''
+            || trim((string) env('gowa.deviceId', '')) === ''
+            || ! is_array($databaseCheck)
+            || empty($databaseCheck['ok'])
+            || session()->getFlashdata('show_setup_config') === true;
 
         return view('setup/initial_superadmin', [
             'needsConfiguration' => $needsConfiguration,
@@ -287,7 +296,7 @@ class SetupController extends BaseController
 
         $checks = $this->setupChecks();
         $blocking = array_filter($checks, static fn ($check) =>
-            (in_array($check['label'], ['Versi PHP', 'Konfigurasi open_basedir', 'Composer dependencies', 'Encryption key', 'Koneksi MySQL'], true)
+            (in_array($check['label'], ['Versi PHP', 'Konfigurasi open_basedir', 'Permission direktori writable', 'Document Root', 'Composer dependencies', 'Encryption key', 'Koneksi MySQL'], true)
                 || str_starts_with($check['label'], 'Ekstensi PHP: '))
             && ! $check['ok']
         );
@@ -350,26 +359,26 @@ class SetupController extends BaseController
         $baseParts = parse_url($baseUrl);
         $gowaParts = parse_url($gowaUrl);
         if (! is_array($baseParts) || ! in_array(strtolower((string) ($baseParts['scheme'] ?? '')), ['https', 'http'], true) || empty($baseParts['host'])) {
-            return redirect()->back()->withInput()->with('setup_error', 'URL aplikasi tidak valid. Gunakan alamat domain lengkap.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'URL aplikasi tidak valid. Gunakan alamat domain lengkap.');
         }
         if ($dbHost === '' || $dbName === '' || $dbUser === '' || $dbPass === '' || $dbPort < 1 || $dbPort > 65535) {
-            return redirect()->back()->withInput()->with('setup_error', 'Seluruh kolom database wajib diisi dan port harus valid.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Seluruh kolom database wajib diisi dan port harus valid.');
         }
         if (! is_array($gowaParts) || ! in_array(strtolower((string) ($gowaParts['scheme'] ?? '')), ['https', 'http'], true) || empty($gowaParts['host']) || $gowaUser === '' || $gowaPass === '' || ! preg_match('/^[A-Za-z0-9._-]{1,64}$/', $gowaDevice) || str_contains($gowaUser, ':')) {
-            return redirect()->back()->withInput()->with('setup_error', 'URL, Basic Auth, dan Device ID GOWA harus diisi dengan format yang benar.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'URL, Basic Auth, dan Device ID GOWA harus diisi dengan format yang benar.');
         }
         if ($loginPath === '') {
             $loginPath = 'panel-' . bin2hex(random_bytes(8));
         }
         if (! preg_match('/^[A-Za-z0-9_-]{12,64}$/', $loginPath)) {
-            return redirect()->back()->withInput()->with('setup_error', 'Path login admin harus 12–64 karakter.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Path login admin harus 12–64 karakter.');
         }
 
         mysqli_report(MYSQLI_REPORT_OFF);
         $mysqli = @new \mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
         if ($mysqli->connect_errno) {
             log_message('error', 'Setup DB validation failed: {code}', ['code' => $mysqli->connect_errno]);
-            return redirect()->back()->withInput()->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
         }
         $mysqli->close();
 
@@ -391,7 +400,7 @@ class SetupController extends BaseController
         $gowaStatus = is_array($gowaData) && is_array($gowaData['results'] ?? null) ? $gowaData['results'] : $gowaData;
         $gowaLoggedIn = is_array($gowaStatus) && filter_var($gowaStatus['is_logged_in'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($gowaHttp < 200 || $gowaHttp >= 300 || ! $gowaLoggedIn) {
-            return redirect()->back()->withInput()->with('setup_error', 'GOWA belum berhasil diverifikasi atau device belum login. Periksa URL, Basic Auth, Device ID, dan status sesi WhatsApp.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'GOWA belum berhasil diverifikasi atau device belum login. Periksa URL, Basic Auth, Device ID, dan status sesi WhatsApp.');
         }
 
         $quote = static fn (string $value): string => "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $value) . "'";
@@ -416,19 +425,19 @@ class SetupController extends BaseController
 
         $envPath = ROOTPATH . '.env';
         if (! is_writable(ROOTPATH) && (! is_file($envPath) || ! is_writable($envPath))) {
-            return redirect()->back()->withInput()->with('setup_error', 'PHP-FPM tidak memiliki izin menulis file konfigurasi. Atur permission melalui aaPanel.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'PHP-FPM tidak memiliki izin menulis file konfigurasi. Atur permission melalui aaPanel.');
         }
         if (is_file($envPath)) {
             $backup = $envPath . '.backup-' . date('Ymd-His');
             if (! @copy($envPath, $backup)) {
-                return redirect()->back()->withInput()->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
+                return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
             }
             @chmod($backup, 0600);
         }
         $temporary = $envPath . '.setup-' . bin2hex(random_bytes(6));
         if (file_put_contents($temporary, $envContent, LOCK_EX) === false || ! @rename($temporary, $envPath)) {
             @unlink($temporary);
-            return redirect()->back()->withInput()->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan izin tulis PHP-FPM tersedia.');
+            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan izin tulis PHP-FPM tersedia.');
         }
         @chmod($envPath, 0640);
         log_message('info', 'Initial application environment configured through web setup.');
