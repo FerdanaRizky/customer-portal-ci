@@ -114,7 +114,7 @@ final class TelegramWebhookController extends BaseController
         // a webhook that has since recovered.
         try {
             $store->set('telegram_webhook_last_success_at', (string) time());
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('warning', 'Unable to record Telegram webhook success timestamp: {error}', [
                 'error' => $e->getMessage(),
             ]);
