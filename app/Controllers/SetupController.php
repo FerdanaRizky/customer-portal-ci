@@ -50,7 +50,7 @@ class SetupController extends BaseController
     private function adminLoginUrl(): string
     {
         $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
-        if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $path)) {
+        if (!preg_match('/^[A-Za-z0-9_-]{8,64}$/', $path)) {
             $path = 'admin/login';
         }
 
@@ -392,8 +392,8 @@ class SetupController extends BaseController
         if ($loginPath === '') {
             $loginPath = 'panel-' . bin2hex(random_bytes(8));
         }
-        if (! preg_match('/^[A-Za-z0-9_-]{12,64}$/', $loginPath)) {
-            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Path login admin harus 12–64 karakter.');
+        if (! preg_match('/^[A-Za-z0-9_-]{8,64}$/', $loginPath)) {
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Token akses admin harus 8–64 karakter.');
         }
 
         mysqli_report(MYSQLI_REPORT_OFF);
