@@ -232,9 +232,15 @@ class SetupController extends BaseController
             }
         }
 
-        $allowList = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
-            . PATH_SEPARATOR
-            . rtrim($temporaryPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $existingPaths = array_values(array_filter(array_map(
+            'trim',
+            explode(PATH_SEPARATOR, (string) ini_get('open_basedir'))
+        ), static fn (string $path): bool => $path !== ''));
+        $requiredPaths = [
+            rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR,
+            rtrim($temporaryPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR,
+        ];
+        $allowList = implode(PATH_SEPARATOR, array_values(array_unique(array_merge($existingPaths, $requiredPaths))));
         $directive = 'open_basedir = "' . str_replace('"', '\\"', $allowList) . '"';
         $updatedContent = preg_replace('/^[ \\t]*open_basedir[ \\t]*=.*$/mi', '', $currentContent);
         if (! is_string($updatedContent)) {
