@@ -356,29 +356,43 @@ class SetupController extends BaseController
         $gowaDevice = trim((string) $this->request->getPost('gowa_device'));
         $loginPath = trim((string) $this->request->getPost('admin_login_path'));
 
+        // Simpan hanya nilai non-rahasia untuk mengisi ulang form jika validasi gagal.
+        // Password database dan GOWA tidak pernah disimpan sebagai flash input.
+        $safeConfigInput = [
+            'base_url' => $baseUrl,
+            'db_host' => $dbHost,
+            'db_port' => $dbPort,
+            'db_name' => $dbName,
+            'db_user' => $dbUser,
+            'gowa_url' => $gowaUrl,
+            'gowa_user' => $gowaUser,
+            'gowa_device' => $gowaDevice,
+            'admin_login_path' => $loginPath,
+        ];
+
         $baseParts = parse_url($baseUrl);
         $gowaParts = parse_url($gowaUrl);
         if (! is_array($baseParts) || ! in_array(strtolower((string) ($baseParts['scheme'] ?? '')), ['https', 'http'], true) || empty($baseParts['host'])) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'URL aplikasi tidak valid. Gunakan alamat domain lengkap.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'URL aplikasi tidak valid. Gunakan alamat domain lengkap.');
         }
         if ($dbHost === '' || $dbName === '' || $dbUser === '' || $dbPass === '' || $dbPort < 1 || $dbPort > 65535) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Seluruh kolom database wajib diisi dan port harus valid.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Seluruh kolom database wajib diisi dan port harus valid.');
         }
         if (! is_array($gowaParts) || ! in_array(strtolower((string) ($gowaParts['scheme'] ?? '')), ['https', 'http'], true) || empty($gowaParts['host']) || $gowaUser === '' || $gowaPass === '' || ! preg_match('/^[A-Za-z0-9._-]{1,64}$/', $gowaDevice) || str_contains($gowaUser, ':')) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'URL, Basic Auth, dan Device ID GOWA harus diisi dengan format yang benar.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'URL, Basic Auth, dan Device ID GOWA harus diisi dengan format yang benar.');
         }
         if ($loginPath === '') {
             $loginPath = 'panel-' . bin2hex(random_bytes(8));
         }
         if (! preg_match('/^[A-Za-z0-9_-]{12,64}$/', $loginPath)) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Path login admin harus 12–64 karakter.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Path login admin harus 12–64 karakter.');
         }
 
         mysqli_report(MYSQLI_REPORT_OFF);
         $mysqli = @new \mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
         if ($mysqli->connect_errno) {
             log_message('error', 'Setup DB validation failed: {code}', ['code' => $mysqli->connect_errno]);
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Koneksi database gagal. Periksa host, port, nama database, username, password, dan hak akses user MySQL.');
         }
         $mysqli->close();
 
@@ -400,7 +414,7 @@ class SetupController extends BaseController
         $gowaStatus = is_array($gowaData) && is_array($gowaData['results'] ?? null) ? $gowaData['results'] : $gowaData;
         $gowaLoggedIn = is_array($gowaStatus) && filter_var($gowaStatus['is_logged_in'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($gowaHttp < 200 || $gowaHttp >= 300 || ! $gowaLoggedIn) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'GOWA belum berhasil diverifikasi atau device belum login. Periksa URL, Basic Auth, Device ID, dan status sesi WhatsApp.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'GOWA belum berhasil diverifikasi atau device belum login. Periksa URL, Basic Auth, Device ID, dan status sesi WhatsApp.');
         }
 
         $quote = static fn (string $value): string => "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $value) . "'";
@@ -424,20 +438,20 @@ class SetupController extends BaseController
         ]);
 
         $envPath = ROOTPATH . '.env';
-        if (! is_writable(ROOTPATH) && (! is_file($envPath) || ! is_writable($envPath))) {
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'PHP-FPM tidak memiliki izin menulis file konfigurasi. Atur permission melalui aaPanel.');
+        if (! is_writable(ROOTPATH)) {
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'PHP-FPM tidak memiliki izin menulis folder root aplikasi untuk menyimpan .env secara aman. Atur permission folder melalui aaPanel.');
         }
         if (is_file($envPath)) {
             $backup = $envPath . '.backup-' . date('Ymd-His');
             if (! @copy($envPath, $backup)) {
-                return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
+                return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
             }
             @chmod($backup, 0600);
         }
         $temporary = $envPath . '.setup-' . bin2hex(random_bytes(6));
         if (file_put_contents($temporary, $envContent, LOCK_EX) === false || ! @rename($temporary, $envPath)) {
             @unlink($temporary);
-            return redirect()->back()->withInput()->with('show_setup_config', true)->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan izin tulis PHP-FPM tersedia.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan izin tulis PHP-FPM tersedia.');
         }
         @chmod($envPath, 0640);
         log_message('info', 'Initial application environment configured through web setup.');
@@ -467,6 +481,9 @@ class SetupController extends BaseController
         $phoneInput = trim((string) $this->request->getPost('whatsapp_phone'));
         $phone = preg_replace('/\D+/', '', $phoneInput);
 
+        // Hanya username dan nomor telepon yang boleh dipertahankan ketika validasi gagal.
+        $safeSetupInput = ['username' => $username, 'whatsapp_phone' => $phoneInput];
+
         if (str_starts_with($phone, '0')) {
             $phone = '62' . substr($phone, 1);
         } elseif (str_starts_with($phone, '8')) {
@@ -487,13 +504,13 @@ class SetupController extends BaseController
             $errors[] = 'Nomor WhatsApp tidak valid. Gunakan nomor aktif dengan kode negara, misalnya 628xxxxxxxxxx.';
         }
         if ($errors !== []) {
-            return redirect()->back()->withInput()->with('setup_errors', $errors);
+            return redirect()->back()->with('setup_old', $safeSetupInput)->with('setup_errors', $errors);
         }
 
         $lockName = 'customer_portal_initial_superadmin';
         $lock = $db->query('SELECT GET_LOCK(?, 10) AS acquired', [$lockName])->getRowArray();
         if ((int) ($lock['acquired'] ?? 0) !== 1) {
-            return redirect()->back()->withInput()->with('setup_error', 'Setup sedang diproses. Silakan coba kembali.');
+            return redirect()->back()->with('setup_old', $safeSetupInput)->with('setup_error', 'Setup sedang diproses. Silakan coba kembali.');
         }
 
         try {
@@ -515,7 +532,7 @@ class SetupController extends BaseController
             log_message('info', 'Initial superadmin account created and setup wizard locked.');
         } catch (\Throwable $e) {
             log_message('error', 'Initial superadmin creation failed: {error}', ['error' => $e->getMessage()]);
-            return redirect()->back()->withInput()
+            return redirect()->back()->with('setup_old', $safeSetupInput)
                 ->with('setup_error', 'Akun superadmin gagal dibuat. Periksa struktur database dan log aplikasi.');
         } finally {
             $db->query('SELECT RELEASE_LOCK(?)', [$lockName]);
