@@ -2,6 +2,12 @@ name: Build Web Installer Release
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publikasikan GitHub Release setelah paket berhasil dibangun"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,6 +44,11 @@ jobs:
           composer validate --strict
           composer install --no-dev --no-interaction --prefer-dist --no-progress --no-ansi --optimize-autoloader
           test -s vendor/autoload.php
+          test -s vendor/composer/platform_check.php
+          if grep -Eq 'extension_loaded|extensionVersion' vendor/composer/platform_check.php; then
+            echo "Composer runtime check must not block the setup wizard on missing PHP extensions."
+            exit 1
+          fi
           php -l scripts/patch-codeigniter-dotenv.php
 
       - name: Check application PHP syntax
@@ -57,6 +68,8 @@ jobs:
           mkdir -p "$STAGE"
           cd "$GITHUB_WORKSPACE"
           git archive HEAD | tar -x -C "$STAGE"
+          # New releases use the browser wizard; keep the legacy CLI installer in source only.
+          rm -f "$STAGE/install.sh"
           cp -a vendor "$STAGE/vendor"
           find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
           find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
@@ -67,7 +80,18 @@ jobs:
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "checksum=$ASSET.sha256" >> "$GITHUB_OUTPUT"
 
+      - name: Upload package for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: customer-portal-${{ steps.version.outputs.version }}-aapanel
+          path: |
+            ${{ steps.package.outputs.asset }}
+            ${{ steps.package.outputs.checksum }}
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish GitHub release
+        if: ${{ inputs.publish_release }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,4 +102,4 @@ jobs:
             "${{ steps.package.outputs.asset }}" \
             "${{ steps.package.outputs.checksum }}" \
             --title "Customer Portal $VERSION — aaPanel Web Installer" \
-            --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/). Site Directory harus diarahkan ke folder proyek dan Running Directory ke /public agar PHP dapat membaca vendor/ tanpa memperluas open_basedir secara manual. Upload ZIP melalui File Manager ke Site Directory, ekstrak, lalu buka /setup. File .env, data writable, dan uploads tidak disertakan. Persyaratan PHP, database, SSL, dan rewrite tetap disiapkan melalui aaPanel."
+            --notes "Paket instalasi Customer Portal $VERSION untuk aaPanel. Sudah menyertakan dependency Composer produksi (vendor/), sehingga Composer dan SSH di server tidak diperlukan. Upload ZIP melalui File Manager aaPanel, ekstrak ke folder aplikasi, arahkan Document Root ke public/, lalu selesaikan wizard /setup melalui browser. Wizard memeriksa PHP, ekstensi, permission, Document Root, dan open_basedir; konfigurasi database, GOWA, migrasi, serta Superadmin dilakukan melalui web. Ekstensi biner PHP yang belum tersedia dipasang melalui App Store aaPanel. File .env, data writable, dan uploads tidak disertakan."
