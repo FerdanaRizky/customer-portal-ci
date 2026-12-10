@@ -23,8 +23,8 @@ Sebelum mulai, pastikan sudah tersedia:
 ### Langkah 1 — Download aplikasi
 
 1. Buka [Download Customer Portal versi terbaru](https://github.com/FerdanaRizky/customer-portal-ci/releases/latest).
-2. Download file **customer-portal-X.Y.Z-aapanel.zip**.
-3. Jangan download ZIP dari halaman utama repository. Gunakan file ZIP di halaman Releases.
+2. Download file **customer-portal-latest.zip**.
+3. File tersebut selalu berisi paket dari release terbaru. Jangan download ZIP dari halaman utama repository.
 
 ### Langkah 2 — Siapkan website di aaPanel
 
@@ -71,7 +71,14 @@ Terakhir, buka pengaturan ACS untuk mengisi alamat GenieACS NBI dan uji koneksin
 
 Gunakan cara ini jika administrator ingin memasang aplikasi melalui Terminal. Pastikan website dan database sudah dibuat di aaPanel.
 
-Jalankan perintah berikut sebagai root. Ganti nama folder sesuai domain:
+Jika hanya ingin mengunduh paket ZIP release terbaru melalui SSH, jalankan:
+
+```bash
+cd /www/wwwroot
+wget -O customer-portal-latest.zip https://github.com/FerdanaRizky/customer-portal-ci/releases/latest/download/customer-portal-latest.zip
+```
+
+Untuk instalasi langsung dari source repository, jalankan perintah berikut sebagai root. Ganti nama folder sesuai domain:
 
 ```bash
 cd /www/wwwroot
