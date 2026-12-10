@@ -55,38 +55,46 @@ for m in re.finditer(r"\bserver\s*\{", text):
     block = text[m.start():cl + 1]
     if re.search(r"(?m)^\s*server_name\s+[^;]*\b" + re.escape(domain) + r"\b[^;]*;", block):
         servers.append((op, cl, block))
-if len(servers) != 1:
-    raise RuntimeError(f"Harus ditemukan satu blok server untuk {domain}; ditemukan {len(servers)}.")
-op, cl, block = servers[0]
-body = block[block.find("{") + 1:-1]
-depth, line_start, roots = 0, 0, []
-for i, ch in enumerate(body):
-    if ch == "\n": line_start = i + 1
-    if depth == 0 and i == line_start:
-        m = re.match(r"\s*root\s+[^;]+;", body[i:])
-        if m: roots.append((i, i + m.end()))
-    if ch == "{": depth += 1
-    elif ch == "}": depth -= 1
-if roots:
-    a, b = roots[0]
-    body = body[:a] + "    root " + root + ";" + body[b:]
-else:
-    body = "\n    root " + root + ";" + body
-lm = re.search(r"(?m)^[ \t]*location\s+/\s*\{", body)
+if not servers:
+    raise RuntimeError(f"Tidak ditemukan blok server untuk {domain}.")
 route = "try_files $uri $uri/ /index.php?$query_string;"
-if lm:
-    lo = body.find("{", lm.start())
-    lc = close_brace(body, lo)
-    loc = body[lm.start():lc + 1]
-    if re.search(r"(?m)^\s*try_files\s+[^;]*;", loc):
-        loc = re.sub(r"(?m)^([ \t]*)try_files\s+[^;]*;", lambda x: x.group(1) + route, loc, count=1)
+
+def patch_server(block):
+    body = block[block.find("{") + 1:-1]
+    depth, line_start, roots = 0, 0, []
+    for i, ch in enumerate(body):
+        if ch == "\n": line_start = i + 1
+        if depth == 0 and i == line_start:
+            m = re.match(r"\s*root\s+[^;]+;", body[i:])
+            if m: roots.append((i, i + m.end()))
+        if ch == "{": depth += 1
+        elif ch == "}": depth -= 1
+    if roots:
+        a, b = roots[0]
+        body = body[:a] + "    root " + root + ";" + body[b:]
     else:
-        k = loc.rfind("}")
-        loc = loc[:k] + "        " + route + "\n    " + loc[k:]
-    body = body[:lm.start()] + loc + body[lc + 1:]
-else:
-    body = body.rstrip() + "\n\n    location / {\n        " + route + "\n    }\n"
-path.write_text(text[:op + 1] + body + text[cl:])
+        body = "\n    root " + root + ";" + body
+    lm = re.search(r"(?m)^[ \t]*location\s+/\s*\{", body)
+    if lm:
+        lo = body.find("{", lm.start())
+        lc = close_brace(body, lo)
+        loc = body[lm.start():lc + 1]
+        if re.search(r"(?m)^\s*try_files\s+[^;]*;", loc):
+            loc = re.sub(r"(?m)^([ \t]*)try_files\s+[^;]*;", lambda x: x.group(1) + route, loc, count=1)
+        else:
+            k = loc.rfind("}")
+            loc = loc[:k] + "        " + route + "\n    " + loc[k:]
+        body = body[:lm.start()] + loc + body[lc + 1:]
+    else:
+        body = body.rstrip() + "\n\n    location / {\n        " + route + "\n    }\n"
+    return block[:block.find("{") + 1] + body + "}"
+
+# aaPanel commonly creates separate HTTP and HTTPS server blocks for one domain.
+# Patch every matching block, from bottom to top so earlier offsets remain valid.
+for op, cl, block in reversed(servers):
+    patched = patch_server(block)
+    text = text[:text.find(block, op - len("server"))] + patched + text[cl + 1:]
+path.write_text(text)
 PY
 if ! "$NGINX_BIN" -t; then
   cp -a "$BACKUP" "$VHOST"
