@@ -218,6 +218,92 @@ Tidak perlu menjalankan Composer melalui SSH.
 <?php elseif (empty($needsConfiguration)): ?>
 <div class="alert">Selesaikan seluruh pemeriksaan instalasi dan migrasi database sebelum membuat akun superadmin.</div>
 <?php endif; ?>
+<style>
+.setup-stepper{display:flex;gap:8px;margin:0 0 18px}
+.setup-step{flex:1;padding:10px 8px;border:1px solid #30435F;border-radius:10px;text-align:center;color:#7185A2;font-size:12px;font-weight:700}
+.setup-step.active{border-color:#259BD8;background:#102d45;color:#e7f4ff}
+.setup-step.done{border-color:#287b61;color:#9af0c8}
+.setup-step-panel[hidden]{display:none!important}
+.setup-step-actions{display:flex;gap:10px;margin-top:18px}
+.setup-step-actions button{flex:1;height:46px;margin:0;border:1px solid #30435F;border-radius:10px;background:#1b2940;color:#e7eef7;font-weight:700;cursor:pointer}
+.setup-step-actions button.primary{border:0;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321}
+.password-wrap{position:relative}
+.password-wrap input{padding-right:50px}
+.password-toggle{position:absolute;top:50%;right:10px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:#91A9CB;cursor:pointer}
+.password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.required-star{color:#FF647C;font-weight:800;margin-left:3px}
+</style>
+<script>
+(function(){
+ const form=document.querySelector('form[action*="setup/configure"]');
+ if(form){
+  const nodes=[...form.children];
+  const panels=[0,1,2].map(()=>document.createElement('div'));
+  panels.forEach((panel,i)=>{panel.className='setup-step-panel';panel.hidden=i!==0;});
+  let stage=0;
+  nodes.forEach(node=>{
+   if(node.matches('input[type="hidden"]')){form.insertBefore(node,form.firstChild);return;}
+   const text=(node.textContent||'').trim().toLowerCase();
+   if(node.tagName==='H3'&&text.includes('whatsapp'))stage=1;
+   if(node.tagName==='BUTTON'&&node.type==='submit'){panels[2].appendChild(node);return;}
+   const field=node.querySelector?.('input,select,textarea');
+   const id=field?.id||'';
+   if(id.startsWith('gowa_')||id==='admin_login_path')stage=1;
+   panels[stage].appendChild(node);
+  });
+  const stepper=document.createElement('div');stepper.className='setup-stepper';
+  ['1. Database','2. WhatsApp','3. Simpan'].forEach((label,i)=>{
+   const item=document.createElement('div');item.className='setup-step';item.textContent=label;stepper.appendChild(item);
+  });
+  const actions=document.createElement('div');actions.className='setup-step-actions';
+  const back=document.createElement('button');back.type='button';back.textContent='Kembali';
+  const next=document.createElement('button');next.type='button';next.className='primary';next.textContent='Lanjut';
+  actions.append(back,next);
+  form.append(stepper,...panels,actions);
+  const indicators=[...stepper.children];
+  function show(index){
+   stage=Math.max(0,Math.min(2,index));
+   panels.forEach((panel,i)=>panel.hidden=i!==stage);
+   indicators.forEach((item,i)=>{item.classList.toggle('active',i===stage);item.classList.toggle('done',i<stage);});
+   back.hidden=stage===0;next.hidden=stage===2;
+   actions.hidden=stage===2;
+   if(stage===2) panels[2].appendChild(actions);
+   else form.appendChild(actions);
+  }
+  function validate(panel){
+   for(const input of panel.querySelectorAll('input,select,textarea')){
+    if(!input.checkValidity()){input.reportValidity();input.focus();return false;}
+   }
+   return true;
+  }
+  back.addEventListener('click',()=>show(stage-1));
+  next.addEventListener('click',()=>{if(validate(panels[stage]))show(stage+1);});
+  form.addEventListener('submit',event=>{
+   for(let i=0;i<2;i++){
+    if(!validate(panels[i])){event.preventDefault();show(i);return;}
+   }
+  });
+  show(0);
+ }
+ // Tambahkan tanda wajib pada semua label field required yang belum memilikinya.
+ document.querySelectorAll('input[required],select[required],textarea[required]').forEach(input=>{
+  const label=input.id?document.querySelector('label[for="'+CSS.escape(input.id)+'"]'):null;
+  if(label&&!label.querySelector('.required-star')){
+   const star=document.createElement('span');star.className='required-star';star.textContent='*';label.appendChild(star);
+  }
+ });
+ // Tombol intip password untuk semua field password pada halaman setup.
+ document.querySelectorAll('input[type="password"]').forEach(input=>{
+  if(input.closest('.password-wrap'))return;
+  const wrap=document.createElement('div');wrap.className='password-wrap';
+  input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='password-toggle';
+  toggle.setAttribute('aria-label','Tampilkan password');toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  toggle.addEventListener('click',()=>{const reveal=input.type==='password';input.type=reveal?'text':'password';toggle.setAttribute('aria-label',reveal?'Sembunyikan password':'Tampilkan password');});
+  wrap.appendChild(toggle);
+ });
+})();
+</script>
 <script>
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
     toggle.addEventListener('click', () => {
