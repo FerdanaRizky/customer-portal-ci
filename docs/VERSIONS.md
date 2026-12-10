@@ -1,5 +1,16 @@
 # Customer Portal Version History
 
+## v2.2.15 — Penyempurnaan wizard instalasi dan tampilan aplikasi
+
+- **Tanggal:** 10 Desember 2026
+- **Setup bertahap:** Form konfigurasi awal dipisah menjadi tahap Database, WhatsApp GOWA, dan Simpan. Tahap terakhir tetap dapat dibuka kembali jika pemeriksaan gagal; posisi tahap dipertahankan saat halaman kembali setelah validasi.
+- **Form:** Menambahkan tombol intip password pada kolom password setup dan form admin, serta tanda bintang merah pada label kolom wajib.
+- **Akses admin:** Panjang minimum token/path akses login admin diturunkan dari 12 menjadi 8 karakter; batas maksimum tetap 64 karakter.
+- **Pengaturan:** Menghapus kartu Update Aplikasi dari menu Pengaturan.
+- **Footer:** Menampilkan copyright Pesona Data Media dan versi aplikasi di bagian bawah halaman admin.
+- **Versi aplikasi:** `APP_VERSION=2.2.15`
+
+
 ## v2.2.14 — Base URL otomatis mengikuti domain instalasi
 
 - **Tanggal:** 10 Desember 2026
