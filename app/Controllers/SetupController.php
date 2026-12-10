@@ -42,6 +42,11 @@ class SetupController extends BaseController
         return false;
     }
 
+    private function containsControlCharacters(string $value): bool
+    {
+        return preg_match('/[\\x00-\\x1F\\x7F]/', $value) === 1;
+    }
+
     private function adminLoginUrl(): string
     {
         $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
@@ -178,12 +183,6 @@ class SetupController extends BaseController
         ];
 
         return $checks;
-    }
-
-    private function setupIsAvailable(): bool
-    {
-        $db = db_connect();
-        return $db->tableExists('admins') && $db->table('admins')->countAllResults() === 0;
     }
 
     public function index()
@@ -369,6 +368,15 @@ class SetupController extends BaseController
             'gowa_device' => $gowaDevice,
             'admin_login_path' => $loginPath,
         ];
+
+        foreach ([$baseUrl, $dbHost, $dbName, $dbUser, $dbPass, $gowaUrl, $gowaUser, $gowaPass, $gowaDevice, $loginPath] as $configValue) {
+            if ($this->containsControlCharacters($configValue)) {
+                return redirect()->back()
+                    ->with('setup_config_old', $safeConfigInput)
+                    ->with('show_setup_config', true)
+                    ->with('setup_error', 'Konfigurasi tidak boleh mengandung karakter kontrol atau baris baru.');
+            }
+        }
 
         $baseParts = parse_url($baseUrl);
         $gowaParts = parse_url($gowaUrl);
