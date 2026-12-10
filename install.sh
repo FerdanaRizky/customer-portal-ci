@@ -8,9 +8,6 @@ GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
 info(){ echo -e "${GREEN}[INFO]${NC} $*"; }
 warn(){ echo -e "${YELLOW}[PERINGATAN]${NC} $*"; }
 die(){ echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
-ask(){ local prompt="$1" default="${2:-}" value; if [[ -n "$default" ]]; then read -r -p "$prompt [$default]: " value; echo "${value:-$default}"; else read -r -p "$prompt: " value; echo "$value"; fi; }
-ask_secret(){ local prompt="$1" value; read -r -s -p "$prompt: " value; echo; REPLY="$value"; }
-env_quote(){ local value="$1"; value="${value//\\/\\\\}"; value="${value//\'/\\\'}"; printf "'%s'" "$value"; }
 
 [[ $EUID -eq 0 ]] || die "Jalankan sebagai root agar dapat memeriksa konfigurasi server dan permission."
 [[ -f composer.json && -f spark && -d app && -d public ]] || die "Jalankan script dari root repository Customer Portal."
@@ -50,7 +47,7 @@ if (( ${#missing_error_views[@]} > 0 )); then
   die "File aplikasi tidak lengkap. Unduh ulang repository Customer Portal sebelum instalasi."
 fi
 if [[ -e .env ]]; then
-  warn "File .env sudah ada. Installer akan membuat salinan cadangan sebelum menulis konfigurasi baru."
+  info "File .env yang sudah ada dipertahankan; installer tidak mengubah konfigurasi."
 fi
 
 PHP_BIN="${PHP_BIN:-}"
@@ -288,143 +285,22 @@ fi
 info "Composer siap: $COMPOSER_VERSION (dijalankan dengan PHP $PHP_VERSION)"
 
 echo
-echo "=== KONFIGURASI CUSTOMER PORTAL ==="
-DOMAIN="$(ask "Domain aplikasi (contoh sub.domainanda.com)")"
-[[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "Format domain tidak valid."
-DOMAIN="${DOMAIN,,}"
-BASE_URL="https://$DOMAIN/"
-
-echo
-info "Tentukan URL rahasia untuk halaman login admin."
-ADMIN_LOGIN_PATH_DEFAULT="$("$PHP_BIN" -r 'echo "panel-" . bin2hex(random_bytes(8));')"
-ADMIN_LOGIN_PATH="$(ask "Kode URL login admin (tanpa slash), simpan baik-baik" "$ADMIN_LOGIN_PATH_DEFAULT")"
-[[ "$ADMIN_LOGIN_PATH" =~ ^[A-Za-z0-9_-]{12,64}$ ]] || die "Kode URL login harus 12-64 karakter dan hanya berisi huruf, angka, _ atau -."
-[[ "$ADMIN_LOGIN_PATH" != "admin" && "$ADMIN_LOGIN_PATH" != "admin-login" ]] || die "Kode URL tidak boleh menggunakan path standar."
-
-DB_HOST="$(ask "Database host" "localhost")"
-DB_PORT="$(ask "Database port" "3306")"
-DB_NAME="$(ask "Nama database")"
-DB_USER="$(ask "Username database")"
-ask_secret "Password database"; DB_PASS="$REPLY"
-[[ "$DB_PORT" =~ ^[0-9]{1,5}$ ]] && (( DB_PORT >= 1 && DB_PORT <= 65535 )) || die "Port database harus berupa angka antara 1 dan 65535."
-[[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Host, nama database, username, dan password wajib diisi."
-
-# Validasi kredensial memakai mysqli dari PHP yang sama dengan migrasi.
-# Jangan membuat .env sebelum validasi berhasil, agar instalasi gagal dapat diulang dengan aman.
-DB_OK=0
-for attempt in 1 2 3; do
-  if DB_CHECK_HOST="$DB_HOST" DB_CHECK_PORT="$DB_PORT" DB_CHECK_NAME="$DB_NAME" DB_CHECK_USER="$DB_USER" DB_CHECK_PASS="$DB_PASS" "$PHP_BIN" -r '
-mysqli_report(MYSQLI_REPORT_OFF);
-$h=getenv("DB_CHECK_HOST"); $port=(int)getenv("DB_CHECK_PORT"); $n=getenv("DB_CHECK_NAME"); $u=getenv("DB_CHECK_USER"); $p=getenv("DB_CHECK_PASS");
-$m=@new mysqli($h,$u,$p,$n,$port);
-if ($m->connect_errno) { fwrite(STDERR, "Koneksi ditolak oleh MySQL (kode ".$m->connect_errno."). Periksa host, user, password, port, dan hak akses.\n"); exit(1); }
-if (!$m->query("SELECT 1")) { fwrite(STDERR, "Login berhasil tetapi query uji gagal.\n"); exit(1); }
-$m->close();
-echo "Koneksi database berhasil melalui PHP CLI.\n";
-'; then
-    DB_OK=1
-    break
-  fi
-
-  if [[ "$attempt" -lt 3 ]]; then
-    warn "Validasi database gagal (percobaan $attempt dari 3). .env belum dibuat."
-    DB_HOST="$(ask "Database host" "$DB_HOST")"
-    DB_PORT="$(ask "Database port" "$DB_PORT")"
-    [[ "$DB_PORT" =~ ^[0-9]{1,5}$ ]] && (( DB_PORT >= 1 && DB_PORT <= 65535 )) || die "Port database harus berupa angka antara 1 dan 65535."
-    DB_NAME="$(ask "Nama database" "$DB_NAME")"
-    DB_USER="$(ask "Username database" "$DB_USER")"
-    ask_secret "Masukkan ulang password database"; DB_PASS="$REPLY"
-    [[ -n "$DB_HOST" && -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "Seluruh konfigurasi database wajib diisi."
-  fi
-done
-[[ "$DB_OK" -eq 1 ]] || die "Koneksi database belum berhasil setelah 3 percobaan. Perbaiki kredensial/hak akses, lalu jalankan ulang installer."
-
-echo
-info "Konfigurasi WhatsApp Gateway diperlukan untuk OTP login superadmin pertama. Saran saya menggunakan gowa"
-GOWA_BASE_URL="$(ask "URL GOWA (contoh https://wa.domainanda.com)")"
-GOWA_BASE_URL="${GOWA_BASE_URL%/}"
-GOWA_USERNAME="$(ask "Username Basic Auth GOWA")"
-ask_secret "Password Basic Auth GOWA"; GOWA_PASSWORD="$REPLY"
-GOWA_DEVICE_ID="$(ask "ID device GOWA yang sudah login")"
-[[ -n "$GOWA_BASE_URL" && -n "$GOWA_USERNAME" && -n "$GOWA_PASSWORD" && -n "$GOWA_DEVICE_ID" ]] || die "URL, username, password, dan device ID GOWA wajib diisi agar OTP admin dapat dikirim."
-[[ "$GOWA_USERNAME" != *:* ]] || die "Username GOWA tidak boleh mengandung tanda titik dua."
-[[ "$GOWA_DEVICE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "Format ID device GOWA tidak valid."
-"$PHP_BIN" -r '$u=parse_url($argv[1]); exit(is_array($u) && in_array(strtolower($u["scheme"] ?? ""), ["http", "https"], true) && !empty($u["host"]) ? 0 : 1);' "$GOWA_BASE_URL" || die "URL GOWA harus menggunakan HTTP/HTTPS dan memiliki hostname yang valid."
-info "Memverifikasi koneksi dan status device WhatsApp GOWA..."
-GOWA_CHECK_URL="$GOWA_BASE_URL" GOWA_CHECK_USER="$GOWA_USERNAME" GOWA_CHECK_PASS="$GOWA_PASSWORD" GOWA_CHECK_DEVICE="$GOWA_DEVICE_ID" "$PHP_BIN" -r '
-$base = rtrim((string) getenv("GOWA_CHECK_URL"), "/");
-$device = (string) getenv("GOWA_CHECK_DEVICE");
-$url = $base . "/devices/" . rawurlencode($device) . "/status";
-$ch = curl_init($url);
-curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPGET => true,
-    CURLOPT_CONNECTTIMEOUT => 8,
-    CURLOPT_TIMEOUT => 15,
-    CURLOPT_USERPWD => (string) getenv("GOWA_CHECK_USER") . ":" . (string) getenv("GOWA_CHECK_PASS"),
-    CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
-    CURLOPT_HTTPHEADER => ["Accept: application/json", "X-Device-Id: " . $device],
-]);
-$body = curl_exec($ch);
-$http = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-curl_close($ch);
-$data = is_string($body) ? json_decode($body, true) : null;
-$status = is_array($data) && is_array($data["results"] ?? null) ? $data["results"] : $data;
-$loggedIn = is_array($status) && filter_var($status["is_logged_in"] ?? false, FILTER_VALIDATE_BOOLEAN);
-if (!is_string($body) || $http < 200 || $http >= 300 || !is_array($data) || !$loggedIn) {
-    fwrite(STDERR, "GOWA tidak dapat diverifikasi atau device belum login (HTTP " . $http . "). Pastikan URL, Basic Auth, dan device ID benar serta sesi WhatsApp sudah login.\n");
-    exit(1);
-}
-echo "GOWA device aktif dan sudah login.\n";
-' || die "GOWA wajib aktif sebelum login superadmin pertama. Perbaiki konfigurasi GOWA lalu jalankan ulang installer."
-
-# Simpan konfigurasi sebelumnya agar instalasi ulang setelah kegagalan tetap aman.
-# Backup dibuat hanya setelah seluruh input dan koneksi DB/GOWA tervalidasi.
-if [[ -e "$APP_DIR/.env" ]]; then
-  ENV_BACKUP="$APP_DIR/.env.backup.$(date +%Y%m%d%H%M%S)"
-  cp -a "$APP_DIR/.env" "$ENV_BACKUP"
-  info "Konfigurasi .env sebelumnya dicadangkan ke: $ENV_BACKUP"
+echo "=== PERSIAPAN CUSTOMER PORTAL ==="
+APP_DIR_NAME="$(basename "$APP_DIR")"
+PARENT_DIR_NAME="$(basename "$(dirname "$APP_DIR")")"
+DOMAIN=""
+if [[ "$APP_DIR_NAME" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ && "$PARENT_DIR_NAME" == "wwwroot" ]]; then
+  DOMAIN="\${APP_DIR_NAME,,}"
+elif [[ "$PARENT_DIR_NAME" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+  DOMAIN="\${PARENT_DIR_NAME,,}"
 fi
-
-ENC_KEY="$("$PHP_BIN" -r 'echo bin2hex(random_bytes(16));')"
-{
-  echo "CI_ENVIRONMENT = production"
-  echo "app.baseURL = $(env_quote "$BASE_URL")"
-  echo "app.forceGlobalSecureRequests = true"
-  echo "admin.loginPath = $(env_quote "$ADMIN_LOGIN_PATH")"
-  echo "encryption.key = $(env_quote "$ENC_KEY")"
-  echo "database.default.hostname = $(env_quote "$DB_HOST")"
-  echo "database.default.database = $(env_quote "$DB_NAME")"
-  echo "database.default.username = $(env_quote "$DB_USER")"
-  echo "database.default.password = $(env_quote "$DB_PASS")"
-  echo "database.default.DBDriver = MySQLi"
-  echo "database.default.port = $DB_PORT"
-  echo "gowa.baseURL = $(env_quote "$GOWA_BASE_URL")"
-  echo "gowa.username = $(env_quote "$GOWA_USERNAME")"
-  echo "gowa.password = $(env_quote "$GOWA_PASSWORD")"
-  echo "gowa.deviceId = $(env_quote "$GOWA_DEVICE_ID")"
-} > .env
-# PHP-FPM aaPanel umumnya berjalan sebagai user/group www. Pastikan .env
-# dapat dibaca worker PHP tanpa membuka file ke seluruh user server.
-if getent group www >/dev/null 2>&1; then
-  chgrp www .env
-  chmod 640 .env
-  if id www >/dev/null 2>&1; then
-    su -s /bin/sh www -c "test -r '$APP_DIR/.env'" || die "User www tidak dapat membaca .env. Periksa permission direktori aplikasi."
-  fi
+if [[ -n "$DOMAIN" ]]; then
+  info "Domain terdeteksi dari lokasi aplikasi: $DOMAIN"
 else
-  warn "Group www tidak ditemukan; .env diberi permission 644 agar PHP-FPM dapat membacanya. Pastikan akses shell server dibatasi."
-  chmod 644 .env
+  warn "Domain tidak dapat dideteksi otomatis. Atur Document Root melalui aaPanel."
 fi
-info "File .env dibuat setelah koneksi database terverifikasi. Kredensial tidak ditampilkan."
-
-# Hindari Git 'dubious ownership' hanya untuk proses installer ini; tidak mengubah ownership folder.
-if git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  GIT_CONFIG_COUNT="${GIT_CONFIG_COUNT:-0}"
-  export "GIT_CONFIG_KEY_${GIT_CONFIG_COUNT}=safe.directory"
-  export "GIT_CONFIG_VALUE_${GIT_CONFIG_COUNT}=$APP_DIR"
-  export GIT_CONFIG_COUNT="$((GIT_CONFIG_COUNT + 1))"
-fi
+info "Tidak ada kredensial aplikasi yang diminta melalui SSH."
+info "URL, database, GOWA, encryption key, migrasi, dan akun Superadmin akan dikonfigurasi melalui browser pada /setup."
 
 info "Memasang dependency Composer menggunakan PHP $PHP_VERSION..."
 composer_run install --no-interaction --no-dev --prefer-dist --optimize-autoloader --no-scripts --working-dir="$APP_DIR"
@@ -433,6 +309,18 @@ info "Memastikan CodeIgniter kompatibel dengan konfigurasi PHP server..."
 
 info "Menyiapkan writable dan upload directory..."
 mkdir -p writable/cache writable/logs writable/session writable/uploads public/uploads
+
+# File .env kosong disiapkan agar PHP-FPM dapat mengisinya melalui wizard browser.
+# Installer tidak menulis kredensial aplikasi atau encryption key.
+if [[ ! -f .env ]]; then
+  install -m 0640 /dev/null .env
+fi
+if id www >/dev/null 2>&1 && getent group www >/dev/null 2>&1; then
+  chown www:www .env
+  chmod 640 .env
+else
+  warn "User/group www tidak ditemukan. Pastikan user PHP-FPM dapat menulis file .env melalui aaPanel."
+fi
 if id www >/dev/null 2>&1 && getent group www >/dev/null 2>&1; then
   chown -R www:www writable public/uploads
   find writable public/uploads -type d -exec chmod 775 {} +
@@ -533,23 +421,8 @@ if [[ -f "$APP_DIR/scripts/install-update-worker.sh" ]]; then
   /bin/bash "$APP_DIR/scripts/install-update-worker.sh" || die "Worker update otomatis gagal dipasang. Instalasi dihentikan agar tombol update tidak tampil tanpa worker."
 fi
 
-info "Menjalankan migrasi database..."
-MIGRATION_LOG="$(mktemp /tmp/customer-portal-migrate.XXXXXX.log)"
-if ! "$PHP_BIN" spark migrate --no-interaction 2>&1 | tee "$MIGRATION_LOG"; then
-  cat "$MIGRATION_LOG" >&2
-  rm -f "$MIGRATION_LOG"
-  die "Perintah migrasi database gagal. Periksa error di atas; installer dihentikan dan tidak akan menyatakan instalasi berhasil."
-fi
-if grep -Eq 'APPLICATION ERROR|CRITICAL[[:space:]]+-|Migration failed|Migrating:[[:space:]].*FAILED' "$MIGRATION_LOG"; then
-  rm -f "$MIGRATION_LOG"
-  die "CodeIgniter melaporkan error saat migrasi. Installer dihentikan; perbaiki error sebelum membuka halaman setup."
-fi
-rm -f "$MIGRATION_LOG"
-info "Migrasi database berhasil. Akun superadmin dibuat melalui halaman setup web."
+info "Migrasi database tidak dijalankan melalui SSH. Jalankan dari halaman /setup setelah konfigurasi database disimpan."
 
-echo
-info "Instalasi dasar selesai."
-echo
 echo "PENTING UNTUK aaPanel:"
 echo "1. Installer mencoba mengatur Document Root dan rewrite Nginx aaPanel otomatis. Jika vhost belum ada, arahkan Document Root ke: $APP_DIR/public"
 echo "2. Pastikan website memakai PHP 8.3+ yang sama dengan PHP CLI: $PHP_BIN"
@@ -557,7 +430,15 @@ echo "3. Pastikan PHP-FPM mengizinkan .user.ini (user_ini.filename tidak kosong)
 echo "4. Jika open_basedir masih hanya mengizinkan folder public, ubah pembatasan pada aaPanel."
 echo "5. Reload PHP-FPM dari aaPanel agar konfigurasi baru terbaca."
 echo "6. Aktifkan SSL dan pastikan DNS domain mengarah ke server ini."
-echo "7. Pastikan URL https://$DOMAIN/ dan https://$DOMAIN/setup dapat dibuka sebelum membuat superadmin."
+if [[ -n "$DOMAIN" ]]; then
+  echo "7. Buka https://$DOMAIN/setup untuk konfigurasi melalui browser."
+else
+  echo "7. Buka https://DOMAIN-ANDA/setup untuk konfigurasi melalui browser."
+fi
 echo
 "$PHP_BIN" -r 'require $argv[1]; echo "vendor/autoload.php OK".PHP_EOL;' "$APP_DIR/vendor/autoload.php" || die "Composer autoload gagal dibaca."
-info "Selesai. Buka ${BASE_URL%/}/setup untuk registrasi superadmin pertama."
+if [[ -n "$DOMAIN" ]]; then
+  info "Selesai. Lanjutkan konfigurasi melalui https://$DOMAIN/setup."
+else
+  info "Selesai. Lanjutkan konfigurasi melalui https://DOMAIN-ANDA/setup."
+fi
