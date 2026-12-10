@@ -132,5 +132,6 @@ Lanjutkan pembuatan akun Superadmin melalui browser.
 
 ## Link
 
-- [Download versi terbaru](https://github.com/FerdanaRizky/customer-portal-ci/releases/latest)
+- [Download ZIP terbaru langsung](https://github.com/FerdanaRizky/customer-portal-ci/releases/latest/download/customer-portal-latest.zip)
+- [Halaman release dan catatan versi](https://github.com/FerdanaRizky/customer-portal-ci/releases/latest)
 - [Repository Customer Portal](https://github.com/FerdanaRizky/customer-portal-ci)
