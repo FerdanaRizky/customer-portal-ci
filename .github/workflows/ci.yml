@@ -49,7 +49,13 @@ jobs:
         run: composer validate --strict
 
       - name: Install locked dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress --no-ansi
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress --no-ansi
+          test -s vendor/composer/platform_check.php
+          if grep -Eq 'extension_loaded|extensionVersion' vendor/composer/platform_check.php; then
+            echo "Composer runtime check must not block the setup wizard on missing PHP extensions."
+            exit 1
+          fi
 
       - name: Check PHP syntax
         shell: bash
