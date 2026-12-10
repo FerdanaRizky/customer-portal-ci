@@ -4,7 +4,7 @@ on:
   push:
     branches: ['**']
   pull_request:
-    branches: [main]
+    branches: [main, 'review/v2.2.8-web-installer']
 
 permissions:
   contents: read
