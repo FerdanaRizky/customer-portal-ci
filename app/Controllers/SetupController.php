@@ -14,6 +14,18 @@ class SetupController extends BaseController
         return site_url($path);
     }
 
+    private function setupAlreadyCompleted(): bool
+    {
+        try {
+            $db = db_connect();
+
+            return $db->tableExists('admins')
+                && $db->table('admins')->countAllResults() > 0;
+        } catch (\\Throwable $e) {
+            return false;
+        }
+    }
+
     /**
      * Ringkasan prasyarat installer. Tidak mengekspos isi .env atau rahasia.
      */
@@ -176,6 +188,10 @@ class SetupController extends BaseController
      */
     public function repair()
     {
+        if ($this->setupAlreadyCompleted()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
         $checks = $this->setupChecks();
         $blocking = array_filter($checks, static fn ($check) => in_array($check['label'], [
             'Ekstensi PHP: mysqli',
@@ -209,6 +225,10 @@ class SetupController extends BaseController
      */
     public function configure()
     {
+        if ($this->setupAlreadyCompleted()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
         if (! extension_loaded('mysqli') || ! extension_loaded('curl')) {
             return redirect()->to(site_url('setup'))->with('setup_error', 'Ekstensi mysqli dan curl harus diaktifkan melalui aaPanel terlebih dahulu.');
         }
@@ -298,18 +318,26 @@ class SetupController extends BaseController
         if (! is_writable(ROOTPATH) && (! is_file($envPath) || ! is_writable($envPath))) {
             return redirect()->back()->withInput()->with('setup_error', 'PHP-FPM tidak memiliki izin menulis file konfigurasi. Atur permission melalui aaPanel.');
         }
-        if (is_file($envPath)) {
-            $backup = $envPath . '.backup-' . date('Ymd-His');
-            if (! @copy($envPath, $backup)) {
-                return redirect()->back()->withInput()->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
-            }
+        if (! is_dir(WRITEPATH) || ! is_writable(WRITEPATH)) {
+            return redirect()->back()->withInput()->with('setup_error', 'Folder writable tidak dapat ditulis PHP-FPM. Periksa permission melalui aaPanel.');
+        }
+
+        $backup = WRITEPATH . 'setup-env-backup-' . date('Ymd-His') . '-' . bin2hex(random_bytes(3));
+        $hadExistingEnv = is_file($envPath);
+        if ($hadExistingEnv && ! @copy($envPath, $backup)) {
+            return redirect()->back()->withInput()->with('setup_error', 'Konfigurasi lama gagal dicadangkan. File asli tidak diubah.');
+        }
+        if ($hadExistingEnv) {
             @chmod($backup, 0600);
         }
 
-        $temporary = $envPath . '.setup-' . bin2hex(random_bytes(6));
-        if (file_put_contents($temporary, $envContent, LOCK_EX) === false || ! @rename($temporary, $envPath)) {
-            @unlink($temporary);
-            return redirect()->back()->withInput()->with('setup_error', 'Gagal menyimpan konfigurasi. Periksa izin tulis PHP-FPM.');
+        // .env sudah disiapkan installer dan dimiliki user PHP-FPM. Tulis langsung
+        // ke file agar PHP tidak perlu memiliki izin membuat file di root source code.
+        if (file_put_contents($envPath, $envContent, LOCK_EX) === false) {
+            if ($hadExistingEnv && is_file($backup)) {
+                @copy($backup, $envPath);
+            }
+            return redirect()->back()->withInput()->with('setup_error', 'Gagal menyimpan konfigurasi. Pastikan file .env dapat ditulis oleh PHP-FPM.');
         }
         @chmod($envPath, 0640);
         log_message('info', 'Initial application environment configured through web setup.');
