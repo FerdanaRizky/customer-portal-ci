@@ -7,7 +7,7 @@ class AdminController extends BaseController
     private function adminLoginUrl(): string
     {
         $path = trim((string) env('admin.loginPath', 'admin/login'), '/');
-        if (!preg_match('/^[A-Za-z0-9_-]{12,64}$/', $path)) {
+        if (!preg_match('/^[A-Za-z0-9_-]{8,64}$/', $path)) {
             $path = 'admin/login';
         }
 
