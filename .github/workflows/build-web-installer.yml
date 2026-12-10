@@ -38,6 +38,11 @@ jobs:
           composer validate --strict
           composer install --no-dev --no-interaction --prefer-dist --no-progress --no-ansi --optimize-autoloader
           test -s vendor/autoload.php
+          test -s vendor/composer/platform_check.php
+          if grep -Eq 'extension_loaded|extensionVersion' vendor/composer/platform_check.php; then
+            echo "Composer runtime check must not block the setup wizard on missing PHP extensions."
+            exit 1
+          fi
           php -l scripts/patch-codeigniter-dotenv.php
 
       - name: Check application PHP syntax
