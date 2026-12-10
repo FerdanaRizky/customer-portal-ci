@@ -18,7 +18,7 @@ $routes->post('auth', 'Api\\AuthController::loginWithToken');
 // URL login admin dibuat unik saat instalasi dan disimpan di .env.
 // Instalasi lama tanpa nilai ini tetap memakai URL sebelumnya sampai dikonfigurasi.
 $configuredAdminLoginPath = trim((string) env('admin.loginPath', ''), '/');
-if ($configuredAdminLoginPath !== '' && preg_match('/^[A-Za-z0-9_-]{12,64}$/', $configuredAdminLoginPath)) {
+if ($configuredAdminLoginPath !== '' && preg_match('/^[A-Za-z0-9_-]{8,64}$/', $configuredAdminLoginPath)) {
     $routes->get($configuredAdminLoginPath, 'AdminController::login');
     // Nonaktifkan alamat login standar setelah URL rahasia dikonfigurasi.
     $routes->get('admin/login', static fn () => service('response')->setStatusCode(404)->setBody('Not Found'));
