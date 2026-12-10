@@ -54,7 +54,7 @@ for m in re.finditer(r"\bserver\s*\{", text):
     cl = close_brace(text, op)
     block = text[m.start():cl + 1]
     if re.search(r"(?m)^\s*server_name\s+[^;]*\b" + re.escape(domain) + r"\b[^;]*;", block):
-        servers.append((op, cl, block))
+        servers.append((m.start(), op, cl, block))
 if not servers:
     raise RuntimeError(f"Tidak ditemukan blok server untuk {domain}.")
 route = "try_files $uri $uri/ /index.php?$query_string;"
@@ -91,9 +91,9 @@ def patch_server(block):
 
 # aaPanel commonly creates separate HTTP and HTTPS server blocks for one domain.
 # Patch every matching block, from bottom to top so earlier offsets remain valid.
-for op, cl, block in reversed(servers):
+for start, op, cl, block in reversed(servers):
     patched = patch_server(block)
-    text = text[:text.find(block, op - len("server"))] + patched + text[cl + 1:]
+    text = text[:start] + patched + text[cl + 1:]
 path.write_text(text)
 PY
 if ! "$NGINX_BIN" -t; then
