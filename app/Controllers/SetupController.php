@@ -27,13 +27,13 @@ class SetupController extends BaseController
         if ($openBasedir === '') {
             return true;
         }
-        $targetPath = realpath($target) ?: $target;
+        $targetPath = @realpath($target) ?: $target;
         foreach (explode(PATH_SEPARATOR, $openBasedir) as $allowedPath) {
             $allowedPath = trim($allowedPath);
             if ($allowedPath === '') {
                 continue;
             }
-            $allowedReal = realpath($allowedPath) ?: $allowedPath;
+            $allowedReal = @realpath($allowedPath) ?: $allowedPath;
             $allowedReal = rtrim($allowedReal, DIRECTORY_SEPARATOR);
             if ($targetPath === $allowedReal || str_starts_with($targetPath, $allowedReal . DIRECTORY_SEPARATOR)) {
                 return true;
@@ -99,8 +99,8 @@ class SetupController extends BaseController
             'manual' => ! $writableOk,
         ];
 
-        $documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath((string) $_SERVER['DOCUMENT_ROOT']) : false;
-        $publicRoot = realpath(FCPATH);
+        $documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? @realpath((string) $_SERVER['DOCUMENT_ROOT']) : false;
+        $publicRoot = @realpath(FCPATH);
         $documentRootOk = $documentRoot !== false && $publicRoot !== false && $documentRoot === $publicRoot;
         $checks[] = [
             'label' => 'Document Root',
@@ -209,8 +209,8 @@ class SetupController extends BaseController
             return redirect()->to($this->adminLoginUrl());
         }
 
-        $root = realpath(ROOTPATH);
-        $temporaryPath = realpath(sys_get_temp_dir());
+        $root = @realpath(ROOTPATH);
+        $temporaryPath = @realpath(sys_get_temp_dir());
         $userIniPath = FCPATH . '.user.ini';
 
         if ($root === false || $temporaryPath === false || ! is_dir(FCPATH)) {
