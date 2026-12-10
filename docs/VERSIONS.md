@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.14 — Base URL otomatis mengikuti domain instalasi
+
+- **Tanggal:** 10 Desember 2026
+- **Perbaikan:** Konfigurasi App mengutamakan \`app.baseURL\` dari \`.env\`. Jika belum tersedia pada instalasi baru, URL dibentuk dari host dan skema request yang tervalidasi.
+- **Instalasi aaPanel:** Wizard \`/setup\` dan redirect terkait tidak lagi memakai URL bawaan \`http://localhost:8080/\` ketika diakses melalui domain server.
+- **Keamanan:** Nilai Host diperiksa sebelum digunakan; host tidak valid kembali ke localhost. URL eksplisit dari \`.env\` tetap menjadi sumber utama setelah wizard menyimpan konfigurasi.
+- **Rilis:** Build dan publikasi release dijalankan otomatis untuk commit yang pesannya memuat marker \`[release]\`.
+- **Versi aplikasi:** \`APP_VERSION=2.2.14\`
+
 ## v2.2.13 — Konfigurasi Nginx aaPanel untuk URL Rewrite
 
 - **Tanggal:** 10 Desember 2026
