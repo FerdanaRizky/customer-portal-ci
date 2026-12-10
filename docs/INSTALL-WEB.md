@@ -8,14 +8,14 @@
 
 ## Wizard browser
 1. Buka `https://domain-anda/setup`.
-2. Selesaikan pemeriksaan PHP, ekstensi, open_basedir, permission, Document Root, Composer, encryption key, MySQL, tabel dan GOWA.
-3. Jika open_basedir membatasi akses, tombol perbaikan menambahkan root proyek dan direktori temporary ke `public/.user.ini`; file lama dicadangkan terlebih dahulu. Bila tidak dapat ditulis atau kebijakan ditetapkan oleh PHP-FPM, ubah melalui aaPanel.
-4. Isi URL aplikasi, database MySQL, URL GOWA, Basic Auth dan Device ID. Wizard memeriksa koneksi MySQL dan status login GOWA sebelum menyimpan `.env`.
-5. Jalankan migrasi dari halaman setup. Migrasi CodeIgniter tidak menghapus tabel atau data yang ada.
-6. Buat akun Superadmin. Setelah akun pertama berhasil dibuat, wizard terkunci dan mengarahkan pengunjung ke login admin.
+2. Entry point menjalankan preflight open_basedir sebelum Composer dimuat. Jika pembatasan berasal dari `public/.user.ini` dan file dapat ditulis oleh PHP-FPM, sistem otomatis menambahkan root proyek dan temporary directory ke allow-list, mempertahankan directive lain, lalu memuat ulang pemeriksaan setelah cache PHP-FPM.
+3. Jika pembatasan ditetapkan sebagai nilai PHP-FPM pool/server atau file tidak dapat ditulis, halaman preflight menjelaskan bahwa aturan tersebut tidak dapat diubah oleh aplikasi. Ini adalah batas keamanan PHP, bukan error aplikasi.
+4. Selesaikan pemeriksaan PHP, ekstensi, permission, Document Root, Composer, encryption key, MySQL, tabel dan GOWA.
+5. Isi URL aplikasi, database MySQL, URL GOWA, Basic Auth dan Device ID. Wizard memeriksa koneksi MySQL dan status login GOWA sebelum menyimpan `.env`.
+6. Jalankan migrasi dari halaman setup. Migrasi CodeIgniter tidak menghapus tabel atau data yang ada.
+7. Buat akun Superadmin. Setelah akun pertama berhasil dibuat, wizard terkunci dan mengarahkan pengunjung ke login admin.
 
 ## Catatan
 - Instalasi aplikasi dilakukan melalui browser. Modul ekstensi PHP yang belum tersedia tetap harus dipasang lewat App Store aaPanel.
 - Jangan menggunakan permission 777. Berikan akses tulis hanya kepada worker PHP pada direktori yang memerlukannya.
 - Jangan membagikan `.env`, password database, Basic Auth GOWA, atau password Superadmin.
-- Bila CodeIgniter belum dapat dimuat karena batas PHP/open_basedir yang sangat ketat, perbaiki konfigurasi PHP website melalui aaPanel terlebih dahulu.

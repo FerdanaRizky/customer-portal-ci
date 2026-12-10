@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.12 — Preflight open_basedir sebelum Composer
+
+- **Tanggal:** 10 Desember 2026
+- **Perubahan:** Pemeriksaan open_basedir dijalankan dari entry point publik sebelum Composer dan CodeIgniter dimuat.
+- **Perbaikan otomatis:** Jika folder proyek terhalang dan PHP-FPM dapat menulis `public/.user.ini`, preflight mencadangkan konfigurasi yang ada secara implisit dengan mempertahankan directive lain, menambahkan root proyek ke allow-list, lalu menunggu cache PHP-FPM dan memeriksa ulang.
+- **Fallback aman:** Jika konfigurasi tidak dapat diubah atau open_basedir dikunci pada level pool/server, tampilkan halaman diagnostik yang menjelaskan penyebab; aplikasi tidak mencoba melewati batas keamanan server.
+- **Paket aaPanel:** Memuat preflight agar wizard tidak fatal sebelum Composer.
+- **Versi aplikasi:** `APP_VERSION=2.2.12`
+
 ## v2.2.11 — Wizard instalasi browser dan diagnostik server
 
 - **Tanggal:** 10 Desember 2026

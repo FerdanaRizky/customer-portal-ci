@@ -63,6 +63,8 @@ jobs:
           set -Eeuo pipefail
           find app public -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
           php -l spark
+          php -l public/setup-preflight.php
+          php -r '$s=file_get_contents("public/index.php"); if (strpos($s, "setup-preflight.php") === false || strpos($s, "setup-preflight.php") > strpos($s, "require_once COMPOSER_PATH")) { fwrite(STDERR, "Setup preflight must run before Composer.\\n"); exit(1); }'
 
       - name: Check shell script syntax
         shell: bash
