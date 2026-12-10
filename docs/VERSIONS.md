@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.11 — Wizard instalasi browser dan diagnostik server
+
+- **Tanggal:** 10 Desember 2026
+- **Perubahan:** Wizard setup memeriksa PHP 8.3+, ekstensi PHP, open_basedir, permission, Document Root, dependency Composer, encryption key, koneksi MySQL, tabel, dan konfigurasi GOWA.
+- **Instalasi:** Konfigurasi database/GOWA, migrasi, serta pembuatan Superadmin dilakukan dari browser. Wizard dikunci setelah Superadmin pertama dibuat.
+- **Paket aaPanel:** ZIP menyertakan dependency Composer produksi dan tidak menyertakan `install.sh`. Build menghasilkan artifact untuk diperiksa sebelum publikasi release.
+- **Keamanan:** Kredensial rahasia tidak dipertahankan sebagai input flash. Perbaikan open_basedir mencadangkan `.user.ini`.
+- **Versi aplikasi:** `APP_VERSION=2.2.11`
+
 ## v2.2.10 — Penyesuaian paket instalasi aaPanel dan open_basedir
 
 - **Tanggal:** 9 Desember 2026
