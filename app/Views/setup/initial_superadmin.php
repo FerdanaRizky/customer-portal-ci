@@ -263,6 +263,7 @@ Tidak perlu menjalankan Composer melalui SSH.
   const indicators=[...stepper.children];
   function show(index){
    stage=Math.max(0,Math.min(2,index));
+   try{sessionStorage.setItem('customerPortalSetupStage',String(stage));}catch(e){}
    panels.forEach((panel,i)=>panel.hidden=i!==stage);
    indicators.forEach((item,i)=>{item.classList.toggle('active',i===stage);item.classList.toggle('done',i<stage);});
    back.hidden=stage===0;next.hidden=stage===2;
@@ -282,7 +283,9 @@ Tidak perlu menjalankan Composer melalui SSH.
     if(!validate(panels[i])){event.preventDefault();show(i);return;}
    }
   });
-  show(0);
+  let savedStage=0;
+  try{savedStage=Number(sessionStorage.getItem('customerPortalSetupStage')||0);}catch(e){}
+  show(Number.isFinite(savedStage)?savedStage:0);
  }
  // Tambahkan tanda wajib pada semua label field required yang belum memilikinya.
  document.querySelectorAll('input[required],select[required],textarea[required]').forEach(input=>{
