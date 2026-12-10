@@ -200,14 +200,75 @@ class SetupController extends BaseController
     }
 
     /**
+     * Perbaiki allow-list open_basedir melalui .user.ini tanpa shell/SSH.
+     * Hanya menambahkan root aplikasi dan temporary directory yang dibutuhkan aplikasi.
+     */
+    public function repairOpenBasedir()
+    {
+        if ($this->setupLocked()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
+        $root = realpath(ROOTPATH);
+        $temporaryPath = realpath(sys_get_temp_dir());
+        $userIniPath = FCPATH . '.user.ini';
+
+        if ($root === false || $temporaryPath === false || ! is_dir(FCPATH)) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Path aplikasi atau temporary directory tidak dapat diverifikasi.');
+        }
+        if (! is_writable(FCPATH) || (is_file($userIniPath) && ! is_writable($userIniPath))) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'PHP-FPM tidak memiliki izin mengubah public/.user.ini. Gunakan aaPanel File Manager untuk memperbarui file tersebut.');
+        }
+
+        $currentContent = is_file($userIniPath) ? @file_get_contents($userIniPath) : '';
+        if (! is_string($currentContent)) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'File public/.user.ini tidak dapat dibaca. File asli tidak diubah.');
+        }
+
+        if (is_file($userIniPath)) {
+            $backupPath = $userIniPath . '.backup-' . date('Ymd-His');
+            if (! @copy($userIniPath, $backupPath)) {
+                return redirect()->to(site_url('setup'))->with('setup_error', 'Backup .user.ini gagal dibuat. File asli tidak diubah.');
+            }
+        }
+
+        $allowList = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
+            . PATH_SEPARATOR
+            . rtrim($temporaryPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $directive = 'open_basedir = "' . str_replace('"', '\\"', $allowList) . '"';
+        $updatedContent = preg_replace('/^[ \\t]*open_basedir[ \\t]*=.*$/mi', '', $currentContent);
+        if (! is_string($updatedContent)) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Konfigurasi open_basedir tidak dapat diproses. File asli tidak diubah.');
+        }
+        $updatedContent = rtrim($updatedContent) . PHP_EOL
+            . PHP_EOL . '; Customer Portal: application root and PHP temporary directory' . PHP_EOL
+            . $directive . PHP_EOL;
+
+        $temporaryFile = $userIniPath . '.setup-' . bin2hex(random_bytes(6));
+        if (@file_put_contents($temporaryFile, $updatedContent, LOCK_EX) === false || ! @rename($temporaryFile, $userIniPath)) {
+            @unlink($temporaryFile);
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Gagal memperbarui public/.user.ini. File mungkin dikunci atau open_basedir ditetapkan pada konfigurasi PHP-FPM.');
+        }
+
+        @chmod($userIniPath, 0644);
+        log_message('info', 'open_basedir allow-list updated through initial web setup.');
+        return redirect()->to(site_url('setup'))->with('success', 'public/.user.ini berhasil diperbarui. Muat ulang setelah user_ini.cache_ttl berakhir atau reload PHP-FPM melalui aaPanel, lalu periksa kembali.');
+    }
+
+    /**
      * Jalankan migrasi resmi CodeIgniter dari halaman setup.
      * Tidak menghapus tabel atau data yang sudah ada.
      */
     public function repair()
     {
+        if ($this->setupLocked()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
         $checks = $this->setupChecks();
         $blocking = array_filter($checks, static fn ($check) =>
-            in_array($check['label'], ['Composer dependencies', 'Ekstensi PHP: mysqli', 'Encryption key', 'Koneksi MySQL'], true)
+            (in_array($check['label'], ['Versi PHP', 'Konfigurasi open_basedir', 'Composer dependencies', 'Encryption key', 'Koneksi MySQL'], true)
+                || str_starts_with($check['label'], 'Ekstensi PHP: '))
             && ! $check['ok']
         );
 
@@ -235,8 +296,16 @@ class SetupController extends BaseController
      */
     public function configure()
     {
-        if (! extension_loaded('mysqli') || ! extension_loaded('curl')) {
-            return redirect()->to(site_url('setup'))->with('setup_error', 'Ekstensi mysqli dan curl harus diaktifkan melalui aaPanel terlebih dahulu.');
+        if ($this->setupLocked()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
+        $missingExtensions = array_values(array_filter(
+            $this->requiredPhpExtensions(),
+            static fn (string $extension): bool => ! extension_loaded($extension)
+        ));
+        if ($missingExtensions !== []) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Aktifkan ekstensi PHP berikut melalui aaPanel terlebih dahulu: ' . implode(', ', $missingExtensions) . '.');
         }
 
         $baseUrl = rtrim(trim((string) $this->request->getPost('base_url')), '/') . '/';
@@ -341,10 +410,19 @@ class SetupController extends BaseController
 
     public function create()
     {
+        if ($this->setupLocked()) {
+            return redirect()->to($this->adminLoginUrl());
+        }
+
         $db = db_connect();
 
         if (!$db->tableExists('admins')) {
             return redirect()->to(site_url('setup'))->with('setup_error', 'Database belum siap. Jalankan pemeriksaan dan migrasi terlebih dahulu.');
+        }
+
+        $notReady = array_filter($this->setupChecks(), static fn (array $check): bool => ! $check['ok']);
+        if ($notReady !== []) {
+            return redirect()->to(site_url('setup'))->with('setup_error', 'Pemeriksaan instalasi belum seluruhnya siap. Selesaikan komponen yang berstatus PERLU sebelum membuat Superadmin.');
         }
 
         $username = trim((string) $this->request->getPost('username'));
@@ -395,7 +473,10 @@ class SetupController extends BaseController
                 'is_active' => 1,
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
-            log_message('info', 'Initial superadmin account created.');
+            @mkdir(WRITEPATH . 'cache', 0775, true);
+            @file_put_contents(WRITEPATH . 'cache/setup.lock', 'completed_at=' . date(DATE_ATOM) . PHP_EOL, LOCK_EX);
+            @chmod(WRITEPATH . 'cache/setup.lock', 0640);
+            log_message('info', 'Initial superadmin account created and setup wizard locked.');
         } catch (\Throwable $e) {
             log_message('error', 'Initial superadmin creation failed: {error}', ['error' => $e->getMessage()]);
             return redirect()->back()->withInput()
