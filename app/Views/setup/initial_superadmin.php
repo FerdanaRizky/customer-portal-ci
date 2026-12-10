@@ -86,12 +86,24 @@ button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radi
 <?php
 $missingPhpExtensions = [];
 $openBasedirCheck = null;
+$documentRootCheck = null;
+$writableCheck = null;
+$vendorCheck = null;
+$phpVersionCheck = null;
 foreach (($setupChecks ?? []) as $setupCheck) {
     if (str_starts_with($setupCheck['label'], 'Ekstensi PHP: ') && empty($setupCheck['ok'])) {
         $missingPhpExtensions[] = substr($setupCheck['label'], strlen('Ekstensi PHP: '));
     }
     if ($setupCheck['label'] === 'Konfigurasi open_basedir') {
         $openBasedirCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Document Root') {
+        $documentRootCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Permission direktori writable') {
+        $writableCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Composer dependencies') {
+        $vendorCheck = $setupCheck;
+    } elseif ($setupCheck['label'] === 'Versi PHP') {
+        $phpVersionCheck = $setupCheck;
     }
 }
 ?>
@@ -122,6 +134,36 @@ foreach (($setupChecks ?? []) as $setupCheck) {
 <li>Reload/restart PHP dari aaPanel, kembali ke halaman ini, lalu periksa ulang.</li>
 </ol>
 <p style="margin:10px 0 0;color:#d5b8c4;font-size:11px;line-height:1.5">Ekstensi PHP adalah modul biner server. Aplikasi web tidak akan mengunduh atau memasang file .so secara otomatis karena harus cocok dengan versi dan ABI PHP. Proses pemasangan tetap dilakukan melalui aaPanel, tanpa SSH.</p>
+</div>
+<?php endif; ?>
+
+<?php if ($phpVersionCheck && empty($phpVersionCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b4141;border-radius:10px;background:#321f29;color:#ffd9df;font-size:12px;line-height:1.6">
+<strong>Versi PHP belum didukung.</strong> Pilih PHP 8.3 atau lebih baru pada pengaturan website di aaPanel, kemudian muat ulang halaman ini.
+</div>
+<?php endif; ?>
+
+<?php if ($documentRootCheck && empty($documentRootCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b6b36;border-radius:10px;background:#302817;color:#e8d8b5;font-size:12px;line-height:1.6">
+<strong>Document Root belum tepat.</strong> Di aaPanel &gt; Website &gt; Settings &gt; Site Directory, arahkan Document Root ke:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(FCPATH) ?></code>
+Jangan arahkan Document Root ke root proyek.
+</div>
+<?php endif; ?>
+
+<?php if ($writableCheck && empty($writableCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b6b36;border-radius:10px;background:#302817;color:#e8d8b5;font-size:12px;line-height:1.6">
+<strong>Permission direktori belum siap.</strong> Melalui aaPanel &gt; Files, pastikan PHP-FPM dapat menulis folder:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(WRITEPATH) ?></code>
+Gunakan pemilik/grup worker PHP website (umumnya <code>www</code>) dan permission direktori yang sesuai; jangan memberi permission 777 ke seluruh proyek.
+</div>
+<?php endif; ?>
+
+<?php if ($vendorCheck && empty($vendorCheck['ok'])): ?>
+<div style="margin-top:14px;padding:14px;border:1px solid #8b4141;border-radius:10px;background:#321f29;color:#ffd9df;font-size:12px;line-height:1.6">
+<strong>Dependency aplikasi tidak lengkap.</strong> Upload dan ekstrak ulang paket rilis lengkap yang menyertakan folder <code>vendor</code>:
+<code style="display:block;margin-top:7px;overflow-wrap:anywhere;color:#fff2d2"><?= esc(ROOTPATH . 'vendor/autoload.php') ?></code>
+Tidak perlu menjalankan Composer melalui SSH.
 </div>
 <?php endif; ?>
 
