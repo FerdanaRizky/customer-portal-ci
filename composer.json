@@ -26,7 +26,8 @@
   },
   "config": {
     "optimize-autoloader": true,
-    "sort-packages": true
+    "sort-packages": true,
+    "platform-check": "php-only"
   },
   "scripts": {
     "post-install-cmd": [
