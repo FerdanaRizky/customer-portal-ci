@@ -71,7 +71,7 @@ $setupOld = (array) session()->getFlashdata('setup_old');
 <div class="field"><label for="gowa_user">Username Basic Auth *</label><input id="gowa_user" name="gowa_user" value="<?= esc($setupConfigOld['gowa_user'] ?? '') ?>" required></div>
 <div class="field"><label for="gowa_pass">Password Basic Auth *</label><input id="gowa_pass" name="gowa_pass" type="password" autocomplete="new-password" required></div>
 <div class="field"><label for="gowa_device">Device ID *</label><input id="gowa_device" name="gowa_device" value="<?= esc($setupConfigOld['gowa_device'] ?? '') ?>" required></div>
-<div class="field"><label for="admin_login_path">Path login admin (opsional)</label><input id="admin_login_path" name="admin_login_path" value="<?= esc($setupConfigOld['admin_login_path'] ?? '') ?>" placeholder="Kosongkan untuk dibuat otomatis"><small>8–64 karakter. Simpan URL login yang dibuat.</small></div>
+<div class="field"><label for="admin_login_path">Token akses admin / URL login (opsional)</label><input id="admin_login_path" name="admin_login_path" value="<?= esc($setupConfigOld['admin_login_path'] ?? '') ?>" placeholder="Kosongkan untuk dibuat otomatis"><small>8–64 karakter. Simpan URL login yang dibuat.</small></div>
 <button type="submit">Uji Koneksi & Simpan Konfigurasi</button>
 </form>
 </section>
