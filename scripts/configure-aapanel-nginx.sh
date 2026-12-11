@@ -102,6 +102,27 @@ OPENBASEDIR_HELPER="$APP_DIR/scripts/configure-aapanel-openbasedir.sh"
 [[ -s "$OPENBASEDIR_HELPER" ]] || fail "Helper open_basedir tidak ditemukan: $OPENBASEDIR_HELPER"
 bash "$OPENBASEDIR_HELPER" "$APP_DIR"
 
+# Terapkan perubahan hasil patch ke vhost sebenarnya. Sebelumnya perubahan hanya
+# ditulis ke file sementara sehingga rewrite tidak pernah aktif di Nginx.
+cp "$TMP" "$VHOST"
+
+# CodeIgniter harus dapat menulis cache, session, dan log. Ambil user worker
+# PHP-FPM yang sedang berjalan; fallback ke user standar aaPanel (www).
+FPM_USER="$(ps -eo user=,args= | awk '$2 ~ /php-fpm/ && $1 != "root" {print $1; exit}')"
+if [[ -z "$FPM_USER" ]] && id www >/dev/null 2>&1; then FPM_USER="www"; fi
+if [[ -n "$FPM_USER" ]] && id "$FPM_USER" >/dev/null 2>&1; then
+  FPM_GROUP="$(id -gn "$FPM_USER")"
+  if [[ -d "$APP_DIR/writable" ]]; then
+    chown -R "$FPM_USER:$FPM_GROUP" "$APP_DIR/writable"
+    find "$APP_DIR/writable" -type d -exec chmod 775 {} +
+    find "$APP_DIR/writable" -type f -exec chmod 664 {} +
+    info "Permission writable disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP"
+  fi
+else
+  cp -a "$BACKUP" "$VHOST"
+  fail "User worker PHP-FPM tidak dapat dideteksi. Vhost dipulihkan; atur permission writable secara manual."
+fi
+
 if ! "$NGINX_BIN" -t; then
   cp -a "$BACKUP" "$VHOST"
   "$NGINX_BIN" -t || true
