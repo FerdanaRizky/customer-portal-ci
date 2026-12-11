@@ -31,12 +31,28 @@ if [[ ! -s "$MODULE" ]]; then
   SOURCE="$PHP_PREFIX/src/ext/fileinfo"
   PHPIZE="$PHP_PREFIX/bin/phpize"
   PHP_CONFIG="$PHP_PREFIX/bin/php-config"
+  SOURCE_WORK=""
+  # Ambil source resmi yang versinya persis sama bila source aaPanel tidak ada.
+  # Yang dikompilasi hanya ekstensi fileinfo, bukan PHP secara keseluruhan.
+  if [[ ! -f "$SOURCE/config.m4" && "$PHP_VERSION" == "8.4.28" ]]; then
+    command -v curl >/dev/null 2>&1 || fail "curl diperlukan untuk mengambil source resmi PHP $PHP_VERSION."
+    command -v sha256sum >/dev/null 2>&1 || fail "sha256sum tidak tersedia untuk verifikasi source PHP."
+    SOURCE_WORK="$(mktemp -d /tmp/customer-portal-fileinfo-source.XXXXXX)"
+    trap 'rm -rf "${SOURCE_WORK:-}"' EXIT
+    ARCHIVE="$SOURCE_WORK/php-$PHP_VERSION.tar.xz"
+    info "Mengunduh source resmi PHP $PHP_VERSION untuk membangun ekstensi fileinfo saja."
+    curl -fL --retry 3 --connect-timeout 20 "https://www.php.net/distributions/php-$PHP_VERSION.tar.xz" -o "$ARCHIVE"
+    echo "0c8ec360e5dd8154f270b2fd50cd44ecc824e6ee39c85f911312b80d4daecd72  $ARCHIVE" | sha256sum -c -
+    tar -xJf "$ARCHIVE" -C "$SOURCE_WORK"
+    SOURCE="$SOURCE_WORK/php-$PHP_VERSION/ext/fileinfo"
+    [[ -f "$SOURCE/config.m4" ]] || fail "Source fileinfo tidak ditemukan di arsip resmi PHP $PHP_VERSION."
+  fi
   if [[ -d "$SOURCE" && -x "$PHPIZE" && -x "$PHP_CONFIG" && -f "$SOURCE/config.m4" ]]; then
     FREE_MB="$(awk '/MemAvailable:/ {print int($2/1024)}' /proc/meminfo)"
     [[ "$FREE_MB" -ge 700 ]] || fail "Memori tersedia ${FREE_MB} MB. Minimal 700 MB disarankan untuk kompilasi ekstensi fileinfo saja. Tidak ada rebuild PHP."
     command -v make >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1 || fail "Build tools belum tersedia. Jalankan: apt-get update && apt-get install -y build-essential autoconf"
     WORK="$(mktemp -d /tmp/customer-portal-fileinfo.XXXXXX)"
-    trap 'rm -rf "$WORK"' EXIT
+    trap 'rm -rf "$WORK" "${SOURCE_WORK:-}"' EXIT
     cp -a "$SOURCE/." "$WORK/"
     cd "$WORK"
     "$PHPIZE"
@@ -46,6 +62,7 @@ if [[ ! -s "$MODULE" ]]; then
     [[ -s "$MODULE" ]] || fail "Modul hasil kompilasi tidak ditemukan di $MODULE."
     info "Hanya ekstensi fileinfo yang dikompilasi; PHP tidak dibangun ulang."
   else
+    [[ -n "$SOURCE_WORK" ]] && rm -rf "$SOURCE_WORK"
     BUILD_CONFIG="$("$PHP_BIN" -i 2>/dev/null | sed -n 's/^Configure Command => //p' | head -n1)"
     if grep -q -- '--disable-fileinfo' <<< "$BUILD_CONFIG"; then
       FILEINFO_BUILD_NOTE="Build PHP $PHP_VERSION secara eksplisit menggunakan --disable-fileinfo."
