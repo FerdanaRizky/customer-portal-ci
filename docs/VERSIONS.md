@@ -4,7 +4,7 @@
 
 - **Tanggal:** 11 Desember 2026
 - **Satu perintah:** Helper Nginx tetap memanggil helper PHP sehingga konfigurasi Nginx, `open_basedir`, permission, dan penanganan ekstensi fileinfo berjalan dalam satu eksekusi.
-- **Source PHP cocok:** Jika source PHP aaPanel tidak tersedia dan versi runtime tepat PHP 8.4.28, helper mengambil source resmi PHP 8.4.28, memverifikasi SHA-256, lalu membangun ekstensi `fileinfo` saja menggunakan `phpize` dan `php-config` dari PHP aaPanel.
+- **Source PHP cocok:** Jika source PHP aaPanel tidak tersedia dan versi runtime tepat PHP 8.4.28, helper mengambil source resmi PHP 8.4.28, memverifikasi SHA-256, lalu membangun ekstensi `fileinfo` saja menggunakan `phpize`, `php-config`, `autoconf`, compiler, dan make dari lingkungan server.
 - **Tanpa rebuild PHP:** Tidak menjalankan installer PHP aaPanel, tidak mengganti binary PHP, dan tidak membangun ulang keseluruhan PHP. Versi lain yang source cocoknya belum dipetakan tetap menggunakan instruksi aman App Store.
 - **Versi aplikasi:** `APP_VERSION=2.2.24`
 
