@@ -9,6 +9,7 @@
 - **Batas perubahan:** Tidak mengubah layout, tema, file README, atau permission seluruh root aplikasi.
 - **Versi aplikasi:** `APP_VERSION=2.2.33`
 - **Rilis:** Build paket aaPanel dan publikasi GitHub Release dijalankan dari commit ini.
+- **Validasi:** Sintaks handler upload diperiksa ulang setelah koreksi kompatibilitas PHP.
 
 ## v2.2.32 — Validasi permission aaPanel menggunakan uji tulis nyata
 
