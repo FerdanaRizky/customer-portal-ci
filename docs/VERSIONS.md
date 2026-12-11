@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.30 — Lebar halaman Setup responsif untuk desktop
+
+- **Tanggal:** 11 Desember 2026
+- **Desktop:** Area utama Setup diperlebar hingga maksimum 1280px agar tidak tampil seperti tampilan mobile pada monitor desktop.
+- **Responsif:** Lebar mengikuti viewport dengan padding adaptif; tampilan HP tetap menggunakan lebar penuh yang tersedia dan padding ringkas.
+- **Tata letak lain:** Kartu, formulir, grid pemeriksaan tiga kolom, warna, tombol, dan alur setup tetap dipertahankan.
+- **Versi aplikasi:** `APP_VERSION=2.2.30`
+
+
 ## v2.2.29 — Pemeriksaan Setup dalam tiga kolom responsif
 
 - **Tanggal:** 11 Desember 2026
