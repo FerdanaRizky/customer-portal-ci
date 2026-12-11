@@ -183,6 +183,15 @@ if [[ -d "$APP_DIR/writable" ]]; then
   info "Permission writable disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP"
 fi
 
+# Folder uploads harus dapat ditulis PHP-FPM. Folder ini mungkin sudah ada
+# dari ekstraksi paket/instalasi lama dengan owner root sehingga mkdir() di
+# controller tidak memperbaiki permission yang sudah ada.
+UPLOAD_DIR="$APP_DIR/public/uploads"
+mkdir -p "$UPLOAD_DIR"
+chown "$FPM_USER:$FPM_GROUP" "$UPLOAD_DIR"
+chmod 775 "$UPLOAD_DIR"
+info "Folder public/uploads disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (775)"
+
 # Verifikasi dengan identitas proses sebenarnya sebelum Nginx direload.
 if ! runuser -u "$NGINX_USER" -- test -x "$APP_DIR"; then
   fail "Nginx ($NGINX_USER) tidak dapat menelusuri root aplikasi: $APP_DIR"
@@ -206,6 +215,7 @@ can_write_as_fpm "$APP_DIR" || fail "PHP-FPM ($FPM_USER) benar-benar tidak dapat
 if [[ -d "$APP_DIR/writable" ]]; then
   can_write_as_fpm "$APP_DIR/writable" || fail "PHP-FPM ($FPM_USER) benar-benar tidak dapat membuat file sementara di writable/."
 fi
+can_write_as_fpm "$APP_DIR/public/uploads" || fail "PHP-FPM ($FPM_USER) tidak dapat menulis ke public/uploads/."
 info "Akses filesystem tervalidasi: Nginx=$NGINX_USER, PHP-FPM=$FPM_USER"
 
 # Pastikan perubahan yang hendak diterapkan benar-benar ada di vhost.
