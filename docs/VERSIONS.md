@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.31 — Perbaikan permission Nginx dan PHP-FPM aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Deteksi user terpisah:** Helper mendeteksi user worker Nginx dari konfigurasi/proses Nginx dan user worker PHP-FPM secara terpisah; tidak lagi mengasumsikan keduanya selalu sama.
+- **ACL terarah:** Jika utilitas ACL belum tersedia, helper memasang paket `acl` pada sistem berbasis APT. Nginx hanya mendapat izin traverse pada root aplikasi serta read/traverse pada `public/`; PHP-FPM mendapat izin tulis root aplikasi untuk membuat `.env`.
+- **Keamanan:** Tidak lagi mengganti owner root aplikasi menjadi user PHP-FPM dan tidak memakai permission `777`. File `.env` tetap dibatasi ke owner PHP-FPM dengan mode `640`; direktori `writable/` tetap dikelola khusus untuk PHP-FPM.
+- **Validasi sebelum reload:** Helper menguji akses nyata menggunakan identitas Nginx dan PHP-FPM sebelum menjalankan validasi dan reload Nginx. Jika akses gagal, proses berhenti dengan pesan penyebab.
+- **README:** Tidak diubah.
+- **Versi aplikasi:** `APP_VERSION=2.2.31`
+
 ## v2.2.30 — Lebar halaman Setup responsif untuk desktop
 
 - **Tanggal:** 11 Desember 2026
