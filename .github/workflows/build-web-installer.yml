@@ -55,6 +55,7 @@ jobs:
           php -l public/setup-preflight.php
           php -l app/Config/App.php
           bash -n scripts/configure-aapanel-nginx.sh
+          bash -n scripts/configure-aapanel-openbasedir.sh
 
       - name: Check application PHP syntax
         run: |
