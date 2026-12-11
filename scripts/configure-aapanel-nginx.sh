@@ -96,6 +96,12 @@ for start, op, cl, block in reversed(servers):
     text = text[:start] + patched + text[cl + 1:]
 path.write_text(text)
 PY
+# Perbaiki allow-list open_basedir pada file .user.ini yang dikunci aaPanel.
+# Helper ini dijalankan sebagai root dan mempertahankan path yang sudah ada.
+OPENBASEDIR_HELPER="$APP_DIR/scripts/configure-aapanel-openbasedir.sh"
+[[ -s "$OPENBASEDIR_HELPER" ]] || fail "Helper open_basedir tidak ditemukan: $OPENBASEDIR_HELPER"
+bash "$OPENBASEDIR_HELPER" "$APP_DIR"
+
 if ! "$NGINX_BIN" -t; then
   cp -a "$BACKUP" "$VHOST"
   "$NGINX_BIN" -t || true
