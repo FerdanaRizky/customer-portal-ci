@@ -192,9 +192,19 @@ if ! runuser -u "$NGINX_USER" -- test -r "$APP_DIR/public/index.php"; then
   setfacl -m "u:$NGINX_USER:r--" "$APP_DIR/public/index.php"
 fi
 runuser -u "$NGINX_USER" -- test -r "$APP_DIR/public/index.php" || fail "Nginx ($NGINX_USER) tidak dapat membaca public/index.php."
-runuser -u "$FPM_USER" -- test -w "$APP_DIR" || fail "PHP-FPM ($FPM_USER) tidak dapat membuat .env di root aplikasi."
+# Jangan memakai test -w/faccessat sebagai satu-satunya validasi. Pada
+# filesystem/ACL tertentu hasilnya dapat berbeda dari operasi create sebenarnya.
+# Uji dengan membuat lalu menghapus file sementara sebagai user PHP-FPM.
+can_write_as_fpm() {
+  local target_dir="$1"
+  runuser -u "$FPM_USER" -- sh -c '
+    probe="$(mktemp "$1/.customer-portal-write-test.XXXXXX")" || exit 1
+    rm -f "$probe"
+  ' sh "$target_dir"
+}
+can_write_as_fpm "$APP_DIR" || fail "PHP-FPM ($FPM_USER) benar-benar tidak dapat membuat file sementara di root aplikasi."
 if [[ -d "$APP_DIR/writable" ]]; then
-  runuser -u "$FPM_USER" -- test -w "$APP_DIR/writable" || fail "PHP-FPM ($FPM_USER) tidak dapat menulis writable/."
+  can_write_as_fpm "$APP_DIR/writable" || fail "PHP-FPM ($FPM_USER) benar-benar tidak dapat membuat file sementara di writable/."
 fi
 info "Akses filesystem tervalidasi: Nginx=$NGINX_USER, PHP-FPM=$FPM_USER"
 
