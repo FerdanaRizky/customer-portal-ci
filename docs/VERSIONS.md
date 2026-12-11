@@ -4,7 +4,7 @@
 
 - **Tanggal:** 11 Desember 2026
 - **Deteksi PHP website:** Helper membaca versi PHP-FPM langsung dari konfigurasi vhost, bukan memilih PHP CLI secara acak.
-- **Aktivasi fileinfo:** Jika modul sudah tersedia, helper mengaktifkannya pada konfigurasi PHP aaPanel yang sesuai dan me-reload PHP-FPM versi tersebut.
+- **Aktivasi fileinfo:** Helper membaca konfigurasi PHP-FPM dan PHP CLI secara terpisah. Jika modul sudah tersedia, helper mengaktifkannya pada `php.ini` PHP-FPM (serta `php-cli.ini` bila ada), mencadangkan file konfigurasi, lalu me-reload PHP-FPM versi website. Status CLI tidak dianggap sebagai bukti bahwa modul sudah aktif pada website.
 - **Rebuild dengan persetujuan:** Jika fileinfo tidak tersedia karena build PHP menonaktifkannya, helper meminta konfirmasi eksplisit dengan mengetik `REBUILD`, memeriksa memori tersedia, lalu menggunakan installer resmi aaPanel dengan opsi fileinfo aktif. Tanpa persetujuan, proses berhenti tanpa mengubah build PHP.
 - **Keamanan:** Tidak memasang paket PHP APT ke PHP aaPanel; konfigurasi php.ini dicadangkan sebelum perubahan.
 - **Versi aplikasi:** `APP_VERSION=2.2.20`
