@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.22 — Aktivasi fileinfo terpisah tanpa rebuild PHP
+
+- **Tanggal:** 11 Desember 2026
+- **Aktivasi ekstensi:** Helper aaPanel tetap hanya menangani ekstensi `fileinfo`; tidak menjalankan rebuild atau instalasi ulang PHP.
+- **Urutan konfigurasi:** Konfigurasi Nginx dan `open_basedir` tetap diterapkan meskipun ekstensi fileinfo belum dapat dipasang otomatis karena source/build tools tidak tersedia.
+- **Kegagalan aman:** Jika fileinfo belum tersedia dan tidak dapat dikompilasi sebagai ekstensi mandiri, helper memberikan instruksi pemasangan ekstensi fileinfo melalui aaPanel tanpa mengubah build PHP.
+- **Versi aplikasi:** `APP_VERSION=2.2.22`
+
 ## v2.2.21 — Instalasi fileinfo tanpa rebuild seluruh PHP
 
 - **Tanggal:** 11 Desember 2026
