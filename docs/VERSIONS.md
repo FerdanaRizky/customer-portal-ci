@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.21 — Instalasi fileinfo tanpa rebuild seluruh PHP
+
+- **Tanggal:** 11 Desember 2026
+- **Pemasangan ekstensi:** Helper aaPanel tidak lagi menawarkan atau menjalankan rebuild seluruh PHP. Jika modul fileinfo sudah tersedia pada folder build aaPanel, helper memasangnya ke extension_dir dan mengaktifkannya pada konfigurasi PHP yang sesuai.
+- **Kompilasi terbatas:** Jika source fileinfo dan phpize/php-config aaPanel tersedia, helper hanya mengompilasi ekstensi fileinfo dengan satu job. Jika prasyarat tidak tersedia, helper berhenti tanpa mengubah build PHP dan menampilkan instruksi pemasangan melalui App Store aaPanel.
+- **Wizard Setup:** Jika fileinfo belum aktif pada PHP-FPM website, halaman Setup menampilkan langkah pemasangan spesifik, tautan dokumentasi resmi aaPanel, dan perintah helper yang dapat disalin. Status hanya dianggap siap setelah PHP-FPM website memuat ekstensi.
+- **Ekstensi lain:** Setup menampilkan daftar ekstensi lain yang kurang beserta jalur pemasangannya melalui pengelola ekstensi PHP aaPanel.
+- **Keamanan:** Tidak ada rebuild PHP otomatis, tidak ada unduhan modul .so dari sumber pihak ketiga, dan konfigurasi PHP dicadangkan sebelum diubah.
+- **Versi aplikasi:** `APP_VERSION=2.2.21`
+
 ## v2.2.20 — Otomatisasi ekstensi PHP aaPanel saat instalasi
 
 - **Tanggal:** 11 Desember 2026
