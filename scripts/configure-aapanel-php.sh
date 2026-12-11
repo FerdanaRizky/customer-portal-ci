@@ -28,6 +28,26 @@ if [[ ! -s "$MODULE" ]]; then
   done
 fi
 if [[ ! -s "$MODULE" ]]; then
+  # Utamakan installer ekstensi resmi aaPanel; hanya membangun fileinfo.
+  AAPANEL_FILEINFO_INSTALLER="/www/server/panel/install/fileinfo.sh"
+  if [[ -s "$AAPANEL_FILEINFO_INSTALLER" && "$PHP_MM" =~ ^[0-9]{2}$ ]]; then
+    info "Mencoba installer resmi aaPanel untuk ekstensi fileinfo PHP $PHP_VERSION."
+    AAPANEL_INSTALL_LOG=""
+    if AAPANEL_INSTALL_LOG="$(bash "$AAPANEL_FILEINFO_INSTALLER" install "$PHP_MM" 2>&1)"; then
+      [[ -n "$AAPANEL_INSTALL_LOG" ]] && printf '%s\n' "$AAPANEL_INSTALL_LOG"
+    else
+      [[ -n "$AAPANEL_INSTALL_LOG" ]] && printf '%s\n' "$AAPANEL_INSTALL_LOG" >&2
+    fi
+    if [[ -s "$MODULE" ]]; then
+      info "Installer aaPanel menghasilkan modul: $MODULE"
+    else
+      info "Installer aaPanel belum menghasilkan fileinfo.so; memeriksa opsi kompilasi ekstensi mandiri."
+    fi
+  else
+    info "Installer fileinfo aaPanel tidak ditemukan; mencoba mekanisme source ekstensi yang tersedia."
+  fi
+fi
+if [[ ! -s "$MODULE" ]]; then
   SOURCE="$PHP_PREFIX/src/ext/fileinfo"
   PHPIZE="$PHP_PREFIX/bin/phpize"
   PHP_CONFIG="$PHP_PREFIX/bin/php-config"
@@ -80,7 +100,7 @@ $SOURCE_NOTE
 phpize: $([[ -x "$PHPIZE" ]] && echo tersedia || echo tidak tersedia)
 php-config: $([[ -x "$PHP_CONFIG" ]] && echo tersedia || echo tidak tersedia)
 Tidak ada rebuild, upgrade, atau instalasi ulang PHP yang dijalankan.
-Helper tidak mengunduh binary .so dari sumber yang tidak cocok dengan build PHP ini.
+Helper mengutamakan installer ekstensi resmi aaPanel; tidak mengunduh binary .so secara terpisah atau membangun ulang PHP.
 Pasang ekstensi fileinfo saja melalui:
   aaPanel > App Store > Installed > PHP $PHP_VERSION > Settings > Install extensions > fileinfo
 Setelah pemasangan, jalankan ulang helper ini untuk mengaktifkan dan memverifikasi fileinfo.
