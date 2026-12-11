@@ -107,6 +107,18 @@ class SetupController extends BaseController
         ];
 
         $writableOk = is_dir(WRITEPATH) && is_writable(WRITEPATH);
+        $envPath = ROOTPATH . '.env';
+        $envStorageOk = is_file($envPath)
+            ? is_readable($envPath)
+            : is_dir(ROOTPATH) && is_writable(ROOTPATH);
+        $checks[] = [
+            'label' => 'Permission penyimpanan .env',
+            'ok' => $envStorageOk,
+            'detail' => $envStorageOk
+                ? (is_file($envPath) ? 'File .env tersedia dan dapat dibaca aplikasi' : 'PHP-FPM dapat membuat file .env dengan aman')
+                : 'PHP-FPM belum dapat membuat atau membaca .env. Jalankan helper konfigurasi aaPanel.',
+            'manual' => ! $envStorageOk,
+        ];
         $checks[] = [
             'label' => 'Permission direktori writable',
             'ok' => $writableOk,
@@ -447,7 +459,7 @@ class SetupController extends BaseController
 
         $envPath = ROOTPATH . '.env';
         if (! is_writable(ROOTPATH)) {
-            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'PHP-FPM tidak memiliki izin menulis folder root aplikasi untuk menyimpan .env secara aman. Atur permission folder melalui aaPanel.');
+            return redirect()->back()->with('setup_config_old', $safeConfigInput)->with('show_setup_config', true)->with('setup_error', 'PHP-FPM belum memiliki izin menyimpan .env. Jalankan kembali helper scripts/configure-aapanel-nginx.sh melalui Terminal aaPanel sebagai root untuk mengatur permission folder aplikasi secara otomatis.');
         }
         if (is_file($envPath)) {
             $backup = $envPath . '.backup-' . date('Ymd-His');
