@@ -1768,11 +1768,29 @@ class AdminController extends BaseController
             ], 500);
         }
 
-        $n = 'logo_' . bin2hex(random_bytes(8)) . '.' . $extensions[$mime]['extension'];
-        if (!$f->move($uploadDir, $n)) {
+        if (!is_writable($uploadDir)) {
+            log_message('error', 'Logo upload directory is not writable: {path}', [
+                'path' => $uploadDir,
+            ]);
+
             return $this->json([
                 'success' => false,
-                'message' => 'Logo gagal disimpan.'
+                'message' => 'Folder penyimpanan logo tidak dapat ditulis oleh PHP-FPM. Jalankan helper konfigurasi aaPanel.',
+            ], 500);
+        }
+
+        $n = 'logo_' . bin2hex(random_bytes(8)) . '.' . $extensions[$mime]['extension'];
+        try {
+            $f->move($uploadDir, $n);
+        } catch (\\Throwable $e) {
+            log_message('error', 'Logo upload move failed: {error}', [
+                'error' => $e->getMessage(),
+                'path' => $uploadDir,
+            ]);
+
+            return $this->json([
+                'success' => false,
+                'message' => 'Logo gagal disimpan. Periksa permission folder public/uploads/.',
             ], 500);
         }
 
