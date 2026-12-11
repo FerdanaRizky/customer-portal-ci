@@ -28,6 +28,14 @@ small{display:block;margin-top:7px;color:#7185A2;font-size:12px;line-height:1.5}
 button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321;font-size:15px;font-weight:750;cursor:pointer}
 .alert{margin:0 0 18px;padding:12px 14px;border:1px solid #8b4141;border-radius:10px;background:#3b2028;color:#ffd9df;font-size:13px;line-height:1.55}
 @media(max-width:480px){.card{padding:26px 21px}}
+.checks-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.check-item{min-width:0;padding:10px;border:1px solid #223252;border-radius:9px;background:#101a2c;font-size:12px}
+.check-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.check-heading strong{min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.check-status{flex:none;font-size:10px;font-weight:800}
+.check-detail{margin-top:5px;color:#91A9CB;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:720px){.checks-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.checks-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -80,12 +88,17 @@ $setupOld = (array) session()->getFlashdata('setup_old');
 <section style="margin:0 0 24px;padding:16px;border:1px solid #30435F;border-radius:12px;background:#0A1120">
 <h2 style="margin:0 0 12px;font-size:16px">Pemeriksaan instalasi</h2>
 <p style="margin:0 0 14px;color:#91A9CB;font-size:12px;line-height:1.5">Halaman ini memeriksa komponen aplikasi dan database. Password maupun isi rahasia .env tidak pernah ditampilkan.</p>
+<div class="checks-grid">
 <?php foreach (($setupChecks ?? []) as $check): ?>
-<div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid #223252;font-size:12px">
-<div><strong><?= esc($check['label']) ?></strong><div style="margin-top:4px;color:#91A9CB"><?= esc($check['detail']) ?></div></div>
-<span style="flex:none;color:<?= $check['ok'] ? '#4ade80' : '#fbbf24' ?>;font-weight:800"><?= $check['ok'] ? 'SIAP' : 'PERLU' ?></span>
+<div class="check-item">
+<div class="check-heading">
+<strong><?= esc($check['label']) ?></strong>
+<span class="check-status" style="color:<?= $check['ok'] ? '#4ade80' : '#fbbf24' ?>"><?= $check['ok'] ? 'SIAP' : 'PERLU' ?></span>
+</div>
+<div class="check-detail"><?= esc($check['detail']) ?></div>
 </div>
 <?php endforeach; ?>
+</div>
 
 <?php
 $missingPhpExtensions = [];
