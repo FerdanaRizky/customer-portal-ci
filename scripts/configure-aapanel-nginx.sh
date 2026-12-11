@@ -3,8 +3,9 @@ set -Eeuo pipefail
 info(){ printf '[AAPANEL-NGINX] %s\n' "$*"; }
 fail(){ printf '[AAPANEL-NGINX] ERROR: %s\n' "$*" >&2; exit 1; }
 [[ "$EUID" -eq 0 ]] || fail "Jalankan dengan sudo/root."
+[[ "$#" -ge 1 && -n "${1:-}" ]] || fail "Penggunaan: bash scripts/configure-aapanel-nginx.sh domain-anda.com [app-root]"
 DOMAIN="$1"
-if [[ "$#" -ge 2 && -n "$2" ]]; then APP_DIR="$2"; else APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"; fi
+if [[ "$#" -ge 2 && -n "${2:-}" ]]; then APP_DIR="$2"; else APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"; fi
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || fail "Penggunaan: bash scripts/configure-aapanel-nginx.sh domain-anda.com [app-root]"
 DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
 APP_DIR="$(realpath -e "$APP_DIR")"
@@ -19,8 +20,20 @@ done
 command -v python3 >/dev/null 2>&1 || fail "Python 3 diperlukan."
 BACKUP="$VHOST.backup-customer-portal-$(date +%Y%m%d%H%M%S)"
 TMP="$(mktemp)"
-trap 'rm -f "$TMP"' EXIT
+RESTORE_VHOST=0
+cleanup() {
+  local status=$?
+  if [[ "$RESTORE_VHOST" -eq 1 && "$status" -ne 0 && -f "$BACKUP" ]]; then
+    cp -a "$BACKUP" "$VHOST"
+    "$NGINX_BIN" -t && "$NGINX_BIN" -s reload || true
+    printf '[AAPANEL-NGINX] Konfigurasi vhost dipulihkan dari backup setelah proses gagal.\n' >&2
+  fi
+  rm -f "$TMP"
+  exit "$status"
+}
 cp -a "$VHOST" "$BACKUP"
+RESTORE_VHOST=1
+trap cleanup EXIT
 cp "$VHOST" "$TMP"
 DOMAIN="$DOMAIN" APP_ROOT="$APP_DIR" VHOST_TMP="$TMP" python3 <<'PY'
 import os, re
@@ -119,20 +132,16 @@ if [[ -n "$FPM_USER" ]] && id "$FPM_USER" >/dev/null 2>&1; then
     info "Permission writable disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP"
   fi
 else
-  cp -a "$BACKUP" "$VHOST"
-  fail "User worker PHP-FPM tidak dapat dideteksi. Vhost dipulihkan; atur permission writable secara manual."
+  fail "User worker PHP-FPM tidak dapat dideteksi. Periksa user pool PHP-FPM; konfigurasi vhost akan dipulihkan otomatis."
 fi
 
-if ! "$NGINX_BIN" -t; then
-  cp -a "$BACKUP" "$VHOST"
-  "$NGINX_BIN" -t || true
-  fail "Validasi Nginx gagal. Konfigurasi dipulihkan; backup: $BACKUP"
-fi
-if ! "$NGINX_BIN" -s reload; then
-  cp -a "$BACKUP" "$VHOST"
-  "$NGINX_BIN" -t && "$NGINX_BIN" -s reload || true
-  fail "Reload Nginx gagal. Konfigurasi dipulihkan; backup: $BACKUP"
-fi
+# Pastikan perubahan yang hendak diterapkan benar-benar ada di vhost.
+grep -Fq "root $APP_DIR/public;" "$VHOST" || fail "Document Root belum berhasil ditulis ke vhost."
+grep -Fq 'try_files $uri $uri/ /index.php?$query_string;' "$VHOST" || fail "Aturan try_files CodeIgniter belum berhasil ditulis ke vhost."
+
+"$NGINX_BIN" -t || fail "Validasi Nginx gagal; konfigurasi vhost akan dipulihkan otomatis."
+"$NGINX_BIN" -s reload || fail "Reload Nginx gagal; konfigurasi vhost akan dipulihkan otomatis."
+RESTORE_VHOST=0
 info "Document Root: $APP_DIR/public"
 info "Rewrite CodeIgniter aktif untuk $DOMAIN"
 info "Backup: $BACKUP"
