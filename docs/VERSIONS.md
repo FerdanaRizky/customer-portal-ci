@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.23 — Diagnostik fileinfo untuk build PHP aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Deteksi build:** Helper mengenali konfigurasi PHP yang menggunakan `--disable-fileinfo` dan membedakan kondisi source ekstensi tidak tersedia dari build tools yang tidak lengkap.
+- **Instruksi pemasangan:** Pesan error menampilkan status `phpize` dan `php-config`, serta langkah memasang ekstensi `fileinfo` saja melalui App Store aaPanel.
+- **Batas perubahan:** Tidak menjalankan rebuild, upgrade, atau instalasi ulang PHP; helper tidak mengunduh binary ekstensi dari sumber yang tidak cocok.
+- **Versi aplikasi:** `APP_VERSION=2.2.23`
+
 ## v2.2.22 — Aktivasi fileinfo terpisah tanpa rebuild PHP
 
 - **Tanggal:** 11 Desember 2026
