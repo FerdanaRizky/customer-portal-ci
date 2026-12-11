@@ -128,16 +128,38 @@ foreach (($setupChecks ?? []) as $setupCheck) {
 <?php endif; ?>
 
 <?php if ($missingPhpExtensions !== []): ?>
+<?php
+$setupHost = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
+$phpHelperCommand = 'bash ' . ROOTPATH . 'scripts/configure-aapanel-php.sh /www/server/panel/vhost/nginx/' . ($setupHost !== '' ? $setupHost : 'DOMAIN-ANDA') . '.conf';
+?>
 <div style="margin-top:14px;padding:15px;border:1px solid #8b4141;border-radius:11px;background:#321f29">
 <strong style="font-size:13px">Ekstensi PHP belum aktif</strong>
 <p style="margin:8px 0;color:#ffd9df;font-size:12px;line-height:1.6">PHP website yang sedang berjalan belum memuat: <strong><?= esc(implode(', ', $missingPhpExtensions)) ?></strong>.</p>
-<ol style="margin:8px 0 0;padding-left:19px;color:#e7d5dc;font-size:12px;line-height:1.8">
-<li>Buka aaPanel &gt; App Store &gt; Installed.</li>
-<li>Pilih PHP <?= esc(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION) ?> yang digunakan website.</li>
-<li>Buka Settings &gt; Install extensions, lalu pasang ekstensi yang tercantum di atas.</li>
-<li>Reload/restart PHP dari aaPanel, kembali ke halaman ini, lalu periksa ulang.</li>
+<?php if (in_array('fileinfo', $missingPhpExtensions, true)): ?>
+<div style="margin:12px 0;padding:12px;border:1px solid #8b6b36;border-radius:9px;background:#302817;color:#f5e5c5">
+<strong>Petunjuk khusus fileinfo</strong>
+<ol style="margin:8px 0 8px;padding-left:19px;font-size:12px;line-height:1.8">
+<li>Buka <strong>aaPanel &gt; App Store &gt; Installed &gt; PHP <?= esc(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION) ?> &gt; Settings &gt; Install extensions</strong>.</li>
+<li>Cari <strong>fileinfo</strong>, klik Install, lalu tunggu sampai selesai.</li>
+<li>Kembali ke halaman ini dan muat ulang untuk memeriksa PHP-FPM website.</li>
 </ol>
-<p style="margin:10px 0 0;color:#d5b8c4;font-size:11px;line-height:1.5">Ekstensi PHP adalah modul biner server. Aplikasi web tidak akan mengunduh atau memasang file .so secara otomatis karena harus cocok dengan versi dan ABI PHP. Proses pemasangan tetap dilakukan melalui aaPanel, tanpa SSH.</p>
+<a href="https://www.aapanel.com/docs/faq/Service_Manage_Commands.html" target="_blank" rel="noopener noreferrer" style="color:#8bd5ff;text-decoration:underline">Buka dokumentasi resmi aaPanel tentang pemasangan ekstensi PHP</a>
+<p style="margin:10px 0 5px;font-size:12px">Alternatif: jalankan helper ekstensi saja dari Terminal aaPanel sebagai root. Helper ini tidak menjalankan rebuild PHP.</p>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;font-size:11px"><?= esc($phpHelperCommand) ?></pre>
+<p style="margin:0;font-size:11px;line-height:1.5">Helper akan mengaktifkan modul yang sudah tersedia atau mencoba kompilasi <code>fileinfo</code> saja jika source dan build tools aaPanel tersedia. Jika tidak memungkinkan, helper berhenti dan mengarahkan pemasangan melalui App Store. Tidak ada proses rebuild seluruh PHP.</p>
+</div>
+<?php endif; ?>
+<?php
+$otherMissingExtensions = array_values(array_diff($missingPhpExtensions, ['fileinfo']));
+?>
+<?php if ($otherMissingExtensions !== []): ?>
+<p style="margin:10px 0 0;color:#ffd9df;font-size:12px">Ekstensi lain yang masih kurang: <strong><?= esc(implode(', ', $otherMissingExtensions)) ?></strong>.</p>
+<ol style="margin:8px 0 0;padding-left:19px;color:#e7d5dc;font-size:12px;line-height:1.8">
+<li>Buka aaPanel &gt; App Store &gt; Installed &gt; PHP <?= esc(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION) ?>.</li>
+<li>Pilih Settings &gt; Install extensions dan pasang ekstensi yang tercantum.</li>
+<li>Reload/restart PHP-FPM, lalu muat ulang halaman Setup.</li>
+</ol>
+<?php endif; ?>
 </div>
 <?php endif; ?>
 
