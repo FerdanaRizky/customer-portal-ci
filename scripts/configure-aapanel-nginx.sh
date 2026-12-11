@@ -109,6 +109,11 @@ for start, op, cl, block in reversed(servers):
     text = text[:start] + patched + text[cl + 1:]
 path.write_text(text)
 PY
+# Aktifkan ekstensi wajib fileinfo pada versi PHP-FPM yang dipakai vhost.
+PHP_HELPER="$APP_DIR/scripts/configure-aapanel-php.sh"
+[[ -s "$PHP_HELPER" ]] || fail "Helper PHP aaPanel tidak ditemukan: $PHP_HELPER"
+bash "$PHP_HELPER" "$VHOST"
+
 # Perbaiki allow-list open_basedir pada file .user.ini yang dikunci aaPanel.
 # Helper ini dijalankan sebagai root dan mempertahankan path yang sudah ada.
 OPENBASEDIR_HELPER="$APP_DIR/scripts/configure-aapanel-openbasedir.sh"
