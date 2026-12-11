@@ -140,6 +140,16 @@ FPM_USER="$(ps -eo user=,args= | awk '$2 ~ /php-fpm/ && $1 != "root" {print $1; 
 if [[ -z "$FPM_USER" ]] && id www >/dev/null 2>&1; then FPM_USER="www"; fi
 if [[ -n "$FPM_USER" ]] && id "$FPM_USER" >/dev/null 2>&1; then
   FPM_GROUP="$(id -gn "$FPM_USER")"
+  # Setup awal harus dapat membuat .env di ROOTPATH. Batasi akses root
+  # aplikasi hanya untuk user/group PHP-FPM; jangan membuka permission 777.
+  chown "$FPM_USER:$FPM_GROUP" "$APP_DIR"
+  chmod 750 "$APP_DIR"
+  if [[ -f "$APP_DIR/.env" ]]; then
+    chown "$FPM_USER:$FPM_GROUP" "$APP_DIR/.env"
+    chmod 640 "$APP_DIR/.env"
+    info "Permission .env diamankan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (640)"
+  fi
+  info "Permission root aplikasi disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (750)"
   if [[ -d "$APP_DIR/writable" ]]; then
     chown -R "$FPM_USER:$FPM_GROUP" "$APP_DIR/writable"
     find "$APP_DIR/writable" -type d -exec chmod 775 {} +
