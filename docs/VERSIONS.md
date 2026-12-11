@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.19 — Penguatan instalasi ulang dan validasi paket aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Helper Nginx transaksional:** Helper memvalidasi argumen, memeriksa Document Root dan aturan `try_files` yang benar-benar tertulis, serta memulihkan vhost otomatis jika proses konfigurasi, validasi, atau reload gagal.
+- **Konsistensi instalasi:** Installer CLI kini menggunakan helper aaPanel resmi yang sama dengan paket ZIP sehingga pengaturan rewrite, open_basedir, dan permission `writable/` tidak memiliki dua implementasi yang berbeda.
+- **Validasi paket rilis:** Workflow build memeriksa file inti wizard, helper aaPanel, template error CodeIgniter, direktori runtime, kelengkapan ZIP, dan memastikan `.env` tidak ikut terdistribusi.
+- **Versi aplikasi:** `APP_VERSION=2.2.19`
+
 ## v2.2.18 — Perbaikan helper Nginx dan permission instalasi aaPanel
 
 - **Tanggal:** 11 Desember 2026
