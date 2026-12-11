@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.33 — Perbaikan permission folder upload logo aaPanel
+
+- **Tanggal:** 12 Desember 2026
+- **Penyebab:** Folder `public/uploads/` yang sudah ada dapat memiliki owner/permission yang tidak mengizinkan PHP-FPM memindahkan file logo, meskipun ekstensi `fileinfo` dan batas upload sudah benar.
+- **Perbaikan helper aaPanel:** Helper membuat folder `public/uploads/` bila belum tersedia, menetapkan owner ke user/group PHP-FPM, menerapkan permission terbatas `775`, lalu menguji operasi tulis nyata sebagai user PHP-FPM.
+- **Perbaikan endpoint:** Endpoint upload logo memeriksa kemampuan tulis folder dan menangani kegagalan pemindahan file dengan pencatatan log serta respons JSON yang jelas, bukan membiarkan exception menjadi HTTP 500 generik.
+- **Batas perubahan:** Tidak mengubah layout, tema, file README, atau permission seluruh root aplikasi.
+- **Versi aplikasi:** `APP_VERSION=2.2.33`
+
 ## v2.2.32 — Validasi permission aaPanel menggunakan uji tulis nyata
 
 - **Tanggal:** 11 Desember 2026
