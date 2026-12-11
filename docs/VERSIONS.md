@@ -8,6 +8,7 @@
 - **Perbaikan endpoint:** Endpoint upload logo memeriksa kemampuan tulis folder dan menangani kegagalan pemindahan file dengan pencatatan log serta respons JSON yang jelas, bukan membiarkan exception menjadi HTTP 500 generik.
 - **Batas perubahan:** Tidak mengubah layout, tema, file README, atau permission seluruh root aplikasi.
 - **Versi aplikasi:** `APP_VERSION=2.2.33`
+- **Rilis:** Build paket aaPanel dan publikasi GitHub Release dijalankan dari commit ini.
 
 ## v2.2.32 — Validasi permission aaPanel menggunakan uji tulis nyata
 
