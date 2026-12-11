@@ -77,10 +77,11 @@ cd /www/wwwroot
 
 wget -O customer-portal-latest.zip https://github.com/FerdanaRizky/customer-portal-ci/releases/latest/download/customer-portal-latest.zip
 
-mkdir -p portal.domainanda.com
+mkdir -p domainanda.com
 unzip -q customer-portal-latest.zip -d portal.domainanda.com
 ```
-
+kemudian
+```bash /www/wwwroot/my.pesonawifi.my.id/scripts/configure-aapanel-nginx.sh domainanda.com```
 File ZIP tersebut selalu berisi paket dari release terbaru. Nama file tetap `customer-portal-latest.zip`, sedangkan nomor versi aplikasi di dalamnya mengikuti versi release.
 
 Setelah selesai diekstrak, jalankan konfigurasi otomatis sebagai root:
