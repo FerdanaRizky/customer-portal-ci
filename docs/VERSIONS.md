@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.16 — Otomatisasi konfigurasi awal aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Perbaikan instalasi aaPanel:** Menambahkan helper root untuk menyiapkan `open_basedir` pada `.user.ini` website dan folder `public`, termasuk menangani atribut immutable yang biasa dipasang aaPanel.
+- **Konfigurasi web:** Helper konfigurasi Nginx kini sekaligus mengatur Document Root ke `public`, rewrite CodeIgniter, dan allow-list `open_basedir`; konfigurasi lama dicadangkan/dipertahankan dan Nginx diuji sebelum reload.
+- **Panduan:** README diperbarui agar instalasi baru cukup menjalankan satu perintah konfigurasi otomatis setelah website dibuat dan ZIP diekstrak.
+- **Versi aplikasi:** `APP_VERSION=2.2.16`
+
 ## v2.2.15 — Penyempurnaan wizard instalasi dan tampilan aplikasi
 
 - **Tanggal:** 10 Desember 2026
