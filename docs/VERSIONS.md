@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.17 — Diagnostik dan panduan perbaikan instalasi aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Perbaikan wizard:** Jika `open_basedir` menghalangi folder proyek atau `.user.ini` tidak dapat ditulis PHP-FPM (termasuk karena atribut immutable aaPanel), halaman preflight sekarang menampilkan perintah root yang tepat untuk menjalankan helper resmi.
+- **Perbaikan URL setup:** Instruksi mengarahkan pengguna menjalankan helper Nginx yang sekaligus memperbaiki Document Root, rewrite CodeIgniter, dan allow-list `open_basedir`; tidak lagi hanya menampilkan pesan bahwa PHP-FPM tidak bisa menulis file.
+- **Keamanan:** Wizard tidak mencoba mengubah konfigurasi pool PHP-FPM atau menonaktifkan perlindungan immutable dari proses web. Perubahan tetap dilakukan oleh helper CLI sebagai root.
+- **Versi aplikasi:** `APP_VERSION=2.2.17`
+
 ## v2.2.16 — Otomatisasi konfigurasi awal aaPanel
 
 - **Tanggal:** 11 Desember 2026
