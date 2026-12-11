@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.32 — Validasi permission aaPanel menggunakan uji tulis nyata
+
+- **Tanggal:** 11 Desember 2026
+- **Penyebab:** Pada server aaPanel, `test -w`/faccessat mengembalikan status tidak dapat ditulis walaupun proses PHP-FPM berhasil membuat file di direktori melalui operasi filesystem biasa.
+- **Perbaikan:** Helper `configure-aapanel-nginx.sh` tidak lagi mengandalkan `test -w` untuk memvalidasi root aplikasi dan `writable/`. Validasi dilakukan dengan membuat lalu menghapus file sementara menggunakan identitas worker PHP-FPM.
+- **Keamanan:** File uji dihapus langsung setelah dibuat; owner root aplikasi tidak diubah, permission tidak dibuka untuk semua user, dan validasi akses Nginx tetap dilakukan.
+- **README:** Tidak diubah.
+- **Versi aplikasi:** `APP_VERSION=2.2.32`
+
 ## v2.2.31 — Perbaikan permission Nginx dan PHP-FPM aaPanel
 
 - **Tanggal:** 11 Desember 2026
