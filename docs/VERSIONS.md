@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.18 — Perbaikan helper Nginx dan permission instalasi aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Perbaikan rewrite:** Helper sekarang benar-benar menerapkan hasil perubahan file sementara ke virtual host Nginx. Sebelumnya helper hanya memodifikasi file sementara sehingga file rewrite tetap kosong meskipun proses melaporkan berhasil.
+- **Permission runtime:** Helper mendeteksi user worker PHP-FPM dan menyiapkan kepemilikan serta permission direktori `writable/` agar CodeIgniter dapat membuat cache, session, dan log.
+- **Keamanan:** Backup vhost tetap dibuat sebelum perubahan; validasi konfigurasi Nginx tetap dijalankan sebelum reload dan konfigurasi dipulihkan jika validasi gagal.
+- **Versi aplikasi:** `APP_VERSION=2.2.18`
+
 ## v2.2.17 — Diagnostik dan panduan perbaikan instalasi aaPanel
 
 - **Tanggal:** 11 Desember 2026
