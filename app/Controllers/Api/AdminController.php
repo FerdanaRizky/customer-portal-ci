@@ -1782,7 +1782,7 @@ class AdminController extends BaseController
         $n = 'logo_' . bin2hex(random_bytes(8)) . '.' . $extensions[$mime]['extension'];
         try {
             $f->move($uploadDir, $n);
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             log_message('error', 'Logo upload move failed: {error}', [
                 'error' => $e->getMessage(),
                 'path' => $uploadDir,
