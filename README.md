@@ -2,7 +2,7 @@
 
 Panduan singkat untuk memasang Customer Portal di server aaPanel.
 
-**Disarankan:** instalasi menggunakan ZIP melalui aaPanel. Cara ini tidak membutuhkan SSH, Git, Composer, Node.js, atau Docker.
+**Disarankan:** gunakan ZIP release dan satu perintah konfigurasi otomatis melalui Terminal aaPanel. Server tidak membutuhkan Git, Composer, Node.js, atau Docker.
 
 ## 1. Yang perlu disiapkan
 
@@ -42,18 +42,17 @@ Sebelum mulai, pastikan sudah tersedia:
 4. Klik Extract untuk mengekstrak ZIP di folder tersebut.
 5. Pastikan folder `app`, `public`, `vendor`, dan `writable` terlihat langsung di folder website.
 
-### Langkah 4 — Atur folder website
+### Langkah 4 — Konfigurasi otomatis aaPanel (wajib satu kali)
 
-Di pengaturan website aaPanel, atur:
+Buka **aaPanel → Terminal**, lalu jalankan perintah berikut sebagai root. Ganti domain sesuai website yang dibuat:
 
-- **Site Directory:** `/www/wwwroot/portal.domainanda.com`
-- **Running Directory:** `/public`
+```bash
+bash /www/wwwroot/portal.domainanda.com/scripts/configure-aapanel-nginx.sh portal.domainanda.com
+```
 
-Artinya, alamat folder website yang dibuka oleh pengunjung harus berakhir dengan `/public`.
+Script akan otomatis mengatur Document Root ke folder `public`, rewrite CodeIgniter Nginx, serta menambahkan folder aplikasi ke `open_basedir` pada `.user.ini` aaPanel. Konfigurasi `.user.ini` yang sudah ada dipertahankan dan dikunci kembali. Script membuat backup konfigurasi Nginx sebelum perubahan dan menguji konfigurasi sebelum reload.
 
-**Penting:** Jangan arahkan website ke folder utama aplikasi. Gunakan `/public` agar file konfigurasi dan data aplikasi tidak bisa diakses langsung dari internet.
-
-Pastikan juga rewrite CodeIgniter aktif. Jika belum, gunakan preset CodeIgniter 4 pada menu URL Rewrite aaPanel.
+**Tidak perlu mengubah Site Directory, Running Directory, URL Rewrite, atau `.user.ini` secara manual.** Website harus sudah dibuat di aaPanel dan menggunakan Nginx.
 
 ### Langkah 5 — Selesaikan instalasi
 
@@ -84,14 +83,13 @@ unzip -q customer-portal-latest.zip -d portal.domainanda.com
 
 File ZIP tersebut selalu berisi paket dari release terbaru. Nama file tetap `customer-portal-latest.zip`, sedangkan nomor versi aplikasi di dalamnya mengikuti versi release.
 
-Setelah selesai diekstrak:
+Setelah selesai diekstrak, jalankan konfigurasi otomatis sebagai root:
 
-1. Atur **Site Directory** aaPanel ke `/www/wwwroot/portal.domainanda.com`.
-2. Atur **Running Directory** ke `/public`.
-3. Pastikan PHP 8.3 atau lebih baru dan URL Rewrite CodeIgniter aktif.
-4. Buka `https://portal.domainanda.com/setup` melalui browser.
-5. Isi konfigurasi database dan GOWA, jalankan migrasi jika diminta, lalu buat akun Superadmin.
-6. Isi alamat GenieACS NBI pada pengaturan ACS.
+```bash
+bash /www/wwwroot/portal.domainanda.com/scripts/configure-aapanel-nginx.sh portal.domainanda.com
+```
+
+Script mengatur Document Root, rewrite Nginx, dan `open_basedir` aaPanel secara otomatis. Setelah berhasil, buka `https://portal.domainanda.com/setup`, isi konfigurasi database dan GOWA, jalankan migrasi jika diminta, lalu buat akun Superadmin. Isi alamat GenieACS NBI pada pengaturan ACS.
 
 **Penting:** Cara ini untuk instalasi baru. Jangan mengekstrak paket di atas aplikasi yang sudah berjalan tanpa backup database, file `.env`, dan file upload. Untuk update aplikasi yang sudah digunakan, ikuti petunjuk update pada bagian 4.
 
@@ -105,7 +103,7 @@ Setelah selesai diekstrak:
 
 ## 5. Jika aplikasi tidak bisa dibuka
 
-- **404:** periksa Running Directory harus `/public` dan URL Rewrite CodeIgniter harus aktif.
+- **404:** jalankan kembali `scripts/configure-aapanel-nginx.sh` sebagai root untuk mengatur Document Root dan rewrite Nginx. Pastikan website menggunakan Nginx.
 - **Error 500:** periksa log website di aaPanel dan log aplikasi di folder `writable/logs`.
 - **Database gagal:** periksa kembali nama database, username, dan password.
 - **OTP WhatsApp tidak terkirim:** pastikan GOWA aktif, Device ID benar, dan WhatsApp sudah login.
@@ -116,7 +114,7 @@ Setelah selesai diekstrak:
 - Jangan membagikan file `.env` karena berisi password dan encryption key.
 - Simpan backup database, `.env`, dan file upload di tempat aman.
 - Jangan mengubah encryption key pada aplikasi yang sudah berjalan.
-- Document Root website harus mengarah ke folder `public`.
+- Untuk aaPanel Nginx, jalankan helper konfigurasi sebagai root agar Document Root, rewrite, dan `open_basedir` disiapkan otomatis.
 
 ## Link
 
