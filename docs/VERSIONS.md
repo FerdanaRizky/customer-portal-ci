@@ -1,5 +1,16 @@
 # Customer Portal Version History
 
+## v2.2.28 — Permission root aplikasi otomatis untuk penyimpanan .env
+
+- **Tanggal:** 11 Desember 2026
+- **Permission root aplikasi:** Helper aaPanel mendeteksi user dan group worker PHP-FPM, lalu mengatur folder root aplikasi menjadi milik user/group tersebut dengan permission 750. Tidak menggunakan permission 777.
+- **File .env:** Jika sudah tersedia, helper mengatur owner PHP-FPM dan permission 640 agar dapat dibaca aplikasi tetapi tidak dapat diakses pengguna lain.
+- **Pemeriksaan Setup:** Halaman Setup kini memeriksa kemampuan PHP-FPM membuat atau membaca .env dan menampilkan instruksi menjalankan helper jika permission belum sesuai.
+- **Direktori writable:** Permission writable CodeIgniter tetap ditangani terpisah seperti sebelumnya.
+- **Fileinfo:** Pemasangan melalui installer ekstensi bawaan aaPanel telah dikonfirmasi berhasil pada server.
+- **Versi aplikasi:** `APP_VERSION=2.2.28`
+
+
 ## v2.2.27 — Footer copyright dan versi pada halaman Setup
 
 - **Tanggal:** 11 Desember 2026
