@@ -56,6 +56,11 @@ jobs:
           php -l app/Config/App.php
           bash -n scripts/configure-aapanel-nginx.sh
           bash -n scripts/configure-aapanel-openbasedir.sh
+          bash -n install.sh
+          test -s public/index.php
+          test -s public/setup-preflight.php
+          test -s scripts/configure-aapanel-nginx.sh
+          test -s scripts/configure-aapanel-openbasedir.sh
 
       - name: Check application PHP syntax
         run: |
@@ -77,12 +82,33 @@ jobs:
           # Keep the root-only Nginx helper in the web package; the legacy full CLI installer stays source-only.
           rm -f "$STAGE/install.sh"
           test -s "$STAGE/scripts/configure-aapanel-nginx.sh"
+          test -s "$STAGE/scripts/configure-aapanel-openbasedir.sh"
+          test -s "$STAGE/public/index.php"
+          test -s "$STAGE/public/setup-preflight.php"
+          test -s "$STAGE/app/Config/Paths.php"
+          test -s "$STAGE/app/Config/Routes.php"
+          test -s "$STAGE/app/Views/errors/html/error_exception.php"
+          test -d "$STAGE/writable/cache"
+          test -d "$STAGE/writable/logs"
+          test ! -e "$STAGE/.env"
           cp -a vendor "$STAGE/vendor"
           find "$STAGE/writable" -type f ! -name '.gitkeep' -delete
           find "$STAGE/public/uploads" -type f ! -name '.gitkeep' -delete
           cd "$STAGE"
           zip -qr "$ASSET" .
           test -s "$ASSET"
+          unzip -tq "$ASSET"
+          VERIFY="$RUNNER_TEMP/customer-portal-package-verify"
+          mkdir -p "$VERIFY"
+          unzip -q "$ASSET" -d "$VERIFY"
+          test -s "$VERIFY/vendor/autoload.php"
+          test -s "$VERIFY/public/index.php"
+          test -s "$VERIFY/public/setup-preflight.php"
+          test -s "$VERIFY/scripts/configure-aapanel-nginx.sh"
+          test -s "$VERIFY/scripts/configure-aapanel-openbasedir.sh"
+          test ! -e "$VERIFY/.env"
+          bash -n "$VERIFY/scripts/configure-aapanel-nginx.sh"
+          bash -n "$VERIFY/scripts/configure-aapanel-openbasedir.sh"
           LATEST_ASSET="$RUNNER_TEMP/customer-portal-latest.zip"
           cp "$ASSET" "$LATEST_ASSET"
           sha256sum "$ASSET" > "$ASSET.sha256"
