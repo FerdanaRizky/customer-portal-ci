@@ -50,7 +50,7 @@ if [[ ! -s "$MODULE" ]]; then
   if [[ -d "$SOURCE" && -x "$PHPIZE" && -x "$PHP_CONFIG" && -f "$SOURCE/config.m4" ]]; then
     FREE_MB="$(awk '/MemAvailable:/ {print int($2/1024)}' /proc/meminfo)"
     [[ "$FREE_MB" -ge 700 ]] || fail "Memori tersedia ${FREE_MB} MB. Minimal 700 MB disarankan untuk kompilasi ekstensi fileinfo saja. Tidak ada rebuild PHP."
-    command -v make >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1 || fail "Build tools belum tersedia. Jalankan: apt-get update && apt-get install -y build-essential autoconf"
+    command -v make >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1 && command -v autoconf >/dev/null 2>&1 || fail "Build tools belum tersedia. Jalankan: apt-get update && apt-get install -y build-essential autoconf"
     WORK="$(mktemp -d /tmp/customer-portal-fileinfo.XXXXXX)"
     trap 'rm -rf "$WORK" "${SOURCE_WORK:-}"' EXIT
     cp -a "$SOURCE/." "$WORK/"
