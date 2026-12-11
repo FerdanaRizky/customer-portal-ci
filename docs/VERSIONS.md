@@ -1,5 +1,12 @@
 # Customer Portal Version History
 
+## v2.2.25 — Petunjuk setup menggunakan satu helper aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Perintah tunggal:** Petunjuk saat ekstensi `fileinfo` belum aktif kini menampilkan `configure-aapanel-nginx.sh DOMAIN` sebagai satu-satunya perintah helper. Helper utama menjalankan konfigurasi Nginx, `open_basedir`, permission, dan meneruskan proses ke helper PHP.
+- **Panduan fallback:** Petunjuk App Store tetap tersedia jika pemasangan ekstensi otomatis tidak dapat dilakukan.
+- **Versi aplikasi:** `APP_VERSION=2.2.25`
+
 ## v2.2.24 — Pemasangan fileinfo otomatis dalam satu perintah aaPanel
 
 - **Tanggal:** 11 Desember 2026
