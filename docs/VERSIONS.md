@@ -1,5 +1,13 @@
 # Customer Portal Version History
 
+## v2.2.26 — Instalasi fileinfo otomatis melalui installer aaPanel
+
+- **Tanggal:** 11 Desember 2026
+- **Installer bawaan aaPanel:** Helper PHP mendeteksi dan menjalankan `/www/server/panel/install/fileinfo.sh install <versi>` untuk memasang ekstensi `fileinfo` pada versi PHP website.
+- **Tanpa rebuild PHP:** Installer aaPanel membangun ekstensi fileinfo saja. Helper memeriksa keberadaan `fileinfo.so` sebelum melanjutkan aktivasi dan reload PHP-FPM.
+- **Fallback aman:** Jika installer aaPanel tidak tersedia atau gagal menghasilkan modul, helper melanjutkan pemeriksaan source ekstensi mandiri dan menampilkan diagnostik bila prasyarat tidak terpenuhi.
+- **Versi aplikasi:** `APP_VERSION=2.2.26`
+
 ## v2.2.25 — Petunjuk setup menggunakan satu helper aaPanel
 
 - **Tanggal:** 11 Desember 2026
