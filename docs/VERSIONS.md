@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.27 — Footer copyright dan versi pada halaman Setup
+
+- **Tanggal:** 11 Desember 2026
+- **Footer Setup:** Menampilkan copyright Pesona Data Media dan nomor versi aplikasi pada bagian bawah halaman setup awal.
+- **Sumber versi:** Footer mengambil nilai langsung dari konstanta `APP_VERSION`, sehingga selalu mengikuti versi aplikasi dan tidak perlu diperbarui manual pada view.
+- **Tampilan:** Footer responsif dan mengikuti tema gelap halaman Setup tanpa mengubah alur pemeriksaan, migrasi, atau pembuatan superadmin.
+- **Versi aplikasi:** `APP_VERSION=2.2.27`
+
+
 ## v2.2.26 — Instalasi fileinfo otomatis melalui installer aaPanel
 
 - **Tanggal:** 11 Desember 2026
