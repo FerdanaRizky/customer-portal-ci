@@ -22,10 +22,6 @@ if "$PHP_BIN" -r 'exit(extension_loaded("fileinfo") ? 0 : 1);' 2>/dev/null; then
   CLI_HAS_FILEINFO=1
 fi
 MODULE="$EXT_DIR/fileinfo.so"
-if [[ "$CLI_HAS_FILEINFO" -eq 1 && ! -s "$MODULE" ]]; then
-  info "fileinfo aktif sebagai modul bawaan PHP CLI. Tidak ada file .so yang perlu dipasang; verifikasi akhir tetap dilakukan melalui PHP-FPM website."
-  exit 0
-fi
 if [[ ! -s "$MODULE" ]]; then
   for candidate in "$PHP_PREFIX/src/ext/fileinfo/modules/fileinfo.so" "$PHP_PREFIX/src/ext/fileinfo/.libs/fileinfo.so"; do
     if [[ -s "$candidate" ]]; then install -m 0644 "$candidate" "$MODULE"; info "Modul fileinfo yang sudah tersedia dipasang ke $MODULE"; break; fi
@@ -53,8 +49,9 @@ if [[ ! -s "$MODULE" ]]; then
     cat >&2 <<EOF
 fileinfo.so tidak ditemukan dan source/build tools PHP aaPanel tidak lengkap.
 Tidak ada rebuild PHP yang dijalankan.
-Pasang fileinfo melalui aaPanel:
-  App Store > Installed > PHP $PHP_VERSION > Settings > Install extensions > fileinfo > Install
+Helper tidak akan mengunduh atau memasang binary ekstensi dari sumber yang tidak cocok dengan build PHP ini.
+Jika fileinfo belum aktif, pasang ekstensi fileinfo saja melalui:
+  aaPanel > App Store > Installed > PHP $PHP_VERSION > Settings > Install extensions > fileinfo
 Dokumentasi resmi:
   https://www.aapanel.com/docs/faq/Service_Manage_Commands.html
 EOF
@@ -76,6 +73,9 @@ SERVICE="/etc/init.d/php-fpm-$PHP_MM"
 if [[ -x "$SERVICE" ]]; then "$SERVICE" reload || "$SERVICE" restart || fail "Gagal reload/restart PHP-FPM $PHP_MM."
 else systemctl reload "php-fpm-$PHP_MM" 2>/dev/null || systemctl restart "php-fpm-$PHP_MM" 2>/dev/null || fail "Service PHP-FPM $PHP_MM tidak ditemukan."
 fi
-"$PHP_BIN" -r 'exit(extension_loaded("fileinfo") ? 0 : 1);' 2>/dev/null || fail "fileinfo belum aktif pada PHP CLI. Periksa $FPM_INI."
-info "fileinfo aktif pada PHP CLI; PHP-FPM $PHP_MM sudah direload."
+if "$PHP_BIN" -r 'exit(extension_loaded("fileinfo") ? 0 : 1);' 2>/dev/null; then
+  info "fileinfo aktif pada PHP CLI; PHP-FPM $PHP_MM sudah direload."
+else
+  fail "fileinfo belum aktif pada PHP CLI. Periksa $CLI_INI dan $FPM_INI."
+fi
 info "Buka /setup untuk memverifikasi status PHP website."
