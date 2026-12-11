@@ -134,31 +134,69 @@ fi
 # ditulis ke file sementara sehingga rewrite tidak pernah aktif di Nginx.
 cp "$TMP" "$VHOST"
 
-# CodeIgniter harus dapat menulis cache, session, dan log. Ambil user worker
-# PHP-FPM yang sedang berjalan; fallback ke user standar aaPanel (www).
+# Deteksi user Nginx dan PHP-FPM secara terpisah. Pada beberapa server
+# aaPanel keduanya sama-sama www; pada server lain bisa berbeda (mis. www-data).
+NGINX_CONF="/www/server/nginx/conf/nginx.conf"
+NGINX_USER=""
+if [[ -s "$NGINX_CONF" ]]; then
+  NGINX_USER="$(awk '$1 == "user" {gsub(/;/, "", $2); print $2; exit}' "$NGINX_CONF")"
+fi
+if [[ -z "$NGINX_USER" ]]; then
+  NGINX_USER="$(ps -eo user=,args= | awk '$0 ~ /nginx: worker process/ {print $1; exit}')"
+fi
+[[ -n "$NGINX_USER" ]] && id "$NGINX_USER" >/dev/null 2>&1 || fail "User worker Nginx tidak dapat dideteksi dari $NGINX_CONF atau proses Nginx."
+
+# Worker PHP-FPM dipakai untuk membuat .env dan menulis writable/.
 FPM_USER="$(ps -eo user=,args= | awk '$2 ~ /php-fpm/ && $1 != "root" {print $1; exit}')"
 if [[ -z "$FPM_USER" ]] && id www >/dev/null 2>&1; then FPM_USER="www"; fi
-if [[ -n "$FPM_USER" ]] && id "$FPM_USER" >/dev/null 2>&1; then
-  FPM_GROUP="$(id -gn "$FPM_USER")"
-  # Setup awal harus dapat membuat .env di ROOTPATH. Batasi akses root
-  # aplikasi hanya untuk user/group PHP-FPM; jangan membuka permission 777.
-  chown "$FPM_USER:$FPM_GROUP" "$APP_DIR"
-  chmod 750 "$APP_DIR"
-  if [[ -f "$APP_DIR/.env" ]]; then
-    chown "$FPM_USER:$FPM_GROUP" "$APP_DIR/.env"
-    chmod 640 "$APP_DIR/.env"
-    info "Permission .env diamankan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (640)"
+[[ -n "$FPM_USER" ]] && id "$FPM_USER" >/dev/null 2>&1 || fail "User worker PHP-FPM tidak dapat dideteksi."
+
+# ACL diperlukan agar user Nginx tetap bisa menelusuri APP_DIR walaupun folder
+# dimiliki user lain dengan mode 750. Pasang paket acl hanya bila belum tersedia.
+if ! command -v setfacl >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    info "Memasang paket acl yang diperlukan untuk permission Nginx/PHP-FPM..."
+    DEBIAN_FRONTEND=noninteractive apt-get install -y acl || fail "Gagal memasang paket acl. Jalankan: apt-get update && apt-get install -y acl"
+  else
+    fail "Perintah setfacl tidak tersedia dan apt-get tidak ditemukan. Pasang paket acl terlebih dahulu."
   fi
-  info "Permission root aplikasi disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (750)"
-  if [[ -d "$APP_DIR/writable" ]]; then
-    chown -R "$FPM_USER:$FPM_GROUP" "$APP_DIR/writable"
-    find "$APP_DIR/writable" -type d -exec chmod 775 {} +
-    find "$APP_DIR/writable" -type f -exec chmod 664 {} +
-    info "Permission writable disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP"
-  fi
-else
-  fail "User worker PHP-FPM tidak dapat dideteksi. Periksa user pool PHP-FPM; konfigurasi vhost akan dipulihkan otomatis."
 fi
+command -v setfacl >/dev/null 2>&1 || fail "Paket acl terpasang tetapi setfacl tetap tidak tersedia."
+
+FPM_GROUP="$(id -gn "$FPM_USER")"
+# Jangan mengubah owner root aplikasi atau membuka akses untuk semua user.
+# Nginx hanya mendapat hak traverse pada root aplikasi dan read/traverse public.
+setfacl -m "u:$NGINX_USER:--x" "$APP_DIR"
+setfacl -m "u:$NGINX_USER:rx" "$APP_DIR/public"
+# PHP-FPM membutuhkan write pada root hanya untuk membuat/memperbarui .env.
+setfacl -m "u:$FPM_USER:rwx" "$APP_DIR"
+
+if [[ -f "$APP_DIR/.env" ]]; then
+  chown "$FPM_USER:$FPM_GROUP" "$APP_DIR/.env"
+  chmod 640 "$APP_DIR/.env"
+  info "Permission .env diamankan untuk PHP-FPM: $FPM_USER:$FPM_GROUP (640)"
+fi
+if [[ -d "$APP_DIR/writable" ]]; then
+  chown -R "$FPM_USER:$FPM_GROUP" "$APP_DIR/writable"
+  find "$APP_DIR/writable" -type d -exec chmod 775 {} +
+  find "$APP_DIR/writable" -type f -exec chmod 664 {} +
+  info "Permission writable disiapkan untuk PHP-FPM: $FPM_USER:$FPM_GROUP"
+fi
+
+# Verifikasi dengan identitas proses sebenarnya sebelum Nginx direload.
+if ! runuser -u "$NGINX_USER" -- test -x "$APP_DIR"; then
+  fail "Nginx ($NGINX_USER) tidak dapat menelusuri root aplikasi: $APP_DIR"
+fi
+if ! runuser -u "$NGINX_USER" -- test -r "$APP_DIR/public/index.php"; then
+  # Beri akses baca hanya pada entry point jika permission arsip terlalu ketat.
+  setfacl -m "u:$NGINX_USER:r--" "$APP_DIR/public/index.php"
+fi
+runuser -u "$NGINX_USER" -- test -r "$APP_DIR/public/index.php" || fail "Nginx ($NGINX_USER) tidak dapat membaca public/index.php."
+runuser -u "$FPM_USER" -- test -w "$APP_DIR" || fail "PHP-FPM ($FPM_USER) tidak dapat membuat .env di root aplikasi."
+if [[ -d "$APP_DIR/writable" ]]; then
+  runuser -u "$FPM_USER" -- test -w "$APP_DIR/writable" || fail "PHP-FPM ($FPM_USER) tidak dapat menulis writable/."
+fi
+info "Akses filesystem tervalidasi: Nginx=$NGINX_USER, PHP-FPM=$FPM_USER"
 
 # Pastikan perubahan yang hendak diterapkan benar-benar ada di vhost.
 grep -Fq "root $APP_DIR/public;" "$VHOST" || fail "Document Root belum berhasil ditulis ke vhost."
