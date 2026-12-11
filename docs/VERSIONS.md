@@ -4,7 +4,7 @@
 
 - **Tanggal:** 11 Desember 2026
 - **Perintah tunggal:** Petunjuk saat ekstensi `fileinfo` belum aktif kini menampilkan `configure-aapanel-nginx.sh DOMAIN` sebagai satu-satunya perintah helper. Helper utama menjalankan konfigurasi Nginx, `open_basedir`, permission, dan meneruskan proses ke helper PHP.
-- **Panduan fallback:** Petunjuk App Store tetap tersedia jika pemasangan ekstensi otomatis tidak dapat dilakukan.
+- **Panduan fallback:** Petunjuk App Store tetap tersedia jika pemasangan ekstensi otomatis tidak dapat dilakukan; helper PHP khusus tidak lagi ditampilkan sebagai perintah terpisah.
 - **Versi aplikasi:** `APP_VERSION=2.2.25`
 
 ## v2.2.24 — Pemasangan fileinfo otomatis dalam satu perintah aaPanel
