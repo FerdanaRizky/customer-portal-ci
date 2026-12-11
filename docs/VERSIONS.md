@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.29 — Pemeriksaan Setup dalam tiga kolom responsif
+
+- **Tanggal:** 11 Desember 2026
+- **Daftar pemeriksaan:** Item pemeriksaan instalasi ditampilkan dalam tiga kolom pada layar lebar agar halaman Setup lebih ringkas.
+- **Responsif:** Tablet menggunakan dua kolom dan layar HP satu kolom agar label, detail, dan status tetap terbaca.
+- **Batas perubahan:** Form konfigurasi, kartu, warna, tombol migrasi, alur setup, dan layout bagian lain tetap dipertahankan.
+- **Versi aplikasi:** `APP_VERSION=2.2.29`
+
+
 ## v2.2.28 — Permission root aplikasi otomatis untuk penyimpanan .env
 
 - **Tanggal:** 11 Desember 2026
