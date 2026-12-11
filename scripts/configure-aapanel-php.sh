@@ -17,11 +17,15 @@ FPM_INI="$PHP_PREFIX/etc/php.ini"
 CLI_INI="$PHP_PREFIX/etc/php-cli.ini"
 EXT_DIR="$("$PHP_BIN" -r 'echo ini_get("extension_dir");')"
 [[ -n "$EXT_DIR" && "$EXT_DIR" == "$PHP_PREFIX/"* ]] || fail "extension_dir tidak mengarah ke PHP aaPanel: $EXT_DIR"
+CLI_HAS_FILEINFO=0
 if "$PHP_BIN" -r 'exit(extension_loaded("fileinfo") ? 0 : 1);' 2>/dev/null; then
-  info "fileinfo sudah aktif pada PHP CLI. Periksa juga status website melalui /setup."
-  exit 0
+  CLI_HAS_FILEINFO=1
 fi
 MODULE="$EXT_DIR/fileinfo.so"
+if [[ "$CLI_HAS_FILEINFO" -eq 1 && ! -s "$MODULE" ]]; then
+  info "fileinfo aktif sebagai modul bawaan PHP CLI. Tidak ada file .so yang perlu dipasang; verifikasi akhir tetap dilakukan melalui PHP-FPM website."
+  exit 0
+fi
 if [[ ! -s "$MODULE" ]]; then
   for candidate in "$PHP_PREFIX/src/ext/fileinfo/modules/fileinfo.so" "$PHP_PREFIX/src/ext/fileinfo/.libs/fileinfo.so"; do
     if [[ -s "$candidate" ]]; then install -m 0644 "$candidate" "$MODULE"; info "Modul fileinfo yang sudah tersedia dipasang ke $MODULE"; break; fi
