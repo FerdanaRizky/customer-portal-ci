@@ -37,7 +37,7 @@ Sebelum mulai, pastikan sudah tersedia:
 ### Langkah 3 — Upload aplikasi
 
 1. Buka **aaPanel → Files**.
-2. Masuk ke folder website, contoh: `/www/wwwroot/portal.domainanda.com`.
+2. Masuk ke folder website, contoh: `/www/wwwroot/ISI-DOMAIN-ANDA`.
 3. Upload ZIP yang sudah di-download.
 4. Klik Extract untuk mengekstrak ZIP di folder tersebut.
 5. Pastikan folder `app`, `public`, `vendor`, dan `writable` terlihat langsung di folder website.
@@ -47,7 +47,7 @@ Sebelum mulai, pastikan sudah tersedia:
 Buka **aaPanel → Terminal**, lalu jalankan perintah berikut sebagai root. Ganti domain sesuai website yang dibuat:
 
 ```bash
-bash /www/wwwroot/portal.domainanda.com/scripts/configure-aapanel-nginx.sh portal.domainanda.com
+bash /www/wwwroot/ISI-DOMAIN-ANDA/scripts/configure-aapanel-nginx.sh ISI-DOMAIN-ANDA
 ```
 
 Script akan otomatis mengatur Document Root ke folder `public`, rewrite CodeIgniter Nginx, serta menambahkan folder aplikasi ke `open_basedir` pada `.user.ini` aaPanel. Konfigurasi `.user.ini` yang sudah ada dipertahankan dan dikunci kembali. Script membuat backup konfigurasi Nginx sebelum perubahan dan menguji konfigurasi sebelum reload.
@@ -56,9 +56,9 @@ Script akan otomatis mengatur Document Root ke folder `public`, rewrite CodeIgni
 
 ### Langkah 5 — Selesaikan instalasi
 
-1. Buka browser dan akses `https://portal.domainanda.com/setup`.
+1. Buka browser dan akses `https://ISI-DOMAIN-ANDA/setup`.
 2. Isi alamat aplikasi dan data database.
-3. Isi alamat GOWA, username, password, dan Device ID WhatsApp.
+3. Isi alamat WA Gateway (Rekom GOWA), username, password, dan Device ID WhatsApp.
 4. Klik uji koneksi dan simpan pengaturan.
 5. Jalankan migrasi database jika diminta.
 6. Buat akun Superadmin pertama.
@@ -77,18 +77,18 @@ cd /www/wwwroot
 
 wget -O customer-portal-latest.zip https://github.com/FerdanaRizky/customer-portal-ci/releases/latest/download/customer-portal-latest.zip
 
-mkdir -p domainanda.com
-unzip -q customer-portal-latest.zip -d portal.domainanda.com
+mkdir -p ISI-DOMAIN-ANDA
+unzip -q customer-portal-latest.zip -d ISI-DOMAIN-ANDA
 ```
 File ZIP tersebut selalu berisi paket dari release terbaru. Nama file tetap `customer-portal-latest.zip`, sedangkan nomor versi aplikasi di dalamnya mengikuti versi release.
 
 Setelah selesai diekstrak, jalankan konfigurasi otomatis sebagai root:
 
 ```bash
-bash /www/wwwroot/portal.domainanda.com/scripts/configure-aapanel-nginx.sh portal.domainanda.com
+bash /www/wwwroot/ISI-DOMAIN-ANDA/scripts/configure-aapanel-nginx.sh ISI-DOMAIN-ANDA
 ```
 
-Script mengatur Document Root, rewrite Nginx, dan `open_basedir` aaPanel secara otomatis. Setelah berhasil, buka `https://portal.domainanda.com/setup`, isi konfigurasi database dan GOWA, jalankan migrasi jika diminta, lalu buat akun Superadmin. Isi alamat GenieACS NBI pada pengaturan ACS.
+Script mengatur Document Root, rewrite Nginx, dan `open_basedir` aaPanel secara otomatis. Setelah berhasil, buka `https://ISI-DOMAIN-ANDA/setup`, isi konfigurasi database dan GOWA, jalankan migrasi jika diminta, lalu buat akun Superadmin. Isi alamat GenieACS NBI pada pengaturan ACS.
 
 **Penting:** Cara ini untuk instalasi baru. Jangan mengekstrak paket di atas aplikasi yang sudah berjalan tanpa backup database, file `.env`, dan file upload. Untuk update aplikasi yang sudah digunakan, ikuti petunjuk update pada bagian 4.
 
