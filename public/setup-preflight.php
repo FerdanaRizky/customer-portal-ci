@@ -132,7 +132,12 @@ if (! $retryRequested && $repairApplied) {
     echo '<p class="small muted">Jangan tutup halaman ini. Jika PHP-FPM menerapkan perubahan, wizard setup akan terbuka otomatis.</p>';
     echo '<script>setTimeout(function(){location.href=' . json_encode($retryUrl) . ';},' . ($waitSeconds * 1000) . ');</script>';
 } else {
-    echo '<p>Untuk keamanan, aplikasi tidak mencoba mengubah konfigurasi pool PHP-FPM atau melewati pembatasan server. Setelah aturan open_basedir pada website diizinkan mencakup folder proyek, muat ulang halaman ini.</p>';
+    $domain = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $helper = $projectRoot . 'scripts/configure-aapanel-nginx.sh';
+    $command = 'bash ' . $helper . ' ' . ($domain !== '' ? $domain : 'DOMAIN-ANDA');
+    echo '<p>PHP-FPM tidak dapat memperbaiki file ini sendiri. Pada aaPanel, buka Terminal sebagai root lalu jalankan perintah berikut satu kali untuk mengatur Document Root, rewrite Nginx, dan open_basedir sekaligus:</p>';
+    echo '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px">' . htmlspecialchars($command, ENT_QUOTES, 'UTF-8') . '</pre>';
+    echo '<p>Setelah perintah berhasil, tunggu beberapa detik lalu buka kembali <strong>/setup</strong>. Jangan menghapus atribut immutable atau mengedit pool PHP-FPM secara manual; helper resmi akan memperbarui .user.ini sebagai root dan memvalidasi Nginx.</p>';
     echo '<p class="small muted">Folder proyek: ' . htmlspecialchars($projectRoot, ENT_QUOTES, 'UTF-8') . '</p>';
 }
 echo '</main></body></html>';
