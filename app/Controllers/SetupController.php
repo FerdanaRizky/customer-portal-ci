@@ -108,9 +108,8 @@ class SetupController extends BaseController
 
         $writableOk = is_dir(WRITEPATH) && is_writable(WRITEPATH);
         $envPath = ROOTPATH . '.env';
-        $envStorageOk = is_file($envPath)
-            ? is_readable($envPath)
-            : is_dir(ROOTPATH) && is_writable(ROOTPATH);
+        $envStorageOk = is_dir(ROOTPATH) && is_writable(ROOTPATH)
+            && (! is_file($envPath) || is_readable($envPath));
         $checks[] = [
             'label' => 'Permission penyimpanan .env',
             'ok' => $envStorageOk,
@@ -307,7 +306,7 @@ class SetupController extends BaseController
 
         $checks = $this->setupChecks();
         $blocking = array_filter($checks, static fn ($check) =>
-            (in_array($check['label'], ['Versi PHP', 'Konfigurasi open_basedir', 'Permission direktori writable', 'Document Root', 'Composer dependencies', 'Encryption key', 'Koneksi MySQL'], true)
+            (in_array($check['label'], ['Versi PHP', 'Konfigurasi open_basedir', 'Permission direktori writable', 'Permission penyimpanan .env', 'Document Root', 'Composer dependencies', 'Encryption key', 'Koneksi MySQL'], true)
                 || str_starts_with($check['label'], 'Ekstensi PHP: '))
             && ! $check['ok']
         );
