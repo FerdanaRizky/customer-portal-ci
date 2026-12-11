@@ -8,8 +8,11 @@
 <title>Setup Awal - Customer Portal</title>
 <style>
 *{box-sizing:border-box}
-body{min-height:100vh;margin:0;padding:28px 18px;display:flex;align-items:center;justify-content:center;background:#0A1120;color:#E7EEF7;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{width:100%;max-width:480px}\n.setup-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:16px 8px 0;color:#7185A2;font-size:11px;line-height:1.5;text-align:center}\n.setup-footer span+span:before{content:'•';margin-right:14px;color:#405574}\n@media(max-width:480px){.setup-footer{font-size:10px}}
+body{min-height:100vh;margin:0;padding:28px clamp(16px,3vw,48px);display:flex;align-items:flex-start;justify-content:center;background:#0A1120;color:#E7EEF7;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{width:100%;max-width:1280px;margin:0 auto}
+.setup-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:16px 8px 0;color:#7185A2;font-size:11px;line-height:1.5;text-align:center}
+.setup-footer span+span:before{content:'•';margin-right:14px;color:#405574}
+@media(max-width:480px){.setup-footer{font-size:10px}}
 .card{padding:34px;background:#121B2E;border:1px solid #223252;border-radius:20px;box-shadow:0 12px 35px rgba(0,0,0,.16)}
 h1{margin:0 0 8px;font-size:25px}
 .intro{margin:0 0 25px;color:#91A9CB;font-size:14px;line-height:1.6}
@@ -27,7 +30,7 @@ input:focus{border-color:#259BD8;box-shadow:0 0 0 3px rgba(37,155,216,.12)}
 small{display:block;margin-top:7px;color:#7185A2;font-size:12px;line-height:1.5}
 button[type="submit"]{width:100%;height:52px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(110deg,#18C3B1,#3984F4);color:#071321;font-size:15px;font-weight:750;cursor:pointer}
 .alert{margin:0 0 18px;padding:12px 14px;border:1px solid #8b4141;border-radius:10px;background:#3b2028;color:#ffd9df;font-size:13px;line-height:1.55}
-@media(max-width:480px){.card{padding:26px 21px}}
+@media(min-width:1100px){.card{padding:38px 42px}}\n@media(max-width:480px){body{padding:16px 10px}.card{padding:26px 21px}}
 .checks-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .check-item{min-width:0;padding:10px;border:1px solid #223252;border-radius:9px;background:#101a2c;font-size:12px}
 .check-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
