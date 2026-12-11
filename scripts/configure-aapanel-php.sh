@@ -46,12 +46,27 @@ if [[ ! -s "$MODULE" ]]; then
     [[ -s "$MODULE" ]] || fail "Modul hasil kompilasi tidak ditemukan di $MODULE."
     info "Hanya ekstensi fileinfo yang dikompilasi; PHP tidak dibangun ulang."
   else
+    BUILD_CONFIG="$("$PHP_BIN" -i 2>/dev/null | sed -n 's/^Configure Command => //p' | head -n1)"
+    if grep -q -- '--disable-fileinfo' <<< "$BUILD_CONFIG"; then
+      FILEINFO_BUILD_NOTE="Build PHP $PHP_VERSION secara eksplisit menggunakan --disable-fileinfo."
+    else
+      FILEINFO_BUILD_NOTE="Build PHP $PHP_VERSION belum menyediakan modul fileinfo.so."
+    fi
+    if [[ ! -d "$SOURCE" ]]; then
+      SOURCE_NOTE="Source ekstensi tidak tersedia di $SOURCE."
+    else
+      SOURCE_NOTE="Source ekstensi tersedia, tetapi prasyarat kompilasi ekstensi mandiri belum lengkap."
+    fi
     cat >&2 <<EOF
-fileinfo.so tidak ditemukan dan source/build tools PHP aaPanel tidak lengkap.
-Tidak ada rebuild PHP yang dijalankan.
-Helper tidak akan mengunduh atau memasang binary ekstensi dari sumber yang tidak cocok dengan build PHP ini.
-Jika fileinfo belum aktif, pasang ekstensi fileinfo saja melalui:
+$FILEINFO_BUILD_NOTE
+$SOURCE_NOTE
+phpize: $([[ -x "$PHPIZE" ]] && echo tersedia || echo tidak tersedia)
+php-config: $([[ -x "$PHP_CONFIG" ]] && echo tersedia || echo tidak tersedia)
+Tidak ada rebuild, upgrade, atau instalasi ulang PHP yang dijalankan.
+Helper tidak mengunduh binary .so dari sumber yang tidak cocok dengan build PHP ini.
+Pasang ekstensi fileinfo saja melalui:
   aaPanel > App Store > Installed > PHP $PHP_VERSION > Settings > Install extensions > fileinfo
+Setelah pemasangan, jalankan ulang helper ini untuk mengaktifkan dan memverifikasi fileinfo.
 Dokumentasi resmi:
   https://www.aapanel.com/docs/faq/Service_Manage_Commands.html
 EOF
