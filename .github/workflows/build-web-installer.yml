@@ -56,11 +56,13 @@ jobs:
           php -l app/Config/App.php
           bash -n scripts/configure-aapanel-nginx.sh
           bash -n scripts/configure-aapanel-openbasedir.sh
+          bash -n scripts/configure-aapanel-php.sh
           bash -n install.sh
           test -s public/index.php
           test -s public/setup-preflight.php
           test -s scripts/configure-aapanel-nginx.sh
           test -s scripts/configure-aapanel-openbasedir.sh
+          test -s scripts/configure-aapanel-php.sh
 
       - name: Check application PHP syntax
         run: |
@@ -83,6 +85,7 @@ jobs:
           rm -f "$STAGE/install.sh"
           test -s "$STAGE/scripts/configure-aapanel-nginx.sh"
           test -s "$STAGE/scripts/configure-aapanel-openbasedir.sh"
+          test -s "$STAGE/scripts/configure-aapanel-php.sh"
           test -s "$STAGE/public/index.php"
           test -s "$STAGE/public/setup-preflight.php"
           test -s "$STAGE/app/Config/Paths.php"
@@ -106,9 +109,11 @@ jobs:
           test -s "$VERIFY/public/setup-preflight.php"
           test -s "$VERIFY/scripts/configure-aapanel-nginx.sh"
           test -s "$VERIFY/scripts/configure-aapanel-openbasedir.sh"
+          test -s "$VERIFY/scripts/configure-aapanel-php.sh"
           test ! -e "$VERIFY/.env"
           bash -n "$VERIFY/scripts/configure-aapanel-nginx.sh"
           bash -n "$VERIFY/scripts/configure-aapanel-openbasedir.sh"
+          bash -n "$VERIFY/scripts/configure-aapanel-php.sh"
           LATEST_ASSET="$RUNNER_TEMP/customer-portal-latest.zip"
           cp "$ASSET" "$LATEST_ASSET"
           sha256sum "$ASSET" > "$ASSET.sha256"
