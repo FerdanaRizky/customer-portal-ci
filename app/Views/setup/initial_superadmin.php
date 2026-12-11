@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}
 body{min-height:100vh;margin:0;padding:28px 18px;display:flex;align-items:center;justify-content:center;background:#0A1120;color:#E7EEF7;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{width:100%;max-width:480px}
+.wrap{width:100%;max-width:560px}\n.setup-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:16px 8px 0;color:#7185A2;font-size:11px;line-height:1.5;text-align:center}\n.setup-footer span+span:before{content:'•';margin-right:14px;color:#405574}\n@media(max-width:480px){.setup-footer{font-size:10px}}
 .card{padding:34px;background:#121B2E;border:1px solid #223252;border-radius:20px;box-shadow:0 12px 35px rgba(0,0,0,.16)}
 h1{margin:0 0 8px;font-size:25px}
 .intro{margin:0 0 25px;color:#91A9CB;font-size:14px;line-height:1.6}
@@ -351,6 +351,10 @@ document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
 });
 </script>
 </section>
+    <footer class="setup-footer">
+        <span>&copy; <?= date('Y') ?> Pesona Data Media. All rights reserved.</span>
+        <span>Customer Portal v<?= esc(defined('APP_VERSION') ? APP_VERSION : '—') ?></span>
+    </footer>
 </main>
 </body>
 </html>
