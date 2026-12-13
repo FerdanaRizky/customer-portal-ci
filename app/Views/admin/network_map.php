@@ -470,10 +470,16 @@ const getOntRxStatus=node=>{
 const getOntMarkerStatus=node=>{
  const device=dev(node);
  const syncStatus=String(node.genieacs_sync_status||'').trim().toLowerCase();
+ const deviceStatus=String(node.genieacs_status||device?.status||'').trim().toLowerCase();
+ // Status koneksi harus menang atas RX Power. RX yang masih tersimpan tidak
+ // boleh membuat perangkat offline/tidak ditemukan tampak hijau.
  if(syncStatus==='unavailable')return {label:'ACS tidak tersedia',color:'#64748b'};
- if(syncStatus==='not_found'||!device)return {label:'Tidak ditemukan',color:'#dc2626'};
- if(device.status!=='Online')return {label:'Offline',color:'#dc2626'};
- return {label:'Online',color:getOntRxStatus(node).color};
+ if(syncStatus==='unlinked')return {label:'Belum terhubung',color:'#64748b'};
+ if(syncStatus==='not_found'||(!device&&syncStatus!=='linked'))return {label:'Tidak ditemukan',color:'#dc2626'};
+ if(deviceStatus==='offline')return {label:'Offline',color:'#dc2626'};
+ if(deviceStatus!=='online')return {label:'Status tidak diketahui',color:'#64748b'};
+ const rxStatus=getOntRxStatus(node);
+ return {label:'Online · '+rxStatus.label,color:rxStatus.color};
 };
 const getOntRxColor=node=>getOntRxStatus(node).color;
 const renderRxPowerLegend=()=>{
@@ -515,7 +521,7 @@ const nodePopup=n=>{
  let body='',title=n.node_type==='ont'?(n.pppoe_username||n.name):n.name;
  if(n.node_type==='ont'){
   const last=device?.last_inform?new Date(device.last_inform):null;
-  body='<div class="nm-pop-kv nm-pop-pppoe-row"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b>'+(device?.device_id?'<a class="nm-pop-inline-device" title="Open Device Detail" aria-label="Open Device Detail" href="'+deviceDetailUrl(device.device_id)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>':'')+'</div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(device?.status==='Online'?'#16a34a':'#dc2626')+'">● '+esc(device?.status||(n.genieacs_sync_status==='not_found'?'Tidak ditemukan':n.genieacs_sync_status==='unavailable'?'ACS tidak tersedia':n.genieacs_sync_status==='unlinked'?'Belum terhubung':'Belum diketahui'))+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(getOntRxPower(n)===null?'-':getOntRxPower(n))+' dBm</b></div><div class="nm-pop-kv"><span>Kualitas Sinyal</span><b style="color:'+getOntRxStatus(n).color+';font-weight:700">● '+esc(getOntRxStatus(n).label)+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';;
+  body='<div class="nm-pop-kv nm-pop-pppoe-row"><span>PPPoE</span><b>'+esc(n.pppoe_username||device?.pppoe_username||'-')+'</b>'+(device?.device_id?'<a class="nm-pop-inline-device" title="Open Device Detail" aria-label="Open Device Detail" href="'+deviceDetailUrl(device.device_id)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>':'')+'</div><div class="nm-pop-kv"><span>Product Class</span><b>'+esc(device?.product_class||'-')+'</b></div><div class="nm-pop-kv"><span>Status</span><b style="color:'+(getOntMarkerStatus(n).color)+'">● '+esc(getOntMarkerStatus(n).label)+'</b></div><div class="nm-pop-kv"><span>RX Power</span><b>'+esc(getOntRxPower(n)===null?'-':getOntRxPower(n))+' dBm</b></div><div class="nm-pop-kv"><span>Kualitas Sinyal</span><b style="color:'+getOntRxStatus(n).color+';font-weight:700">● '+esc(getOntRxStatus(n).label)+'</b></div><div class="nm-pop-kv"><span>Temperature</span><b>'+esc(device?.temperature||'-')+'</b></div><div class="nm-pop-kv"><span>Last Inform</span><b>'+timeAgo(device?.last_inform)+'</b></div><div class="nm-pop-kv"><span>Connected from</span><b>'+esc(up?.name||'-')+'</b></div>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';;
  }else if(n.node_type==='odp'||n.node_type==='odc'){
   const label=n.node_type==='odp'?'ONTs':'ODPs';
   body=slot+from+'<section><b>Connected to '+label+':</b>'+list(kids)+'</section>'+coords+'<div class="nm-pop-actions nm-pop-bottom-actions">'+action('Edit '+n.node_type.toUpperCase(),'#2563eb','window.nmEditNode('+n.id+')')+action('Buat Fiber Line','#4f46e5','window.nmCreateFiberLine('+n.id+')')+action('Delete','#dc2626','window.nmDeleteNode('+n.id+')')+'</div>';
