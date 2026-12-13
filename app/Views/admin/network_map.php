@@ -467,6 +467,14 @@ const getOntRxStatus=node=>{
  if(rx>=ranges.fair)return {label:'Fair',color:'#eab308'};
  return {label:'Poor',color:'#dc2626'};
 };
+const getOntMarkerStatus=node=>{
+ const device=dev(node);
+ const syncStatus=String(node.genieacs_sync_status||'').trim().toLowerCase();
+ if(syncStatus==='unavailable')return {label:'ACS tidak tersedia',color:'#64748b'};
+ if(syncStatus==='not_found'||!device)return {label:'Tidak ditemukan',color:'#dc2626'};
+ if(device.status!=='Online')return {label:'Offline',color:'#dc2626'};
+ return {label:'Online',color:getOntRxStatus(node).color};
+};
 const getOntRxColor=node=>getOntRxStatus(node).color;
 const renderRxPowerLegend=()=>{
  const el=$('nmRxPowerLegend');if(!el)return;
@@ -563,9 +571,10 @@ const renderMap=()=>{
  const visible=filteredNodes();
  visible.forEach(node=>{
   const layer=layers[node.node_type];if(!layer)return;
-  const markerColor=node.node_type==='ont'?getOntRxColor(node):colors[node.node_type];
+  const markerStatus=node.node_type==='ont'?getOntMarkerStatus(node):null;
+  const markerColor=node.node_type==='ont'?markerStatus.color:colors[node.node_type];
   const markerRx=node.node_type==='ont'?getOntRxPower(node):null;
-  const markerTitle=node.node_type==='ont'?(markerRx===null?'RX Power tidak tersedia':('RX Power '+markerRx+' dBm')):labels[node.node_type];
+  const markerTitle=node.node_type==='ont'?(markerStatus.label+(markerRx===null?' · RX Power tidak tersedia':' · RX Power '+markerRx+' dBm')):labels[node.node_type];
   const icon=L.divIcon({className:'',html:'<div class="nm-marker" title="'+esc(markerTitle)+'" aria-label="'+esc(markerTitle)+'" style="background:'+markerColor+'">'+({server:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>',odc:'▤',odp:'▦',ont:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a10 10 0 0 1 14 0M8 12a6 6 0 0 1 8 0M11 15a2 2 0 0 1 2 0"/><path d="M12 18h.01"/></svg>'}[node.node_type])+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
   const marker=L.marker([Number(node.latitude),Number(node.longitude)],{icon}).bindPopup(nodePopup(node),{maxWidth:360,minWidth:280,autoPan:true,autoPanPadding:[36,36],keepInView:true,autoPanPaddingTopLeft:[24,24],autoPanPaddingBottomRight:[24,24]});
   marker._nmNodeId=Number(node.id);
