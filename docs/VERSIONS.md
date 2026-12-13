@@ -1,5 +1,14 @@
 # Customer Portal Version History
 
+## v2.2.34 — Sinkronisasi warna marker ONT dengan status GenieACS
+
+- **Tanggal:** 13 Desember 2026
+- **Penyebab:** Marker ONT masih mengikuti RX Power sehingga tetap hijau walaupun perangkat berstatus "Tidak ditemukan" di GenieACS.
+- **Perbaikan:** Status GenieACS menjadi prioritas warna marker. ONT tidak ditemukan atau offline ditampilkan merah; ACS tidak tersedia ditampilkan abu-abu; ONT online mengikuti warna kualitas RX Power (Excellent/Fair/Poor/Data RX belum tersedia).
+- **Tooltip marker:** Menampilkan status koneksi beserta nilai RX Power agar status aktual dan kualitas sinyal tidak tertukar.
+- **Batas perubahan:** Hanya logika status/warna marker pada Network Map dan informasi versi; tidak mengubah layout, data perangkat, pengaturan peta, atau README.md.
+- **Versi aplikasi:** `APP_VERSION=2.2.34`
+
 ## v2.2.33 — Perbaikan permission folder upload logo aaPanel
 
 - **Tanggal:** 12 Desember 2026
