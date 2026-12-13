@@ -1,5 +1,15 @@
 # Customer Portal Version History
 
+## v2.2.35 — Prioritas status koneksi ONT pada warna marker
+
+- **Tanggal:** 13 Desember 2026
+- **Perbaikan:** Logika warna marker dan status popup menggunakan sumber status koneksi yang sama, dengan normalisasi huruf kecil dan fallback ke status GenieACS pada node.
+- **Status marker:** ONT tidak ditemukan dan offline ditampilkan merah; ACS tidak tersedia atau perangkat belum terhubung ditampilkan abu-abu; status tidak diketahui juga abu-abu. Hanya ONT yang terkonfirmasi online yang menggunakan warna RX Power (Excellent/Fair/Poor).
+- **Pencegahan:** Nilai RX Power lama/tersimpan tidak dapat membuat ONT offline atau tidak ditemukan terlihat hijau.
+- **Batas perubahan:** Hanya logika status Network Map dan informasi versi; layout, data, serta README.md tidak diubah.
+- **Versi aplikasi:** `APP_VERSION=2.2.35`
+
+
 ## v2.2.34 — Sinkronisasi warna marker ONT dengan status GenieACS
 
 - **Tanggal:** 13 Desember 2026
